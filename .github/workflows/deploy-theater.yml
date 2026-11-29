@@ -1,0 +1,76 @@
+name: Deploy Jinjin Theater to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jinjin_theater/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-jinjin-theater-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Prepare public theater assets
+        shell: bash
+        run: |
+          assets_dir="$(mktemp -d "$RUNNER_TEMP/jinjin-theater.XXXXXX")"
+          test -d jinjin_theater && test ! -L jinjin_theater || exit 1
+          for file in index.html app.js data.js player-guard.js style.css player-guard.css \
+            videos.json manifest.webmanifest apple-touch-icon.png icon-192.png icon-512.png; do
+            source="jinjin_theater/$file"
+            if [[ ! -f "$source" || -L "$source" ]]; then
+              echo "::error::Missing or invalid public asset: $source"
+              exit 1
+            fi
+            cp -- "$source" "$assets_dir/$file"
+          done
+          echo "THEATER_ASSETS_DIR=$assets_dir" >> "$GITHUB_ENV"
+
+      - name: Deploy to the existing Pages project
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # The public hostname can differ from the Pages project name.
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          page=1
+          page_size=10
+          while true; do
+            response="$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "$api?page=$page&per_page=$page_size")"
+            jq -e '.success == true and (.result | type == "array")' <<< "$response" > /dev/null
+            project="$(jq -c '.result[] | select(.subdomain == "jinjin-4zy.pages.dev")' <<< "$response")"
+            if [[ -n "$project" ]]; then
+              project_name="$(jq -er '.name | select(type == "string" and length > 0)' <<< "$project")"
+              production_branch="$(jq -er '.production_branch | select(type == "string" and length > 0)' <<< "$project")"
+              break
+            fi
+            if [[ "$(jq '.result | length' <<< "$response")" -lt "$page_size" ]]; then
+              echo "::error::jinjin-4zy.pages.dev was not found in the configured Cloudflare account."
+              exit 1
+            fi
+            page=$((page + 1))
+          done
+
+          npx --yes wrangler@4.169.1 pages deploy "$THEATER_ASSETS_DIR" \
+            --cwd="$THEATER_ASSETS_DIR" --project-name="$project_name" \
+            --branch="$production_branch" --commit-hash="$GITHUB_SHA"
