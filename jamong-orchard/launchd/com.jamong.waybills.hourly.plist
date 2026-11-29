@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.jamong.waybills.hourly</string>
+
+    <key>ProgramArguments</key>
+	<array>
+		<string>/Users/hakyungkim/Public/자몽농장/.venv/bin/python</string>
+		<string>/Users/hakyungkim/Public/자몽농장/fetch_waybills.py</string>
+		<string>--write</string>
+		<string>--quiet</string>
+	</array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/hakyungkim/Public/자몽농장</string>
+
+    <key>StartInterval</key>
+    <integer>3600</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/hakyungkim/Public/자몽농장/logs/waybills.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/hakyungkim/Public/자몽농장/logs/waybills.err.log</string>
+</dict>
+</plist>

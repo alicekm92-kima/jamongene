@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.jamong.brief</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/hakyungkim/Public/자몽농장/.venv/bin/python</string>
+        <string>/Users/hakyungkim/Public/자몽농장/jamong_daily.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/hakyungkim/Public/자몽농장</string>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>22</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/hakyungkim/Public/자몽농장/logs/brief.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/hakyungkim/Public/자몽농장/logs/brief.err.log</string>
+</dict>
+</plist>

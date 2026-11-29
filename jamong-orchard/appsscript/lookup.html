@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주문 조회</title>
+<style>
+  :root { --primary:#03c75a; --text:#222; --muted:#777; --line:#eaeaea; }
+  * { box-sizing: border-box; }
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Noto Sans KR,sans-serif;margin:0;background:#f7f7f7;color:var(--text)}
+  .wrap{max-width:720px;margin:28px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .header{padding:18px 22px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;margin:0}
+  .body{padding:22px}
+  .row{margin-bottom:18px}
+  .lbl{display:block;font-size:16px;margin-bottom:8px;color:#444;font-weight:600}
+  input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px;background:#fff}
+  .footer{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+  .msg{margin-top:10px}
+  .error{color:#c00;font-weight:700}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+  th,td{border:1px solid #eee;padding:10px;text-align:left;vertical-align:top}
+  th{background:#fafafa}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .nav{padding:12px 16px;text-align:right;font-size:13px;border-bottom:1px solid #f0f0f0}
+  .nav a{color:#06c;text-decoration:none}
+
+  /* 입금 상태 뱃지 */
+  .paid-y{color:#0a8;font-weight:700;white-space:nowrap}
+  .paid-n{color:#999;white-space:nowrap}
+  /* 주문번호별 요약 */
+  .summary{margin:12px 0 4px 0;border:1px solid #eee;border-radius:10px;overflow:hidden;font-size:14px}
+  .sum-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #f2f2f2}
+  .sum-row:last-child{border-bottom:0}
+  .sum-no{flex:1 1 auto;font-weight:600;color:#333}
+  .sum-amt{flex:0 0 auto;white-space:nowrap;font-weight:700}
+  .sum-badge{flex:0 0 auto;min-width:64px;text-align:right}
+  .sum-unpaid{background:#fff7f7;color:#c00;font-weight:700}
+  .amt-cell{white-space:nowrap;text-align:right}
+
+  .ship-y{color:#333;font-weight:700;white-space:nowrap;font-size:13px}
+  .ship-no{color:#06c;text-decoration:underline;white-space:nowrap;font-size:13px}
+  .ship-n{color:#999;white-space:nowrap}
+
+  /* 표만 가로 스크롤 (요약은 화면 폭에 맞게) */
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+  table{min-width:760px}
+  @media (max-width:600px){
+    .wrap{margin:14px auto;padding:0 12px}
+    .body{padding:16px}
+    .header{padding:16px}
+    input{font-size:16px}
+    .footer .btn{flex:1 1 auto}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="nav">
+        <!-- 주문서로 돌아가는 링크 (URL은 스크립트에서 채움) -->
+        <a id="backLink" href="#" target="_top">← 주문하기</a>
+      </div>
+      <div class="header">
+        <h1>주문 조회</h1>
+      </div>
+      <div class="body">
+        <div class="row">
+          <label class="lbl" for="q_name">주문자 이름</label>
+          <input id="q_name" placeholder="예: 김하경">
+        </div>
+        <div class="row">
+          <label class="lbl" for="q_tail">주문자 전화번호 뒷자리</label>
+          <input id="q_tail" inputmode="numeric" placeholder="예: 9947">
+          <div class="hint">주문 당시 입력한 <b>주문자</b> 전화번호의 끝 2~4자리를 입력해 주세요. (하이픈 제외)</div>
+        </div>
+        <div class="footer">
+          <button class="btn" type="button" onclick="resetForm()">초기화</button>
+          <button class="btn btn-primary" type="button" onclick="searchOrder()">조회</button>
+        </div>
+
+        <div id="msg" class="msg"></div>
+        <div id="result"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+function resetForm(){
+  document.getElementById('q_name').value = '';
+  document.getElementById('q_tail').value = '';
+  document.getElementById('msg').innerHTML = '';
+  document.getElementById('result').innerHTML = '';
+}
+
+function searchOrder(){
+  const name = document.getElementById('q_name').value.trim();
+  const tail = document.getElementById('q_tail').value.trim().replace(/[^\d]/g,'');
+  document.getElementById('msg').innerHTML = '';
+  document.getElementById('result').innerHTML = '';
+
+  if(!name || !tail){
+    document.getElementById('msg').innerHTML = '<div class="error">이름과 전화번호 뒷자리를 입력하세요.</div>';
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(res=>{
+      const box = document.getElementById('result');
+      if(res && res.ok){
+        const rows = res.orders;
+
+        // ---- 주문번호별 요약 만들기 ----
+        const groups = {};   // orderNo -> {sum, paid, date}
+        rows.forEach(o=>{
+          const on = o.orderNo || '(번호없음)';
+          if(!groups[on]) groups[on] = { sum:0, paid:true, date:o.orderDate||'' };
+          groups[on].sum += Number(o.amount || 0);
+          if(o.paid !== '입금확인') groups[on].paid = false;   // 하나라도 미확인이면 미입금
+        });
+
+        let unpaidTotal = 0;
+        let sumHtml = '<div class="summary">';
+        Object.keys(groups).forEach(on=>{
+          const g = groups[on];
+          if(!g.paid) unpaidTotal += g.sum;
+          const badge = g.paid
+            ? '<span class="paid-y">입금확인</span>'
+            : '<span class="paid-n">미확인</span>';
+          sumHtml += `<div class="sum-row">
+            <span class="sum-no">${escapeHtml(on)}</span>
+            <span class="sum-amt">${won(g.sum)}</span>
+            <span class="sum-badge">${badge}</span>
+          </div>`;
+        });
+        if(unpaidTotal > 0){
+          sumHtml += `<div class="sum-row sum-unpaid">
+            <span>미입금 합계</span><span class="sum-amt">${won(unpaidTotal)}</span><span></span>
+          </div>`;
+        }
+        sumHtml += '</div>';
+
+        // ---- 상세 표 ----
+        let html = '<table><thead><tr><th>주문일</th><th>주문번호</th><th>금액</th><th>입금</th><th>배송</th><th>예상수확</th><th>받는분</th><th>주소</th><th>품목</th><th>수량</th><th>메모</th></tr></thead><tbody>';
+        rows.forEach(o=>{
+          const paidCell = (o.paid === '입금확인')
+            ? '<span class="paid-y">입금확인</span>'
+            : '<span class="paid-n">미확인</span>';
+          const shipCell = o.tracking
+            ? '<div class="ship-y">' + escapeHtml(o.courier || '') + '</div>' +
+              '<a class="ship-no" href="' + escapeHtml(o.trackUrl || '#') + '" target="_blank" rel="noopener">' +
+              escapeHtml(o.tracking) + '</a>'
+            : '<span class="ship-n">상품준비중</span>';
+          const addrFull = [o.address || '', o.detail || ''].filter(Boolean).join(' ');
+          html += `<tr>
+            <td>${escapeHtml(o.orderDate||'')}</td>
+            <td>${escapeHtml(o.orderNo||'')}</td>
+            <td class="amt-cell">${won(o.amount)}</td>
+            <td>${paidCell}</td>
+            <td>${shipCell}</td>
+            <td>${escapeHtml(o.harvest||'')}</td>
+            <td>${escapeHtml(o.receiver||'')}</td>
+            <td>${escapeHtml(addrFull)}</td>
+            <td>${escapeHtml(o.item||'')}</td>
+            <td>${escapeHtml(o.qty||'')}</td>
+            <td>${escapeHtml(o.memo||'')}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+
+        box.innerHTML = sumHtml + '<div class="table-scroll">' + html + '</div>';
+        document.getElementById('msg').innerHTML = rows.length>1 ? '<div>총 '+rows.length+'건이 조회되었습니다.</div>' : '';
+      }else{
+        document.getElementById('msg').innerHTML = `<div class="error">${(res && res.message) || '일치하는 주문이 없습니다.'}</div>`;
+      }
+    })
+    .withFailureHandler(err=>{
+      document.getElementById('msg').innerHTML = `<div class="error">조회 오류: ${(err && err.message) || err}</div>`;
+    })
+    .findOrder({ name, phoneTail: tail });
+}
+
+// 숫자 → "40,000원"
+function won(n){ return Number(n||0).toLocaleString('ko-KR') + '원'; }
+
+// XSS 방지용
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+// 서버가 주입한 웹앱 URL로 '주문하기' 링크 즉시 세팅 (왕복 없음)
+const WEB_APP_URL = "<?= webAppUrl ?>";
+document.addEventListener('DOMContentLoaded', function () {
+  document.getElementById('backLink').href = WEB_APP_URL + '?view=order';
+});
+</script>
+</body>
+</html>

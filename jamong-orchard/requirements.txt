@@ -1,0 +1,6 @@
+beautifulsoup4
+gspread
+google-auth
+openpyxl
+python-dotenv
+requests

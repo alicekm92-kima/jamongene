@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자몽농장</title>
+<style>
+  :root { --primary:#03c75a; --text:#222; --muted:#777; --line:#eaeaea; }
+  * { box-sizing: border-box; }
+  body{
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Noto Sans KR,sans-serif;
+    margin:0;background:#f7f7f7;color:var(--text);
+  }
+  .hero{width:100%; background:#000; overflow:hidden}
+  .hero-img{width:100%; height:auto; display:block; object-fit:cover;}
+  .wrap{max-width:680px;margin:0 auto;padding:0 16px}
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:16px;
+    margin:24px 0;padding:28px 24px;box-shadow:0 1px 2px rgba(0,0,0,.04);
+    text-align:center;
+  }
+  h1{font-size:24px;margin:0 0 6px 0}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px 0}
+  .intro{
+    font-size:16px;line-height:1.7;color:#444;
+    text-align:left;background:#fcfcfc;border:1px dashed #e5e5e5;
+    border-radius:12px;padding:18px;margin:0 0 24px 0;
+  }
+  .intro b{color:#222}
+  .cat{font-size:13px;color:var(--muted);margin-top:10px}
+  .actions{display:flex;flex-direction:column;gap:12px}
+  .btn{
+    display:flex;align-items:center;justify-content:center;
+    height:54px;border-radius:12px;font-size:17px;font-weight:700;
+    text-decoration:none;cursor:pointer;border:1px solid #ddd;background:#fff;color:#222;
+  }
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn-kakao{background:#FEE500;border-color:#FEE500;color:#3c1e1e}
+  .btn-sub{font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+  .btn-wrap{display:flex;flex-direction:column}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin:0 0 28px 0}
+
+ /* 농장 사진 */
+ .photo{
+ margin:0 0 20px 0;
+ border-radius:16px;
+ overflow:hidden;
+ border:1px solid var(--line);
+ box-shadow:0 1px 2px rgba(0,0,0,.04);
+ background:#eee;
+ line-height:0;
+ }
+ .photo img{width:100%;height:auto;display:block}
+
+  @media (max-width:600px){
+    .card{padding:22px 16px;margin:16px 0}
+    h1{font-size:22px}
+    .intro{font-size:15px;padding:16px}
+  }
+</style>
+</head>
+<body>
+
+  <!-- 상단 배너 (주문서와 동일 이미지) -->
+  <div class="hero">
+    <img class="hero-img"
+         src="https://drive.google.com/thumbnail?id=12lZf5cA572ELuhAKyieEuv62kfDjIZgk&sz=w1200"
+         alt="자몽농장 배너"
+         onerror="this.src='https://drive.google.com/uc?export=view&id=12lZf5cA572ELuhAKyieEuv62kfDjIZgk'; this.onerror=null;">
+  </div>
+
+ <div class="wrap">
+ <div class="card">
+ <h1>자몽농장</h1>
+ <p class="sub" id="coverSub">경북 상주 · 정성껏 기른 제철 과일</p>
+
+ <div class="intro" id="coverIntro">
+ 안녕하세요, <b>경북 상주</b>의 자몽농장입니다.<br>
+ 저희는 <b>복숭아 · 사과 · 곶감</b>을 정성껏 길러 보내드려요.<br><br>
+ 참고로 <b>자몽이는 팔지 않습니다</b> 🐱 — 로고 속 자몽이는 저희 집 고양이거든요.
+ <div class="cat">* 자몽은 재배하지 않아요. 이름만 자몽농장이랍니다.</div>
+ </div>
+
+ <!-- 농장 사진 -->
+ <div class="photo">
+ <img src="https://drive.google.com/thumbnail?id=1jfNjNOWDUgoobJYAxKyRGsk0tEhVy1Vf&sz=w1200"
+ alt="자몽농장 사진" loading="lazy"
+ onerror="this.parentNode.style.display='none';">
+ </div>
+
+ <div class="actions">
+ <a class="btn btn-primary" id="btnOrder" href="#" target="_top">
+ <span class="btn-wrap">
+ 주문하기
+ </span>
+ </a>
+ <a class="btn" href="https://app.notion.com/p/270c20db91db8090b911f7b98b227782" target="_blank" rel="noopener">
+ <span class="btn-wrap">
+ 현재 판매품종 안내
+ <span class="btn-sub">지금 판매 중인 품종·시기 보기</span>
+ </span>
+ </a>
+ <a class="btn btn-kakao" id="btnKakao" href="https://open.kakao.com/" target="_blank" rel="noopener">
+ <span class="btn-wrap">
+ 오픈카톡 문의
+ <span class="btn-sub">주문·배송 문의는 여기로</span>
+ </span>
+ </a>
+ </div>
+ </div>
+
+ <p class="foot">© 자몽농장</p>
+ </div>
+
+<script>
+ // 서버가 렌더링 시 주입한 웹앱 URL (클라이언트 왕복 없음)
+ const WEB_APP_URL = "<?= webAppUrl ?>";
+
+ document.addEventListener('DOMContentLoaded', function () {
+ document.getElementById('btnOrder').href = WEB_APP_URL + '?view=order';
+
+ // 설정 시트에서 오픈카톡 링크·소개 문구 불러오기
+ google.script.run
+ .withSuccessHandler(function(res){
+ if (res && res.ok && res.config){
+ const c = res.config;
+ if (c['오픈카톡']) document.getElementById('btnKakao').href = c['오픈카톡'];
+ const introEl = document.getElementById('coverIntro');
+ if (introEl && c['표지소개']) introEl.innerHTML = c['표지소개'];
+ const subEl = document.getElementById('coverSub');
+ if (subEl && c['표지부제']) subEl.textContent = c['표지부제'];
+ }
+ })
+ .withFailureHandler(function(){})
+ .getConfig();
+ });
+</script>
+</body>
+</html>

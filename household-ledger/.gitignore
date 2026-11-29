@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
+.venv/
+*.xlsx
+*.xls
+*.csv
+*.html
+*.zip
+*.log
+*.bak

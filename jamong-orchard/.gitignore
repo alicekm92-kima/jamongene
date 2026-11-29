@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+service_account.json
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+logs/
+hp_backup/
+*.xlsx
+*.numbers
+~$*
+appsscript/.clasp.json

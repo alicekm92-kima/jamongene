@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자몽농장 복숭아 주문서</title>
+<style>
+  :root { --primary:#03c75a; --text:#222; --muted:#777; --line:#eaeaea; }
+  * { box-sizing: border-box; }
+  html{height:auto; -webkit-text-size-adjust:100%;}
+  body{
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Noto Sans KR,sans-serif;
+    margin:0;background:#f7f7f7;color:var(--text);
+    height:auto;
+    min-height:100%;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:60px;            /* iframe 하단 잘림 방지 */
+  }
+  .hero{width:100%; background:#000; overflow:hidden}
+  .hero-img{ width:100%; height:auto; display:block; object-fit:cover; }
+  .wrap{max-width:900px;margin:24px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .header{padding:18px 22px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;margin:0}
+  .body{padding:22px}
+  .row{margin-bottom:18px}
+  .lbl{display:block;font-size:16px;margin-bottom:8px;color:#444;font-weight:600}
+  input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:16px;background:#fff}
+  textarea{min-height:96px;resize:vertical}
+  .grid{display:grid;gap:10px}
+  .g2{grid-template-columns:1fr 1fr}
+  .addr{display:grid;grid-template-columns:1fr auto;gap:10px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+  .btn-danger{border-color:#f1b5b5;color:#b00000;background:#fff}
+  .footer{display:flex;gap:10px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .radio-group{display:flex;gap:18px;align-items:center}
+  .success,.error{margin-top:10px;font-weight:700;display:none}
+  .success{color:#0a8}
+  .error{color:#c00}
+  .box{
+    background:#fcfcfc;
+    border:1px dashed #e5e5e5;
+    border-radius:12px;
+    padding:14px;
+    font-size:15px;
+    line-height:1.5;
+  }
+  .box h3{margin:0 0 8px 0;font-size:18px;font-weight:600}
+  .bul{margin:0;padding-left:18px;color:#444}
+  .bul li{margin:6px 0}
+  .block{border:1px solid #eee;border-radius:12px;padding:14px;margin-bottom:14px}
+  .block-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .num{font-weight:700}
+
+  /* 품목/가격 안내 표 */
+  .price-title{font-weight:700;margin:14px 0 6px 0;font-size:15px}
+  .price-table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+  .price-table th,.price-table td{border:1px solid #eee;padding:8px 10px;text-align:left}
+  .price-table th{background:#fafafa}
+  .price-table td:last-child,.price-table th:last-child{text-align:right;white-space:nowrap}
+  .price-loading{font-size:13px;color:var(--muted);margin-top:8px}
+  .soldout{color:#c00;font-weight:700}
+  .ship-note{font-size:13px;color:var(--muted);margin:8px 0 0 0}
+  .notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:12px;margin:10px 0;font-size:14px;line-height:1.6}
+  .acct-note{font-size:14px;color:#0a7;font-weight:700;margin:6px 0 0 0}
+  .same-chk{margin-bottom:12px;font-size:14px}
+
+  /* 다중 품목 줄 */
+  .items-wrap{margin-bottom:8px}
+  .item-row{display:grid;grid-template-columns:1fr 90px 44px;gap:8px;margin-bottom:8px;align-items:center}
+  .btn-sm{height:40px;padding:0 12px;font-size:14px}
+  .it-del{padding:0;width:44px}
+
+  /* 우편번호 검색 모달 */
+  .pc-modal{
+    width:min(560px, 100%);
+    padding:0;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    max-height:100%;
+  }
+  .pc-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px;border-bottom:1px solid var(--line);
+    flex:0 0 auto;
+  }
+  .pc-close{
+    border:none;background:transparent;font-size:20px;cursor:pointer;
+    color:#666;padding:4px 10px;line-height:1;
+  }
+  /* 내부 스크롤 영역: iOS 인앱 브라우저 대응 */
+  .pc-area{
+    flex:1 1 auto;
+    width:100%;
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    min-height:0;              /* flex 자식 스크롤 필수 */
+  }
+  .pc-loading{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+
+  /* 배경 스크롤 잠금 (모달 열릴 때 body에 부여) */
+  body.pc-open{overflow:hidden;}
+
+  /* 모바일: 전체화면 모달 */
+  @media (max-width:600px){
+    #postcodeModal{align-items:stretch; justify-content:stretch;}
+    .pc-modal{
+      width:100%;
+      max-width:100%;
+      height:100%;
+      max-height:100%;
+      border-radius:0;
+    }
+  }
+
+  /* ✅ 모바일 최적화 */
+  @media (max-width: 600px){
+    .wrap{margin:14px auto;padding:0 12px}
+    .header{padding:16px 16px}
+    .body{padding:16px}
+    h1{font-size:18px}
+    /* 2열 입력을 1열로 쌓기 */
+    .g2{grid-template-columns:1fr}
+    /* 우편번호 검색 버튼은 옆에 유지 */
+    .addr{grid-template-columns:1fr auto}
+    .box{padding:12px}
+    .block{padding:12px}
+    .row{margin-bottom:14px}
+    /* 제출/초기화 버튼을 꽉 차게 (누르기 쉽게) */
+    .footer .btn{flex:1 1 auto}
+    /* 품목 표가 넘칠 때 가로 스크롤 */
+    #priceTableBox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .price-table{min-width:320px}
+    /* 헤더의 주문조회 링크가 좁을 때 줄바꿈 */
+    .header{flex-wrap:wrap;gap:8px}
+  }
+
+  .agree {
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  width:100%;
+}
+
+  .agree input[type="checkbox"] {
+  width:auto;
+  height:auto;
+  flex:0 0 auto;
+  margin-top:3px;
+}
+
+  .agree span {
+  flex:1 1 auto;
+  font-size:14px;
+  line-height:1.5;
+}
+
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(0,0,0,.4);
+  display:none; align-items:center; justify-content:center; z-index:9999;
+}
+.modal{
+  background:#fff; border-radius:14px; padding:20px;
+  width:min(420px, calc(100% - 32px));
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+.modal h3{margin:0 0 8px 0; font-size:18px; font-weight:700}
+.modal p{margin:0 0 16px 0; color:#555}
+.modal .actions{display:flex; gap:8px; justify-content:flex-end}
+.modal .btn{height:40px}
+
+/* 팝업 입금계좌 안내 */
+.acct-box{
+  margin:0 0 16px 0; padding:14px;
+  border:1px solid #cfe9dc; background:#f3fbf7;
+  border-radius:10px; text-align:center;
+}
+.acct-title{font-size:13px; color:#0a8; font-weight:700; margin-bottom:6px}
+.acct-no{font-size:17px; font-weight:700; color:#222; letter-spacing:.2px}
+.acct-holder{font-size:14px; color:#555; margin-top:4px}
+.acct-hint{font-size:12px; color:#888; margin-top:8px}
+
+/* 팝업 금액 내역 */
+.amount-box{margin:0 0 16px 0;border:1px solid #eee;border-radius:10px;overflow:hidden;font-size:14px}
+.amount-box .amt-row{display:flex;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #f2f2f2}
+.amount-box .amt-row:last-child{border-bottom:0}
+.amount-box .amt-total{font-weight:700;background:#fafafa;font-size:15px}
+</style>
+</head>
+<body>
+
+  <!-- 상단 배너 -->
+  <div class="hero">
+    <img class="hero-img"
+         src="https://drive.google.com/thumbnail?id=12lZf5cA572ELuhAKyieEuv62kfDjIZgk&sz=w1200"
+         alt="자몽농장 배너"
+         onerror="this.src='https://drive.google.com/uc?export=view&id=12lZf5cA572ELuhAKyieEuv62kfDjIZgk'; this.onerror=null;">
+  </div>
+
+  <div class="wrap">
+    <form class="card" onsubmit="event.preventDefault(); submitAll();">
+  <div class="header" style="display:flex; justify-content:space-between; align-items:center;">
+  <h1>자몽농장 복숭아 주문서</h1>
+  <a class="js-lookup btn" href="#" target="_top" style="text-decoration:none;">주문 조회</a>
+</div>
+
+
+      <div class="body">
+
+        <!-- 안내문 박스 -->
+        <div class="row box">
+          <h3>복숭아 주문 전 안내</h3>
+          <p><b>자몽농장의 복숭아 주문서입니다.</b></p>
+          <p class="notice" id="cfgNotice">현재 주문 폭주로 <b>초도주문 마감</b>되었습니다.<br>지금은 <b>2차 수확분 예약</b>을 받고 있어요.</p>
+          <ul class="bul">
+            <li>여러 건을 배송지 다르게 주문 시 맨 아래 <b>배송지 추가</b> 버튼으로 추가해주세요</li>
+          </ul>
+
+          <div class="row" style="margin-top:10px">
+            <label class="lbl">안내문 확인</label>
+            <div class="radio-group">
+              <label><input type="radio" name="intro_confirm" value="yes" required> 확인하였습니다</label>
+            </div>
+          </div>
+
+          <!-- 품목/가격 안내 표 (구글시트 '품목'에서 로드) -->
+          <div class="price-title">품목 안내</div>
+          <div id="priceTableBox"><div class="price-loading">품목을 불러오는 중…</div></div>
+          <p class="ship-note" id="cfgShip">* 배송비 4,000원 (동일 배송지 기준 2박스마다 4,000원 / 예: 3~4박스 8,000원)</p>
+          <p class="acct-note" id="cfgAcct">기업은행 01027199078 예금주 김영서</p>
+        </div>
+
+        <!-- 주문자 정보 -->
+        <div class="row box">
+          <h3>주문자 정보</h3>
+          <div class="grid g2">
+            <div>
+              <label class="lbl" for="orderer_name">주문자 이름</label>
+              <input id="orderer_name" placeholder="홍길동" required>
+            </div>
+            <div>
+              <label class="lbl" for="orderer_phone">주문자 연락처</label>
+              <input id="orderer_phone" type="tel" inputmode="tel" placeholder="010-1234-5678" required>
+            </div>
+          </div>
+          <div class="hint">주문 조회 시 이 정보로 확인합니다.</div>
+        </div>
+
+        <!-- 배송지들 -->
+        <div class="row">
+          <label class="lbl">배송지 목록</label>
+          <div id="recipients"></div>
+          <button type="button" class="btn" onclick="addRecipient()">+ 배송지 추가</button>
+        </div>
+
+        <!-- 입금자 -->
+<div class="row box">
+  <h3>입금자 정보</h3>
+  <div class="radio-group" style="margin-bottom:8px">
+    <label><input type="radio" name="payer_diff" value="same" checked> 주문자와 동일</label>
+    <label><input type="radio" name="payer_diff" value="different"> 주문자와 다름</label>
+  </div>
+  <div id="payerBox" style="display:none; margin-top:8px;">
+    <input id="payer_name" placeholder="입금자명 (다를 경우)">
+    <div class="hint">입금자명이 다르면 꼭 입력해 주세요.</div>
+  </div>
+</div>
+
+
+        <!-- 개인정보 동의 박스 -->
+        <div class="row box">
+          <h3>개인정보 수집·이용 동의</h3>
+          <p style="margin:6px 0 12px 0; color:#555; font-size:14px;">
+            주문/배송을 위해 이름, 연락처, 주소를 수집·이용하며, 그 외의 목적으로는 사용하지 않습니다.
+          </p>
+          <label class="agree">
+            <input id="consent" type="checkbox" required>
+            <span>위 내용을 확인하였으며 개인정보 수집·이용에 동의합니다.</span>
+          </label>
+        </div>
+
+        <div class="footer">
+          <button type="button" class="btn" onclick="resetAll()">초기화</button>
+          <button type="submit" class="btn btn-primary">모두 제출</button>
+        </div>
+
+        <div id="ok" class="success">제출되었습니다. 감사합니다!</div>
+        <div id="err" class="error">제출 중 오류가 발생했습니다.</div>
+      </div>
+    </form>
+  </div>
+
+  <!-- 제출 완료 팝업 -->
+<div id="submitModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
+  <div class="modal">
+    <h3 id="submitModalTitle">제출되었습니다</h3>
+    <p id="submitModalMsg">주문이 정상적으로 접수되었습니다. 감사합니다!</p>
+    <div id="submitModalBreakdown" class="amount-box" style="display:none"></div>
+    <div id="submitModalAccount" class="acct-box" style="display:none"></div>
+    <div class="actions">
+      <a class="js-lookup btn" href="#" target="_top">주문 조회</a>
+      <button type="button" class="btn btn-primary" onclick="closeSubmitModal()">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 우편번호 검색 모달 (임베드 방식: 팝업 차단 우회) -->
+<div id="postcodeModal" class="modal-overlay">
+  <div class="modal pc-modal">
+    <div class="pc-head">
+      <strong>주소 검색</strong>
+      <button type="button" class="pc-close" onclick="closePostcode()" aria-label="닫기">✕</button>
+    </div>
+    <div id="postcodeArea" class="pc-area"></div>
+  </div>
+</div>
+
+<!-- 품절 안내 팝업 (로드 시 품절 품목 있으면 표시) -->
+<div id="stockModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>품절 안내</h3>
+    <p id="stockModalMsg"></p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('stockModal').style.display='none'">확인</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  const WEB_APP_URL = "<?= webAppUrl ?>";   // 서버가 주입한 웹앱 URL
+
+  // ✅ 입금 계좌 정보 (여기만 고치면 됨)
+  let BANK_NAME = '기업은행';
+  let BANK_ACCOUNT = '01027199078';
+  let BANK_HOLDER = '김영서';
+  let CONFIG = {};
+
+  let seq = 0;
+  let ITEMS = [];   // '품목' 시트에서 불러온 품목 목록
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  // 품목 드롭다운 option 만들기
+  function itemOptionsHtml(selected){
+    let html = '<option value="">선택하세요</option>';
+    ITEMS.forEach(it=>{
+      if (it.soldOut) {
+        // 품절: 표시만 하고 선택 불가
+        html += `<option value="" disabled>${escapeHtml(it.name)} (품절)</option>`;
+      } else {
+        const sel = (selected && selected === it.name) ? ' selected' : '';
+        html += `<option value="${escapeHtml(it.name)}"${sel}>${escapeHtml(it.name)}</option>`;
+      }
+    });
+    return html;
+  }
+
+  // 품목 한 줄(품목 select + 수량 select + 삭제) HTML
+  function itemRowHtml(){
+    let qtyOpts = '';
+    for (let i=1; i<=10; i++) qtyOpts += `<option>${i}</option>`;
+    return `
+      <div class="item-row">
+        <select class="it-name">${itemOptionsHtml()}</select>
+        <select class="it-qty">${qtyOpts}</select>
+        <button type="button" class="btn btn-sm btn-danger it-del" onclick="removeItemRow(this)">✕</button>
+      </div>`;
+  }
+
+  // 배송지에 품목 줄 추가
+  function addItemRow(rid){
+    const wrap = document.getElementById('items_' + rid);
+    if (!wrap) return;
+    const div = document.createElement('div');
+    div.innerHTML = itemRowHtml();
+    wrap.appendChild(div.firstElementChild);
+  }
+
+  // 품목 줄 삭제 (최소 1줄 유지)
+  function removeItemRow(btn){
+    const row = btn.closest('.item-row');
+    const wrap = row.parentNode;
+    if (wrap.querySelectorAll('.item-row').length <= 1) {
+      alert('품목은 최소 1개 선택해야 합니다.');
+      return;
+    }
+    row.remove();
+  }
+
+  // 이미 만들어진 모든 품목 드롭다운 채우기(값 유지)
+  function populateItemSelects(){
+    document.querySelectorAll('.it-name').forEach(sel=>{
+      const cur = sel.value;
+      sel.innerHTML = itemOptionsHtml(cur);
+    });
+  }
+
+  // 안내 박스의 품목/가격 표 그리기
+  function renderPriceTable(){
+    const box = document.getElementById('priceTableBox');
+    if(!box) return;
+    if(!ITEMS.length){ box.innerHTML = '<div class="price-loading">등록된 품목이 없습니다.</div>'; return; }
+    let html = '<table class="price-table"><thead><tr><th>품목</th><th>가격</th><th>재고</th><th>예상수확</th></tr></thead><tbody>';
+    ITEMS.forEach(it=>{
+      let stockCell;
+      if (it.soldOut)               stockCell = '<span class="soldout">품절</span>';
+      else if (it.remaining == null) stockCell = '판매중';
+      else                          stockCell = it.remaining + '개';
+      html += `<tr><td>${escapeHtml(it.name)}</td><td>${escapeHtml(String(it.price))}</td><td>${stockCell}</td><td>${escapeHtml(it.harvest||'')}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
+  }
+
+  // 숫자 → "73,000원"
+  function won(n){ return Number(n||0).toLocaleString('ko-KR') + '원'; }
+
+  // 설정 시트 문구 적용 (값 있으면 덮어씀)
+  function applyConfig(conf){
+    CONFIG = conf || {};
+    const n = document.getElementById('cfgNotice');
+    if (n && conf['주문안내'])  n.innerHTML = conf['주문안내'];
+    const s = document.getElementById('cfgShip');
+    if (s && conf['배송비안내']) s.textContent = conf['배송비안내'];
+    // 계좌: "기업은행 01027199078 예금주 김영서" 형태면 통째로, 아니면 개별 키
+    if (conf['계좌안내']) {
+      CONFIG._acctLine = conf['계좌안내'];
+      const a = document.getElementById('cfgAcct');
+      if (a) a.textContent = conf['계좌안내'];
+    }
+    if (conf['은행']) BANK_NAME = conf['은행'];
+    if (conf['계좌번호']) BANK_ACCOUNT = conf['계좌번호'];
+    if (conf['예금주']) BANK_HOLDER = conf['예금주'];
+  }
+
+  function openSubmitModal(res){
+    const count = (res && res.count) || 0;
+    document.getElementById('submitModalMsg').textContent =
+      `총 ${count}건이 접수되었습니다. 감사합니다!`;
+
+    const box = document.getElementById('submitModalBreakdown');
+    if (box) {
+      if (res && res.total != null) {
+        const orderNoRow = res.orderNo
+          ? `<div class="amt-row"><span>주문번호</span><span>${escapeHtml(res.orderNo)}</span></div>`
+          : '';
+        box.innerHTML =
+          orderNoRow +
+          `<div class="amt-row"><span>품목 금액</span><span>${won(res.amount)}</span></div>` +
+          `<div class="amt-row"><span>배송비</span><span>${res.shipping ? won(res.shipping) : '무료'}</span></div>` +
+          `<div class="amt-row amt-total"><span>총 결제금액</span><span>${won(res.total)}</span></div>`;
+        box.style.display = 'block';
+
+        // 입금 계좌 안내
+        const acctBox = document.getElementById('submitModalAccount');
+        if (acctBox) {
+          const acctMain = (CONFIG && CONFIG._acctLine)
+            ? escapeHtml(CONFIG._acctLine)
+            : (escapeHtml(BANK_NAME) + ' ' + escapeHtml(BANK_ACCOUNT) + '<br>예금주: ' + escapeHtml(BANK_HOLDER));
+          acctBox.innerHTML =
+            `<div class="acct-title">아래 계좌로 입금해 주세요</div>` +
+            `<div class="acct-no">${acctMain}</div>` +
+            `<div class="acct-hint">입금이 확인되면 주문조회에서 확인하실 수 있어요.</div>`;
+          acctBox.style.display = 'block';
+        }
+      } else {
+        box.style.display = 'none';
+      }
+    }
+    document.getElementById('submitModal').style.display = 'flex';
+  }
+
+function closeSubmitModal(){
+  document.getElementById('submitModal').style.display = 'none';
+}
+
+
+  function recipientBlock(id){
+    return `
+      <div class="block" data-id="${id}">
+        <div class="block-title">
+          <div><span class="num">배송지 #${id}</span></div>
+          <div><button type="button" class="btn btn-danger" onclick="removeRecipient(${id})">삭제</button></div>
+        </div>
+
+        <label class="agree same-chk">
+          <input type="checkbox" id="same_${id}" onchange="toggleSame(${id})">
+          <span>받는 사람이 주문자와 동일</span>
+        </label>
+
+        <div class="grid g2">
+          <div>
+            <label class="lbl req" for="name_${id}">받는 사람</label>
+            <input id="name_${id}" placeholder="홍길동" required>
+          </div>
+          <div>
+            <label class="lbl" for="phone_${id}">받는 사람 연락처</label>
+            <input id="phone_${id}" type="tel" inputmode="tel" placeholder="010-1234-5678">
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="lbl req">우편번호</label>
+          <div class="addr">
+            <input id="zipcode_${id}" placeholder="우편번호" readonly required>
+            <button type="button" class="btn" onclick="openPostcode(${id})">검색</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="lbl req" for="address_${id}">도로명 주소</label>
+          <input id="address_${id}" placeholder="도로명 주소" readonly required>
+        </div>
+        <div class="row">
+          <label class="lbl" for="detail_${id}">상세 주소</label>
+          <input id="detail_${id}" placeholder="동/호수 등 상세주소 (선물의 경우 보내는 이 등 정보 기입)">
+        </div>
+
+        <div class="row">
+          <label class="lbl">품목 선택</label>
+          <div id="items_${id}" class="items-wrap"></div>
+          <button type="button" class="btn btn-sm" onclick="addItemRow(${id})">+ 품목 추가</button>
+        </div>
+
+        <div class="row">
+          <label class="lbl" for="memo_${id}">메모</label>
+          <textarea id="memo_${id}" placeholder="선물의 경우 보내는 이의 정보를 입력해주세요"></textarea>
+        </div>
+      </div>
+    `;
+  }
+
+  function addRecipient(){
+    seq += 1;
+    const box = document.getElementById('recipients');
+    const div = document.createElement('div');
+    div.innerHTML = recipientBlock(seq);
+    box.appendChild(div.firstElementChild);
+    addItemRow(seq);      // 기본 품목 줄 1개
+    renumber();
+  }
+
+  function removeRecipient(id){
+    const el = document.querySelector(`.block[data-id="${id}"]`);
+    if (!el) return;
+    const blocks = document.querySelectorAll('.block');
+    if (blocks.length <= 1) { alert('최소 1개의 배송지는 필요합니다.'); return; }
+    el.remove();
+    renumber();
+  }
+
+  function renumber(){
+    const blocks = document.querySelectorAll('.block');
+    blocks.forEach((b, i)=>{
+      const title = b.querySelector('.num');
+      if (title) title.textContent = `배송지 #${i+1}`;
+    });
+  }
+
+  // 우편번호 스크립트를 처음 필요할 때만 로드 (초기 로딩 가볍게)
+  let _postcodeLoading = null;
+  function loadPostcode(){
+    if (window.daum && window.daum.Postcode) return Promise.resolve();
+    if (_postcodeLoading) return _postcodeLoading;
+    _postcodeLoading = new Promise((resolve, reject)=>{
+      const s = document.createElement('script');
+      s.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return _postcodeLoading;
+  }
+
+  function closePostcode(){
+    document.getElementById('postcodeModal').style.display = 'none';
+    document.getElementById('postcodeArea').innerHTML = '';
+    document.body.classList.remove('pc-open');   // 배경 스크롤 복구
+  }
+
+  // ✅ 팝업(open) 대신 페이지 내 임베드(embed) 방식
+  //    카카오톡 등 인앱 브라우저의 팝업 차단을 우회
+  function openPostcode(id){
+    const modal = document.getElementById('postcodeModal');
+    const area  = document.getElementById('postcodeArea');
+
+    area.innerHTML = '<div class="pc-loading">주소 검색을 불러오는 중…</div>';
+    modal.style.display = 'flex';
+    document.body.classList.add('pc-open');      // 배경 스크롤 잠금
+
+    loadPostcode().then(function(){
+      area.innerHTML = '';
+      new daum.Postcode({
+        oncomplete: function(data){
+          const road = data.roadAddress || '';
+          const zone = data.zonecode || data.postcode || '';
+          document.getElementById(`zipcode_${id}`).value = zone;
+          document.getElementById(`address_${id}`).value = road || data.jibunAddress || '';
+          closePostcode();
+          document.getElementById(`detail_${id}`).focus();
+        },
+        // 높이를 넉넉히 고정 → 내부(.pc-area)에서 스크롤되게 함
+        // (onresize로 높이를 늘리면 iOS 인앱 브라우저에서 스크롤이 막힘)
+        width: '100%',
+        height: '600px',
+        maxSuggestItems: 5
+      }).embed(area);
+    }).catch(function(){
+      area.innerHTML = '<div class="pc-loading">주소 검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+    });
+  }
+
+  // '주문자와 동일' 체크 시 받는 사람 자동 채우기
+  function toggleSame(id){
+    const chk = document.getElementById('same_' + id);
+    const nameEl  = document.getElementById('name_' + id);
+    const phoneEl = document.getElementById('phone_' + id);
+    if (!chk || !nameEl || !phoneEl) return;
+
+    if (chk.checked) {
+      nameEl.value  = document.getElementById('orderer_name').value.trim();
+      phoneEl.value = document.getElementById('orderer_phone').value.trim();
+      nameEl.readOnly = true;
+      phoneEl.readOnly = true;
+      nameEl.style.background = '#f5f5f5';
+      phoneEl.style.background = '#f5f5f5';
+    } else {
+      nameEl.readOnly = false;
+      phoneEl.readOnly = false;
+      nameEl.style.background = '#fff';
+      phoneEl.style.background = '#fff';
+    }
+  }
+
+  // 주문자 정보를 고치면, '동일' 체크된 배송지들도 같이 갱신
+  function syncSameBlocks(){
+    document.querySelectorAll('.block').forEach(b=>{
+      const id = b.getAttribute('data-id');
+      const chk = document.getElementById('same_' + id);
+      if (chk && chk.checked) toggleSame(id);
+    });
+  }
+
+  function cleanPhone(v){
+    const d = (v || '').replace(/[^\d]/g,'');
+    if(d.length===11) return d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3');
+    if(d.length===10) return d.replace(/(\d{2,3})(\d{3,4})(\d{4})/,'$1-$2-$3');
+    return v || '';
+  }
+
+  // 주문자 이름/연락처 입력 시 '동일' 체크된 배송지 자동 갱신
+  document.addEventListener('input', (e)=>{
+    if(e.target && (e.target.id === 'orderer_name' || e.target.id === 'orderer_phone')){
+      syncSameBlocks();
+    }
+  });
+
+  document.addEventListener('change', (e)=>{
+    if(e.target && e.target.name === 'payer_diff'){
+      const show = e.target.value === 'different';
+      document.getElementById('payerBox').style.display = show ? 'block' : 'none';
+    }
+  });
+
+  function resetAll(){
+    document.getElementById('recipients').innerHTML = '';
+    seq = 0;
+    document.getElementById('orderer_name').value = '';
+    document.getElementById('orderer_phone').value = '';
+    addRecipient();
+    document.getElementById('consent').checked=false;
+    document.querySelector('input[name="payer_diff"][value="same"]').checked = true;
+    document.getElementById('payer_name').value='';
+    document.getElementById('payerBox').style.display='none';
+    Array.from(document.querySelectorAll('input[name="intro_confirm"]')).forEach(r=>r.checked=false);
+    document.getElementById('ok').style.display='none';
+    const errEl = document.getElementById('err');
+    errEl.style.display='none';
+    errEl.textContent = '제출 중 오류가 발생했습니다.';
+  }
+
+  function gatherEntries(){
+    const blocks = document.querySelectorAll('.block');
+    const list = [];
+    blocks.forEach(b=>{
+      const id = b.getAttribute('data-id');
+
+      // 이 배송지의 품목 줄들 수집
+      const items = [];
+      b.querySelectorAll('.item-row').forEach(r=>{
+        const nm = r.querySelector('.it-name').value;
+        const q  = parseInt(r.querySelector('.it-qty').value, 10) || 0;
+        if (nm && q > 0) items.push({ name: nm, qty: q });
+      });
+
+      list.push({
+        name   : document.getElementById(`name_${id}`).value.trim(),
+        phone  : cleanPhone(document.getElementById(`phone_${id}`).value),
+        zipcode: document.getElementById(`zipcode_${id}`).value.trim(),
+        address: document.getElementById(`address_${id}`).value.trim(),
+        detail : document.getElementById(`detail_${id}`).value.trim(),
+        items  : items,                                   // ✅ 품목 배열
+        memo   : document.getElementById(`memo_${id}`).value.trim()
+      });
+    });
+    return list;
+  }
+
+ function submitAll(){
+  const intro_confirm = (document.querySelector('input[name="intro_confirm"]:checked') || {}).value || '';
+  const payer_diff    = (document.querySelector('input[name="payer_diff"]:checked') || {}).value || 'same';
+  const payer_name    = document.getElementById('payer_name').value.trim();
+  const consent       = document.getElementById('consent').checked;
+  const orderer_name  = document.getElementById('orderer_name').value.trim();
+  const orderer_phone = cleanPhone(document.getElementById('orderer_phone').value);
+  const entries       = gatherEntries();
+
+  if (!orderer_name || !orderer_phone) {
+    const errEl0 = document.getElementById('err');
+    errEl0.textContent = '주문자 이름과 연락처를 입력해 주세요.';
+    errEl0.style.display = 'block';
+    return;
+  }
+
+  const submitBtn = document.querySelector('button[type="submit"]');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '제출 중…'; }
+
+  const okEl  = document.getElementById('ok');
+  const errEl = document.getElementById('err');
+  if (okEl)  okEl.style.display  = 'none';
+  if (errEl) errEl.style.display = 'none';
+
+  google.script.run
+    .withSuccessHandler(res=>{
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '모두 제출'; }
+
+      if(res && res.ok){
+        openSubmitModal(res);   // 금액 내역 포함
+
+        if (okEl){
+          okEl.textContent = `제출되었습니다. (총 ${res.count || entries.length}건) 감사합니다!`;
+          okEl.style.display = 'block';
+        }
+        if (errEl) errEl.style.display = 'none';
+
+        resetAll();
+      }else{
+        if (errEl){
+          errEl.textContent = '제출 중 오류: ' + (res && res.message ? res.message : '알 수 없는 오류');
+          errEl.style.display = 'block';
+        }
+        if (okEl) okEl.style.display = 'none';
+      }
+    })
+    .withFailureHandler(err=>{
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '모두 제출'; }
+
+      if (errEl){
+        errEl.textContent = '제출 중 오류: ' + (err && err.message ? err.message : '네트워크/권한 문제');
+        errEl.style.display = 'block';
+      }
+      if (okEl) okEl.style.display = 'none';
+    })
+    .submitBatch({
+      entries,
+      intro_confirm,
+      payer_diff,
+      payer_name,
+      consent,
+      orderer_name,
+      orderer_phone
+    });
+}
+
+
+  // DOM 로드 후: 첫 블록 생성 → 품목 로드 → 조회 링크 URL 채우기
+  document.addEventListener('DOMContentLoaded', () => {
+    addRecipient();
+    // 계좌 기본 표시 (설정 시트 값 오면 덮어씀)
+    const a0 = document.getElementById('cfgAcct');
+    if (a0) a0.textContent = BANK_NAME + ' ' + BANK_ACCOUNT + ' 예금주 ' + BANK_HOLDER;
+
+    google.script.run
+      .withSuccessHandler(res=>{
+        ITEMS = (res && res.ok && Array.isArray(res.items)) ? res.items : [];
+        renderPriceTable();
+        populateItemSelects();
+
+        // 품절 품목이 있으면 안내 팝업
+        const soldOutNames = ITEMS.filter(it=>it.soldOut).map(it=>it.name);
+        if (soldOutNames.length) {
+          document.getElementById('stockModalMsg').textContent =
+            '다음 품목은 품절되었습니다: ' + soldOutNames.join(', ');
+          document.getElementById('stockModal').style.display = 'flex';
+        }
+      })
+      .withFailureHandler(err=>{
+        console.error('품목을 불러오지 못했습니다:', err);
+        const box = document.getElementById('priceTableBox');
+        if (box) box.innerHTML = '<div class="price-loading">품목을 불러오지 못했습니다.</div>';
+      })
+      .getItems();
+
+    // 문구 설정 로드 (설정 시트)
+    google.script.run
+      .withSuccessHandler(function(res){
+        if (res && res.ok && res.config) applyConfig(res.config);
+      })
+      .withFailureHandler(function(){})
+      .getConfig();
+
+    // 조회 링크는 서버가 주입한 URL로 즉시 세팅 (왕복 없음)
+    document.querySelectorAll('.js-lookup').forEach(a => { a.href = WEB_APP_URL + '?view=lookup'; });
+  });
+</script>
+</body>
+</html>
