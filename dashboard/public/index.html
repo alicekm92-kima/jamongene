@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f8e9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>진솔이네 작은 집</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icon.png">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="site">
+    <header class="top">
+      <button class="brand" type="button" id="home"><img src="/icon.png" alt=""><span>진솔이네 작은 집</span></button>
+      <button class="parent" type="button" id="parent">⚙ <span>부모님 설정</span></button>
+    </header>
+    <main>
+      <div id="home-view">
+        <section class="hero" aria-labelledby="today">
+          <div class="hero-copy">
+            <p class="date" id="date"></p>
+            <h1 id="today"></h1>
+            <time id="clock"></time>
+          </div>
+        </section>
+        <div class="week" id="week" aria-label="이번 주 요일"></div>
+        <div class="home-grid">
+          <section class="learning" aria-labelledby="learning-title">
+            <h2 id="learning-title">🌱 오늘의 글자</h2>
+            <div class="letters" id="daily-letters"></div>
+          </section>
+          <section class="activities" aria-labelledby="activities-title">
+            <h2 id="activities-title">오늘은 뭐 하고 놀까?</h2>
+            <div class="tiles">
+              <button class="tile peach" type="button" id="photos"><span aria-hidden="true">📷</span><strong>가족사진</strong><small>우리의 추억</small></button>
+              <button class="tile mint" type="button" id="call"><span aria-hidden="true">🚌</span><strong>친구랑 영상통화</strong><small></small></button>
+              <button class="tile lavender" type="button" id="music"><span aria-hidden="true">🎵</span><strong>음악듣기</strong><small></small></button>
+            </div>
+          </section>
+        </div>
+        <section class="family" aria-labelledby="family-title">
+          <h2 id="family-title">🏡 우리 가족의 집</h2>
+          <div class="rooms" id="rooms"></div>
+        </section>
+      </div>
+      <section id="detail" hidden></section>
+    </main>
+  </div>
+  <dialog id="parent-dialog">
+    <form id="pin-form">
+      <button type="button" class="dialog-close" aria-label="닫기">✕</button>
+      <h2>부모님 설정</h2>
+      <label>PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" required maxlength="12"></label>
+      <p id="pin-error" role="alert"></p>
+      <button class="primary">열기</button>
+    </form>
+  </dialog>
+  <p class="toast" id="toast" role="status" hidden></p>
+</body>
+</html>

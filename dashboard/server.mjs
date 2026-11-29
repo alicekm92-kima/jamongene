@@ -1,0 +1,281 @@
+import { createServer } from 'node:http';
+import { createReadStream, mkdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { family, seoulNow, statusFor } from './public/family.js';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const data = resolve(process.env.DASHBOARD_DATA_DIR || join(root, 'data'));
+const files = join(data, 'files');
+mkdirSync(files, {recursive:true, mode:0o700});
+const db = new DatabaseSync(join(data, 'family.sqlite'));
+db.exec(`
+  PRAGMA journal_mode=WAL;
+  CREATE TABLE IF NOT EXISTS letters(id TEXT PRIMARY KEY, sender TEXT, recipient TEXT, mime TEXT, created TEXT, read TEXT);
+  CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, album TEXT, title TEXT, mime TEXT, captured TEXT);
+  CREATE TABLE IF NOT EXISTS overrides(member TEXT PRIMARY KEY, message TEXT, expires TEXT);
+  CREATE TABLE IF NOT EXISTS rules(kind TEXT PRIMARY KEY, start TEXT, end TEXT, limit_count INTEGER);
+  CREATE TABLE IF NOT EXISTS usage(day TEXT, kind TEXT, count INTEGER, PRIMARY KEY(day,kind));
+  INSERT OR IGNORE INTO rules VALUES ('music','08:00','20:00',3),('call','09:00','19:00',2);
+`);
+const ids = new Set(family.map(member => member.id));
+const pin = process.env.DASHBOARD_PIN || '';
+const sessions = new Map();
+let failures = [];
+const nowISOString = () => new Date().toISOString();
+const error = (status, message) => Object.assign(new Error(message), {status});
+const requireInput = (condition, message) => {if (!condition) throw error(400, message);};
+const callUrl = (() => {
+  if (!process.env.DASHBOARD_CALL_URL) return null;
+  const url = new URL(process.env.DASHBOARD_CALL_URL);
+  if (url.protocol !== 'https:') throw new Error('DASHBOARD_CALL_URL must use HTTPS');
+  return url.href;
+})();
+const staticTypes = {
+  '/':'text/html; charset=utf-8', '/index.html':'text/html; charset=utf-8',
+  '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
+  '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
+  '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
+};
+const audio = new Set(['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/aac','audio/x-m4a']);
+const albumMedia = new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);
+const assets = new Map();
+for (const [url, type] of Object.entries(staticTypes)) {
+  assets.set(url, {type, bytes: readFileSync(join(root, 'public', url === '/' ? 'index.html' : url.slice(1)))});
+}
+
+function json(res, body, status = 200) {
+  res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  res.end(JSON.stringify(body));
+}
+async function read(req, max) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > max) throw error(413,'파일이 너무 커요.');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+async function input(req) {
+  const parsed = JSON.parse(await read(req, 8192));
+  requireInput(parsed && typeof parsed === 'object' && !Array.isArray(parsed),'입력값을 확인해 주세요.');
+  return parsed;
+}
+function parent(req) {
+  const token = req.headers.authorization?.match(/^Bearer ([a-f\d-]+)$/)?.[1];
+  if ((sessions.get(token) || 0) <= Date.now()) throw error(401,'부모님 PIN을 입력해 주세요.');
+}
+function inAllowedWindow(rule, time) {
+  const clockTime = `${String(time.hour).padStart(2,'0')}:${String(time.minute).padStart(2,'0')}`;
+  return rule.start === rule.end || (rule.start < rule.end
+    ? clockTime >= rule.start && clockTime < rule.end
+    : clockTime >= rule.start || clockTime < rule.end);
+}
+function stateFor(kind, time) {
+  const rule = db.prepare('SELECT * FROM rules WHERE kind=?').get(kind);
+  const used = db.prepare('SELECT count FROM usage WHERE day=? AND kind=?').get(time.date,kind)?.count || 0;
+  const ready = kind === 'music'
+    ? !!db.prepare("SELECT 1 FROM media WHERE album='music' LIMIT 1").get()
+    : !!callUrl;
+  return {available:ready && inAllowedWindow(rule,time) && used < rule.limit_count, ready, remaining:Math.max(0,rule.limit_count-used)};
+}
+function storeFile(table, values, bytes) {
+  requireInput(bytes.length > 0,'빈 파일이에요.');
+  const file = join(files, values[0]);
+  writeFileSync(file, bytes, {flag:'wx',mode:0o600});
+  try {
+    db.prepare(`INSERT INTO ${table} VALUES (${values.map(() => '?').join(',')})`).run(...values);
+  } catch (failure) {
+    unlinkSync(file);
+    throw failure;
+  }
+}
+function sendFile(req, res, id, mime) {
+  const file = join(files,id);
+  const {size} = statSync(file);
+  let start = 0, end = size-1, status = 200;
+  const headers = {'Content-Type':mime,'Cache-Control':'private, no-store','Accept-Ranges':'bytes'};
+  if (req.headers.range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+    if (match && (match[1] || match[2])) {
+      start = match[1] ? Number(match[1]) : Math.max(0,size-Number(match[2]));
+      if (match[1] && match[2]) end = Math.min(end,Number(match[2]));
+    }
+    if (!match || !(match[1] || match[2]) || start > end || start >= size) {
+      res.writeHead(416,{'Content-Range':`bytes */${size}`}).end();
+      return;
+    }
+    headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+    status = 206;
+  }
+  res.writeHead(status,{...headers,'Content-Length':end-start+1});
+  if (req.method === 'HEAD') return res.end();
+  const stream = createReadStream(file,{start,end});
+  res.on('close', () => stream.destroy());
+  stream.on('error', () => res.destroy());
+  stream.pipe(res);
+}
+const routes = async (req,res) => {
+  const {pathname,searchParams} = new URL(req.url,'http://dashboard.local');
+  const {method} = req;
+  const time = seoulNow();
+  if (method === 'GET' && assets.has(pathname)) {
+    const {type,bytes} = assets.get(pathname);
+    res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});
+    return res.end(bytes);
+  }
+  // All state-changing browser requests must come from the dashboard origin.
+  const {origin,host} = req.headers;
+  if (method !== 'GET' && method !== 'HEAD' && origin &&
+      origin !== `http://${host}` && origin !== `https://${host}`) {
+    throw error(403,'같은 주소에서 다시 시도해 주세요.');
+  }
+  if (method === 'GET' && pathname === '/api/home') {
+    const members = family.map(member => ({
+      ...member,
+      status:db.prepare('SELECT message FROM overrides WHERE member=? AND expires>?').get(member.id,nowISOString())?.message || statusFor(member.id,time),
+      unread:db.prepare('SELECT COUNT(*) AS count FROM letters WHERE recipient=? AND read IS NULL').get(member.id).count,
+    }));
+    return json(res,{members, music:stateFor('music',time), call:stateFor('call',time)});
+  }
+  if (method === 'POST' && pathname === '/api/pin') {
+    if (!/^\d{4,12}$/.test(pin)) throw error(503,'서버에서 부모님 PIN을 설정해 주세요.');
+    const now = Date.now();
+    failures = failures.filter(at => now-at < 60000);
+    if (failures.length >= 8) throw error(429,'1분 후 다시 시도해 주세요.');
+    const supplied = Buffer.from(String((await input(req)).pin).slice(0,32));
+    const expected = Buffer.from(pin);
+    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      failures.push(now);
+      throw error(401,'PIN이 맞지 않아요.');
+    }
+    for (const [token, until] of sessions) if (until <= now) sessions.delete(token);
+    const token = randomUUID();
+    sessions.set(token,now+30*60000);
+    return json(res,{token});
+  }
+  if (method === 'GET' && pathname === '/api/letters') {
+    const recipient = searchParams.get('member');
+    if (recipient === 'all') parent(req);
+    else requireInput(ids.has(recipient),'받는 사람을 확인해 주세요.');
+    const letters = recipient === 'all'
+      ? db.prepare('SELECT * FROM letters ORDER BY created DESC').all()
+      : db.prepare('SELECT * FROM letters WHERE recipient=? ORDER BY created DESC').all(recipient);
+    return json(res,letters);
+  }
+  if (method === 'POST' && pathname === '/api/letters') {
+    const sender = searchParams.get('from'), recipient = searchParams.get('to');
+    const mime = req.headers['content-type']?.split(';')[0];
+    requireInput(ids.has(sender) && ids.has(recipient) && sender !== recipient && audio.has(mime),'편지 정보나 오디오 형식을 확인해 주세요.');
+    const id = randomUUID();
+    storeFile('letters',[id,sender,recipient,mime,nowISOString(),null],await read(req,12*1024*1024));
+    return json(res,{id},201);
+  }
+  const letter = /^\/api\/letters\/([a-f\d-]{36})\/(audio|read)$/.exec(pathname);
+  if (letter) {
+    const [,, action] = letter;
+    const row = db.prepare('SELECT * FROM letters WHERE id=? AND recipient=?').get(letter[1],searchParams.get('member'));
+    if (!row) throw error(404,'편지를 찾지 못했어요.');
+    if ((method === 'GET' || method === 'HEAD') && action === 'audio') return sendFile(req,res,row.id,row.mime);
+    if (method === 'POST' && action === 'read') {
+      db.prepare('UPDATE letters SET read=COALESCE(read,?) WHERE id=?').run(nowISOString(),row.id);
+      return json(res,{ok:true});
+    }
+  }
+  if (pathname === '/api/media' && method === 'GET') {
+    const all = searchParams.get('all') === '1';
+    if (all) parent(req);
+    return json(res,db.prepare(all ? 'SELECT * FROM media ORDER BY captured DESC' : "SELECT * FROM media WHERE album!='music' ORDER BY captured DESC").all());
+  }
+  if (pathname === '/api/media' && method === 'POST') {
+    parent(req);
+    const mime = req.headers['content-type']?.split(';')[0];
+    const album = searchParams.get('album')?.trim(), title = searchParams.get('title')?.trim(), captured = searchParams.get('captured');
+    requireInput(album && album.length <= 60 && title && title.length <= 100 &&
+      (album === 'music' ? audio.has(mime) : albumMedia.has(mime)) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(captured) && Number.isFinite(Date.parse(captured)),'앨범 정보나 파일 형식을 확인해 주세요.');
+    const id = randomUUID();
+    storeFile('media',[id,album,title,mime,captured],await read(req,80*1024*1024));
+    return json(res,{id},201);
+  }
+  const media = /^\/api\/media\/([a-f\d-]{36})$/.exec(pathname);
+  if (media && (method === 'GET' || method === 'HEAD')) {
+    const row = db.prepare('SELECT * FROM media WHERE id=?').get(media[1]);
+    if (!row) throw error(404,'파일을 찾지 못했어요.');
+    if (row.album === 'music') {
+      const token = searchParams.get('session');
+      const grant = grants.get(token);
+      const rule = db.prepare("SELECT * FROM rules WHERE kind='music'").get();
+      if (!grant || grant.day !== time.date || grant.until <= Date.now() ||
+          !rule.limit_count || !inAllowedWindow(rule,time)) throw error(403,'음악 이용 시간이 끝났어요.');
+    }
+    return sendFile(req,res,row.id,row.mime);
+  }
+  if (method === 'DELETE') {
+    const match = /^\/api\/(letters|media)\/([a-f\d-]{36})$/.exec(pathname);
+    if (match) {
+      parent(req);
+      const [,table,id] = match;
+      const result = db.prepare(`DELETE FROM ${table} WHERE id=?`).run(id);
+      if (result.changes) unlinkSync(join(files,id));
+      return json(res,{ok:true});
+    }
+  }
+  if (method === 'GET' && pathname === '/api/settings') {
+    parent(req);
+    return json(res,{rules:db.prepare('SELECT * FROM rules').all()});
+  }
+  if (method === 'PUT' && pathname === '/api/settings') {
+    parent(req);
+    const {kind,start,end,limit} = await input(req);
+    const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    requireInput(['music','call'].includes(kind) && validTime.test(start) && validTime.test(end) && Number.isInteger(limit) && limit >= 0 && limit <= 100,'시간이나 횟수를 확인해 주세요.');
+    db.prepare('UPDATE rules SET start=?,end=?,limit_count=? WHERE kind=?').run(start,end,limit,kind);
+    return json(res,{ok:true});
+  }
+  if (method === 'PUT' && pathname === '/api/status') {
+    parent(req);
+    const {member,message,minutes} = await input(req);
+    requireInput(ids.has(member) && typeof message === 'string' && message.length <= 70 && Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440,'상태 메시지와 만료 시간을 확인해 주세요.');
+    if (message.trim()) db.prepare('INSERT OR REPLACE INTO overrides VALUES (?,?,?)').run(member,message.trim(),new Date(Date.now()+minutes*60000).toISOString());
+    else db.prepare('DELETE FROM overrides WHERE member=?').run(member);
+    return json(res,{ok:true});
+  }
+  if (method === 'POST' && pathname === '/api/content') {
+    const {kind} = await input(req);
+    requireInput(['music','call'].includes(kind),'이용할 콘텐츠를 골라 주세요.');
+    const current = seoulNow();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (!stateFor(kind,current).available) throw error(403,'지금은 쉬는 시간이에요.');
+      db.prepare('INSERT INTO usage VALUES (?,?,1) ON CONFLICT(day,kind) DO UPDATE SET count=count+1').run(current.date,kind);
+      db.exec('COMMIT');
+    } catch (failure) {
+      db.exec('ROLLBACK');
+      throw failure;
+    }
+    if (kind === 'call') return json(res,{url:callUrl});
+    for (const [token, grant] of grants) if (grant.until <= Date.now()) grants.delete(token);
+    const session = randomUUID();
+    grants.set(session,{day:current.date,until:Date.now()+30*60000});
+    return json(res,{session,tracks:db.prepare("SELECT id,title FROM media WHERE album='music' ORDER BY title").all()});
+  }
+  throw error(404,'페이지를 찾지 못했어요.');
+};
+const grants = new Map();
+createServer(async (req,res) => {
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  try {await routes(req,res);}
+  catch (failure) {
+    if (res.headersSent) return res.destroy();
+    const status = failure.status || (failure instanceof SyntaxError ? 400 : 500);
+    if (status === 500) console.error(failure);
+    json(res,{error:status === 500 ? '서버에서 문제가 발생했어요.' : failure.message},status);
+  }
+}).listen(Number(process.env.PORT || 3000),process.env.HOST || '127.0.0.1',() => console.log('Family dashboard listening.'));
