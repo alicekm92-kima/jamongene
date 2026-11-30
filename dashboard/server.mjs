@@ -1,10 +1,10 @@
 import { createServer } from 'node:http';
-import { createReadStream, mkdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
+import { createReadStream, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { family, kids, moods, seoulNow, statusFor, studyLimit, studyVideos } from './public/family.js';
+import { family, kids, moods, musicSources, seoulNow, statusFor, studyLimit, studyVideos } from './public/family.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const data = resolve(process.env.DASHBOARD_DATA_DIR || join(root, 'data'));
@@ -38,16 +38,20 @@ const callUrl = (() => {
 const staticTypes = {
   '/':'text/html; charset=utf-8', '/index.html':'text/html; charset=utf-8',
   '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
-  '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8',
+  '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8','/player.js':'text/javascript; charset=utf-8',
   '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
-  '/galmuri11-bold.woff2':'font/woff2',
 };
 const audio = new Set(['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/aac','audio/x-m4a']);
 const albumMedia = new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);
 const assets = new Map();
 for (const [url, type] of Object.entries(staticTypes)) {
   assets.set(url, {type, bytes: readFileSync(join(root, 'public', url === '/' ? 'index.html' : url.slice(1)))});
+}
+// 글꼴은 public/fonts 아래 파일을 모두 제공합니다. 내용이 바뀌지 않으므로 오래 캐시합니다.
+for (const entry of readdirSync(join(root,'public','fonts'),{recursive:true})) {
+  const type = entry.endsWith('.woff2') ? 'font/woff2' : entry.endsWith('.css') ? 'text/css; charset=utf-8' : null;
+  if (type) assets.set(`/fonts/${entry.split('\\').join('/')}`,{type, bytes:readFileSync(join(root,'public','fonts',entry)), immutable:entry.endsWith('.woff2')});
 }
 
 function json(res, body, status = 200) {
@@ -82,9 +86,7 @@ function inAllowedWindow(rule, time) {
 function stateFor(kind, time) {
   const rule = db.prepare('SELECT * FROM rules WHERE kind=?').get(kind);
   const used = db.prepare('SELECT count FROM usage WHERE day=? AND kind=?').get(time.date,kind)?.count || 0;
-  const ready = kind === 'music'
-    ? !!db.prepare("SELECT 1 FROM media WHERE album='music' LIMIT 1").get()
-    : !!callUrl;
+  const ready = kind === 'music' ? musicSources.length > 0 : !!callUrl;
   return {available:ready && inAllowedWindow(rule,time) && used < rule.limit_count, ready, remaining:Math.max(0,rule.limit_count-used)};
 }
 function studyState(time) {
@@ -163,17 +165,20 @@ const weatherCodes = [
   [[51,53,55,56,57],'이슬비','🌦️'],[[61,63,65,66,67],'비','🌧️'],[[80,81,82],'소나기','🌦️'],
   [[71,73,75,77,85,86],'눈','🌨️'],[[95,96,99],'천둥번개','⛈️'],
 ];
+const weatherKind = code => code <= 1 ? 'sun' : code === 2 ? 'partly' : code <= 48 ? 'cloud' : code >= 95 ? 'storm' : [71,73,75,77,85,86].includes(code) ? 'snow' : 'rain';
+const weatherHours = [9,12,15,18,21];
 let weatherCache = {at:0, value:undefined};
 async function weather() {
   if (weatherCache.value && Date.now()-weatherCache.at < 30*60000) return weatherCache.value;
   const query = new URLSearchParams({
     latitude:weatherPlace.latitude, longitude:weatherPlace.longitude, timezone:'Asia/Seoul', forecast_days:'1',
     current:'temperature_2m,weather_code', daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    hourly:'temperature_2m,weather_code',
   });
   try {
     const response = await fetch(`${weatherUrl}?${query}`,{signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error(`weather ${response.status}`);
-    const {current,daily} = await response.json();
+    const {current,daily,hourly} = await response.json();
     const code = daily.weather_code[0];
     const [,label,icon] = weatherCodes.find(([codes]) => codes.includes(code)) || [[],'날씨','🌈'];
     weatherCache = {at:Date.now(), value:{
@@ -181,7 +186,11 @@ async function weather() {
       now:Math.round(current.temperature_2m),
       max:Math.round(daily.temperature_2m_max[0]), min:Math.round(daily.temperature_2m_min[0]),
       rain:daily.precipitation_probability_max?.[0] ?? null,
-      kind:code <= 1 ? 'sun' : code === 2 ? 'partly' : code <= 48 ? 'cloud' : code >= 95 ? 'storm' : [71,73,75,77,85,86].includes(code) ? 'snow' : 'rain',
+      kind:weatherKind(code),
+      hours:weatherHours.flatMap(hour => {
+        const index = hourly?.time?.findIndex(time => Number(time.slice(11,13)) === hour) ?? -1;
+        return index < 0 ? [] : [{hour, kind:weatherKind(hourly.weather_code[index]), temp:Math.round(hourly.temperature_2m[index])}];
+      }),
     }};
   } catch (failure) {
     console.error('Weather update failed:',failure.message);
@@ -195,8 +204,8 @@ const routes = async (req,res) => {
   const {method} = req;
   const time = seoulNow();
   if (method === 'GET' && assets.has(pathname)) {
-    const {type,bytes} = assets.get(pathname);
-    res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});
+    const {type,bytes,immutable} = assets.get(pathname);
+    res.writeHead(200,{'Content-Type':type,'Cache-Control':immutable ? 'public, max-age=31536000, immutable' : 'no-cache'});
     return res.end(bytes);
   }
   // All state-changing browser requests must come from the dashboard origin.
@@ -364,8 +373,9 @@ const routes = async (req,res) => {
 const grants = new Map();
 createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Referrer-Policy','no-referrer');
-  res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  // 유튜브 플레이어는 출처(도메인) 정보가 있어야 재생되므로 다른 사이트에는 도메인만 보냅니다.
+  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; img-src 'self' data: https://i.ytimg.com; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   try {await routes(req,res);}
   catch (failure) {
     if (res.headersSent) return res.destroy();

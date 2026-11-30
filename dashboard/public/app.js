@@ -1,4 +1,5 @@
-import { family, english, korean, kids, moods, seoulNow, statusFor, activityFor, nextFor } from './family.js';
+import { family, english, korean, kids, moods, musicMinutes, musicSources, quietTimes, seoulNow, statusFor, activityFor, nextFor } from './family.js';
+import { State, kidPlayer, playlistIds, shuffle } from './player.js';
 import { minimeSprite } from './minime.js';
 import { roomScene } from './rooms.js';
 
@@ -187,6 +188,18 @@ const weatherArt = {
   snow: cloudArt(30, 14) + cloudFace(30, 14) + '<g fill="#9fd3f0"><circle cx="44" cy="80" r="5"/><circle cx="66" cy="86" r="5"/><circle cx="88" cy="80" r="5"/><circle cx="54" cy="100" r="5"/><circle cx="78" cy="102" r="5"/></g>',
   storm: cloudArt(30, 14, '#e6ebf2') + cloudFace(30, 14) + '<path d="M66 64l-14 24h12l-8 22 22-30H66l8-16z" fill="#ffc94d" stroke="#e0a21d" stroke-width="2"/>',
 };
+const weatherIcons = {sun:'☀️', partly:'🌤️', cloud:'☁️', rain:'🌧️', snow:'🌨️', storm:'⛈️'};
+const slotLabel = hour => hour < 12 ? `오전 ${hour}시` : hour === 12 ? '낮 12시' : hour < 21 ? `오후 ${hour-12}시` : `밤 ${hour-12}시`;
+function markHours() {
+  const slots = [...document.querySelectorAll('.hourly li')];
+  const {hour} = seoulNow();
+  slots.forEach((slot,index) => {
+    const start = Number(slot.dataset.hour);
+    const end = Number(slots[index+1]?.dataset.hour ?? 24);
+    slot.classList.toggle('past',end <= hour);
+    slot.classList.toggle('now',start <= hour && hour < end);
+  });
+}
 let weatherAt = 0;
 async function refreshWeather() {
   if (Date.now() - weatherAt < 10 * 60000) return;
@@ -199,6 +212,22 @@ async function refreshWeather() {
     box.replaceChildren(art.firstChild,element('b',`${today.label} ${today.max}° / 최저 ${today.min}°`),element('small',`지금 ${today.now}°`));
     if (today.rain >= 30) box.append(element('span',`☔ 비 올 확률 ${today.rain}%`,'rain'));
     box.hidden = false;
+    $('hourly')?.remove();
+    if (today.hours?.length) {
+      const list = element('ul',undefined,'hourly');
+      list.id = 'hourly';
+      list.setAttribute('aria-label','시간대별 날씨');
+      for (const slot of today.hours) {
+        const item = element('li');
+        item.dataset.hour = slot.hour;
+        const row = element('span',undefined,'r');
+        row.append(element('span',weatherIcons[slot.kind] || '🌈','i'),element('span',`${slot.temp}°`,'c'));
+        item.append(element('span',slotLabel(slot.hour),'t'),row);
+        list.append(item);
+      }
+      document.querySelector('.clock-card').append(list);
+      markHours();
+    }
   } catch {
     weatherAt = Date.now() - 8 * 60000;
     if (!box.childElementCount) box.hidden = true;
@@ -383,6 +412,7 @@ function showDone() {
   doneTimer = setTimeout(() => {$('done').hidden = true;},5000);
 }
 let studyFinished = false;
+let videoPlayer;
 async function openStudy(lang) {
   if (data?.study?.[lang]?.remaining === 0) {showDone(); return;}
   try {
@@ -390,16 +420,164 @@ async function openStudy(lang) {
     studyFinished = remaining === 0;
     if (data?.study) data.study[lang].remaining = remaining;
     renderStudy();
-    const frame = element('iframe');
-    Object.assign(frame,{title:'오늘의 글자 영상',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',
-      src:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video)}?autoplay=1&rel=0&playsinline=1`});
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    $('video-frame').replaceChildren(frame);
+    $('video-toggle').textContent = '⏸ 멈춤';
     $('video-dialog').showModal();
+    videoPlayer = await kidPlayer($('video-stage'),{
+      videoId:video,
+      onState:state => {
+        if (state === State.ENDED) $('video-dialog').close();
+        else if (state === State.PLAYING) $('video-toggle').textContent = '⏸ 멈춤';
+        else if (state === State.PAUSED) $('video-toggle').textContent = '▶ 다시 보기';
+      },
+    });
+    if (!$('video-dialog').open) closeVideo();
   } catch (error) {
     if (error.status === 403) {showDone(); refresh();}
-    else toast(error.message);
+    else {studyFinished = false; toast(error.message); $('video-dialog').close();}
   }
+}
+function closeVideo() {
+  videoPlayer?.cleanup();
+  videoPlayer = undefined;
+}
+
+/* 신나는 동요: 캐릭터를 고르면 노래를 섞어서 틀고, 화면에는 썸네일과 우리 버튼만 보여요 */
+let music;
+function openMusic() {
+  if (!data?.music?.available) {
+    toast(data?.music?.ready ? '지금은 쉬는 시간이에요.' : '아직 들을 음악이 없어요.');
+    return;
+  }
+  const pick = element('div',undefined,'music-pick');
+  for (const source of musicSources) {
+    const choice = button('',() => startMusic(source),'music-card');
+    choice.style.setProperty('--mc',source.color);
+    choice.append(element('span',source.emoji),element('b',source.name));
+    pick.append(choice);
+  }
+  $('music-title').textContent = '🎵 누구 노래를 들을까요?';
+  $('music-body').replaceChildren(pick);
+  $('music-dialog').showModal();
+}
+async function startMusic(source) {
+  try {await api('content',{method:'POST',body:{kind:'music'}});}
+  catch (error) {toast(error.message); $('music-dialog').close(); refresh(); return;}
+  refresh();
+  const stage = element('div',undefined,'yt-stage');
+  const cover = element('div',undefined,'music-cover');
+  cover.style.setProperty('--mc',source.color);
+  cover.append(element('span',source.emoji,'disc'));
+  const holder = element('div',undefined,'music-stage');
+  holder.append(stage,cover);
+  const title = element('b','노래를 고르는 중…','now-title');
+  const time = element('span',`🎵 ${musicMinutes}분 동안 들을 수 있어요`,'music-time');
+  const toggle = button('⏸',() => {
+    if (!music?.player) return;
+    if (music.player.getPlayerState() === State.PLAYING) music.player.pauseVideo();
+    else music.player.playVideo();
+  },'big-button');
+  toggle.setAttribute('aria-label','재생 또는 멈춤');
+  const previous = button('⏮',() => music?.player?.previousVideo(),'big-button calm');
+  previous.setAttribute('aria-label','이전 노래');
+  const next = button('⏭',() => {
+    if (music?.lastSong) finishMusic();
+    else music?.player?.nextVideo();
+  },'big-button calm');
+  next.setAttribute('aria-label','다음 노래');
+  const controls = element('div',undefined,'music-controls');
+  controls.append(previous,toggle,next);
+  const info = element('div',undefined,'music-info');
+  info.append(title,controls,time);
+  const view = element('div',undefined,'music-now');
+  view.append(holder,info);
+  $('music-title').textContent = `${source.emoji} ${source.name} 노래`;
+  $('music-body').replaceChildren(view);
+  const session = music = {source, startedAt:0, lastSong:false, video:null, timer:null};
+  const showTrack = () => {
+    const track = session.player?.getVideoData?.();
+    if (!track?.video_id) return;
+    if (session.lastSong && session.video && track.video_id !== session.video) {finishMusic(); return;}
+    session.video = track.video_id;
+    title.textContent = track.title || `${source.name} 노래`;
+    cover.style.backgroundImage = `url("https://i.ytimg.com/vi/${encodeURIComponent(track.video_id)}/hqdefault.jpg")`;
+    cover.classList.add('has-thumb');
+  };
+  const tick = () => {
+    if (music !== session || !session.startedAt) return;
+    const left = musicMinutes*60000 - (Date.now() - session.startedAt);
+    if (left <= 0 && !session.lastSong) {
+      session.lastSong = true;
+      time.textContent = '🎵 이 노래까지 듣고 끝나요';
+    } else if (!session.lastSong) time.textContent = `🎵 ${Math.ceil(left/60000)}분 남았어요`;
+  };
+  try {
+    session.player = await kidPlayer(stage,{onState:state => {
+      if (music !== session) return;
+      cover.classList.toggle('hidden',stage.querySelector('.yt-shield')?.classList.contains('waiting') ?? false);
+      if (state === State.PLAYING) {
+        toggle.textContent = '⏸';
+        if (!session.startedAt) {session.startedAt = Date.now(); session.timer = setInterval(tick,5000); tick();}
+        showTrack();
+      } else if (state === State.PAUSED) toggle.textContent = '▶';
+      else if (state === State.UNSTARTED) showTrack();
+      else if (state === State.ENDED) {
+        if (session.lastSong) finishMusic();
+      }
+    }});
+    if (music !== session) {session.player.cleanup(); return;}
+    let ids = [...source.videos];
+    for (const list of source.lists) ids.push(...await playlistIds(session.player,list));
+    if (music !== session) return;
+    ids = shuffle([...new Set(ids)]).slice(0,200);
+    if (!ids.length) throw new Error('노래 목록을 불러오지 못했어요.');
+    cover.classList.add('hidden');
+    session.player.loadPlaylist(ids,0);
+  } catch (error) {
+    if (music === session) {title.textContent = error.message;}
+  }
+}
+function finishMusic() {
+  const session = music;
+  if (!session) return;
+  session.player?.stopVideo?.();
+  stopMusic();
+  const end = element('div',undefined,'music-end');
+  end.append(element('span','🎶'),element('b','오늘 음악 시간 끝!'),element('p','내일 또 신나게 들어요.','kid-sub'),button('닫기',() => $('music-dialog').close(),'big-button'));
+  $('music-title').textContent = `${session.source.emoji} ${session.source.name} 노래`;
+  $('music-body').replaceChildren(end);
+}
+function stopMusic() {
+  if (!music) return;
+  clearInterval(music.timer);
+  music.player?.cleanup();
+  music = undefined;
+}
+
+/* 쉬는 시간: 화면 전체를 덮고, 부모님 PIN으로만 닫을 수 있어요 */
+const minutesOf = text => Number(text.slice(0,2))*60 + Number(text.slice(3,5));
+let quietKey;
+function readDismissed() {try {return localStorage.getItem('quiet-dismissed');} catch {return null;}}
+function checkQuiet() {
+  const time = seoulNow();
+  const now = time.hour*60 + time.minute;
+  const active = quietTimes.find(item => minutesOf(item.start) <= now && now < minutesOf(item.end));
+  const key = active ? `${time.date} ${active.start}` : null;
+  const dialog = $('quiet-dialog');
+  if (!active || readDismissed() === key) {
+    if (dialog.open && quietKey) dialog.close();
+    quietKey = undefined;
+    return;
+  }
+  if (dialog.open) return;
+  quietKey = key;
+  for (const open of document.querySelectorAll('dialog[open]')) open.close();
+  $('quiet-icon').textContent = active.icon;
+  $('quiet-title').textContent = active.title;
+  $('quiet-message').textContent = active.message;
+  $('quiet-pin').hidden = true;
+  $('quiet-pin').reset();
+  $('quiet-error').textContent = '';
+  dialog.showModal();
 }
 
 /* 가족 방: 받은 편지와 답장 */
@@ -521,6 +699,7 @@ async function showPhotos() {
 }
 
 async function showActivity(kind) {
+  if (kind === 'music') {openMusic(); return;}
   if (!data?.[kind]?.available) {
     toast(data?.[kind]?.ready ? '지금은 쉬는 시간이에요.' : kind === 'call' ? '영상통화 친구를 연결할 준비를 하고 있어요.' : '아직 들을 음악이 없어요.');
     return;
@@ -641,10 +820,32 @@ $('parent').onclick = () => {
   $('pin-error').textContent = '';
   $('parent-dialog').showModal();
 };
-for (const close of document.querySelectorAll('.dialog-close')) close.onclick = () => close.closest('dialog').close();
+for (const close of document.querySelectorAll('.dialog-close:not(#quiet-close)')) close.onclick = () => close.closest('dialog').close();
+$('video-close').onclick = () => $('video-dialog').close();
+$('video-toggle').onclick = () => {
+  if (!videoPlayer) return;
+  if (videoPlayer.getPlayerState() === State.PLAYING) videoPlayer.pauseVideo();
+  else videoPlayer.playVideo();
+};
+$('music-dialog').addEventListener('close',() => {stopMusic(); $('music-body').replaceChildren();});
+$('quiet-dialog').addEventListener('cancel',event => event.preventDefault());
+$('quiet-close').onclick = () => {
+  $('quiet-pin').hidden = false;
+  $('quiet-pin').querySelector('input').focus();
+};
+$('quiet-pin').onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const result = await api('pin',{method:'POST',body:{pin:new FormData(event.currentTarget).get('pin')}});
+    token = result.token;
+    try {localStorage.setItem('quiet-dismissed',quietKey);} catch {}
+    quietKey = undefined;
+    $('quiet-dialog').close();
+  } catch (error) {$('quiet-error').textContent = error.message;}
+};
 $('post-dialog').addEventListener('close',() => {stopPost(); stopPost = () => {}; $('post-body').replaceChildren();});
 $('video-dialog').addEventListener('close',() => {
-  $('video-frame').replaceChildren();
+  closeVideo();
   refresh();
   if (studyFinished) {studyFinished = false; showDone();}
 });
@@ -661,7 +862,8 @@ $('pin-form').onsubmit = async event => {
 renderClock();
 renderHome();
 refresh();
-setInterval(() => {renderClock(); refresh();},15000);
+checkQuiet();
+setInterval(() => {renderClock(); markHours(); checkQuiet(); refresh();},15000);
 document.addEventListener('visibilitychange',() => {
   if (!document.hidden) {renderClock(); refresh();}
 });

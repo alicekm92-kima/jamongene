@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/icon.png">
   <link rel="apple-touch-icon" href="/icon.png">
-  <link rel="preload" href="/galmuri11-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -95,8 +95,29 @@
     <div class="mood-pick" id="mood-pick"></div>
   </dialog>
   <dialog id="video-dialog" class="video-dialog" aria-label="오늘의 글자 영상">
+    <div class="yt-stage" id="video-stage"></div>
+    <div class="player-bar">
+      <button type="button" class="big-button calm" id="video-toggle">⏸ 멈춤</button>
+      <button type="button" class="big-button" id="video-close">✕ 닫기</button>
+    </div>
+  </dialog>
+  <dialog id="music-dialog" class="kid-dialog music-dialog" aria-labelledby="music-title">
     <button type="button" class="dialog-close" aria-label="닫기">✕</button>
-    <div class="video-frame" id="video-frame"></div>
+    <h2 id="music-title" class="kid-title">🎵 신나는 동요</h2>
+    <div id="music-body"></div>
+  </dialog>
+  <dialog id="quiet-dialog" class="quiet-dialog" aria-labelledby="quiet-title">
+    <button type="button" class="dialog-close" id="quiet-close" aria-label="부모님만 닫기">✕</button>
+    <div class="quiet-body">
+      <span class="quiet-icon" id="quiet-icon" aria-hidden="true"></span>
+      <h2 id="quiet-title"></h2>
+      <p id="quiet-message"></p>
+      <form id="quiet-pin" hidden>
+        <label>부모님 PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" required maxlength="12"></label>
+        <p id="quiet-error" role="alert"></p>
+        <button class="primary">닫기</button>
+      </form>
+    </div>
   </dialog>
   <div class="done" id="done" role="status" hidden><span aria-hidden="true">🎉</span><b>오늘은 공부를 다했어요~</b><small>내일 또 만나요!</small></div>
   <p class="toast" id="toast" role="status" hidden></p>
