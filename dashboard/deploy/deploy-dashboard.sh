@@ -33,7 +33,10 @@ fi
 
 next_link="$deploy_root/.current.next.$$"
 ln -s "releases/$release_id" "$next_link"
-mv -f "$next_link" "$deploy_root/current"
+# BSD mv follows a destination symlink that points at a directory.  rename(2)
+# replaces the link itself, so this remains an atomic release switch on macOS.
+/usr/bin/python3 -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' \
+  "$next_link" "$deploy_root/current"
 
 if ! /bin/launchctl kickstart -k "gui/$uid/$label"; then
   print -u2 "Release $release_id installed, but failed to restart $label. The previous release is retained at $releases_dir."
