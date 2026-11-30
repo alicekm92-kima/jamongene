@@ -35,3 +35,40 @@ export const english = [
  ['Juice','🧃'],['Kite','🪁'],['Lion','🦁'],['Moon','🌙'],['Nest','🪺'],['Orange','🍊'],['Panda','🐼'],['Queen','👑'],['Rabbit','🐇'],
  ['Sun','☀️'],['Train','🚂'],['Umbrella','☂️'],['Violin','🎻'],['Whale','🐋'],['Xylophone','🎶'],['Yo-yo','🪀'],['Zebra','🦓'],
 ].map(([word, emoji]) => [word[0], word, emoji]);
+
+// 오늘의 글자 영상: 언어별로 하루 3번, 섞은 순서를 다음 날에도 이어서 재생합니다.
+export const studyLimit = 3;
+export const studyVideos = {
+  ko: ['SEup-OklVTo', 'PN7iD8WRuHc', '8r0FpakQmcs'],
+  en: ['aPFvYmiwubw', 'tTtpHQ0J9ew', 'I_3mbra4dHU', '-zXEAfGykGQ'],
+};
+
+export const kids = ['jinjin', 'jinhwi'];
+export const moods = [
+  ['happy', '😊', '기뻐요', '#fff1c2'], ['love', '🥰', '사랑해요', '#ffe0e8'], ['sad', '😢', '슬퍼요', '#dcecff'],
+  ['angry', '😠', '화나요', '#ffdcd6'], ['sleepy', '😴', '졸려요', '#e9e3fb'], ['scared', '😨', '무서워요', '#e3f1ec'],
+];
+
+// 상태 문장으로 작은 방 장면을 고릅니다. 맞는 장면이 없으면 집(거실)입니다.
+export function activityFor(id, status, time) {
+  const weekday = time.weekday > 0 && time.weekday < 6;
+  if (/출근 준비/.test(status)) return 'home';
+  if (/꿈나라|잠잘|자는|낮잠/.test(status)) return 'sleep';
+  if (/어린이집 (갈|가는|오는)|등원|하원/.test(status)) return 'daycareRide';
+  if (/출근|퇴근|집 가는|회사 가는/.test(status)) return 'commute';
+  if (/일하는|회의/.test(status)) return 'work';
+  if (/점심|저녁|아침 먹|아침 준비|밥|먹는/.test(status)) return 'eat';
+  if (/어린이집/.test(status)) return 'daycare';
+  if (/노는|놀이|놀러/.test(status)) return kids.includes(id) && weekday && time.hour >= 9 && time.hour < 17 ? 'daycare' : 'play';
+  return 'home';
+}
+
+const hourLabel = hour => hour === 0 ? '밤 12시' : hour < 12 ? `오전 ${hour}시` : hour === 12 ? '낮 12시' : `오후 ${hour - 12}시`;
+// 시간표에서 다음 일정을 찾습니다. 오늘 남은 일정이 없으면 내일 첫 일정입니다.
+export function nextFor(id, time) {
+  const table = weekday => schedules[id][weekday === 0 || weekday === 6 ? 1 : 0];
+  const today = table(time.weekday).find(([hour]) => hour > time.hour);
+  if (today) return `${hourLabel(today[0])} · ${today[1]}`;
+  const tomorrow = table((time.weekday + 1) % 7).find(([hour]) => hour > 0);
+  return tomorrow ? `내일 ${hourLabel(tomorrow[0])} · ${tomorrow[1]}` : '';
+}
