@@ -55,6 +55,20 @@ Runner도 `com.jamongene.actions-runner` launchd 서비스로 등록해 맥미�
 
 외부 접속은 Cloudflare Tunnel로 위의 `127.0.0.1:39100`에만 연결합니다. 공개 DNS를 연결하기 전에 Cloudflare Access 애플리케이션과 가족 구성원만 허용하는 이메일/일회용 PIN 정책을 반드시 적용합니다. 대시보드 자체의 부모 PIN은 설정 권한용이며, 외부 접속 인증을 대체하지 않습니다.
 
+개인 도메인이 없는 경우에는 최신 `cloudflared`의 보호된 Quick Tunnel을 사용할 수 있습니다.
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:39100 --allowed-mail family@example.com
+```
+
+`--allowed-mail`은 지정한 수신자에게만 Cloudflare One-Time PIN 인증을 허용합니다. 인증 없이 외부 URL이 대시보드를 직접 응답하면 안 됩니다. Quick Tunnel의 `trycloudflare.com` URL은 cloudflared 재시작 때 바뀔 수 있으므로, 매번 `~/Library/Logs/JamongeneDashboard/quick-tunnel.err.log`에서 현재 URL을 확인합니다. 맥미니에서는 `com.jamongene.dashboard-quick-tunnel` launchd 서비스로 자동 시작하며 상태와 재시작은 아래처럼 관리합니다.
+
+```sh
+launchctl print gui/$(id -u)/com.jamongene.dashboard-quick-tunnel
+launchctl kickstart -k gui/$(id -u)/com.jamongene.dashboard-quick-tunnel
+tail -f ~/Library/Logs/JamongeneDashboard/quick-tunnel.err.log
+```
+
 ## 가족 콘텐츠와 일정
 
 - **앨범**에서 부모 PIN으로 사진과 동영상을 추가하고 촬영일을 지정합니다. 지난주 앨범은 한국 시간 기준 지난 월요일부터 일요일까지의 항목을 모읍니다.
