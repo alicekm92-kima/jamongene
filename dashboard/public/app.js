@@ -1,4 +1,5 @@
 import { family, english, korean, seoulNow, statusFor } from './family.js';
+import { minimeSprite } from './minime.js';
 
 const $ = id => document.getElementById(id);
 const weekdays = ['일','월','화','수','목','금','토'];
@@ -109,7 +110,9 @@ function renderHome() {
       room.id = `room-${member.id}`;
       const contents = element('span');
       contents.append(element('strong',member.room),element('span','','bubble'),element('span','','mail'));
-      room.append(element('span',member.avatar,'avatar'),contents);
+      const avatar = element('span',undefined,'avatar');
+      avatar.append(minimeSprite(member.id));
+      room.append(avatar,contents);
       $('rooms').append(room);
     }
     room.querySelector('.bubble').textContent = member.status;
@@ -123,7 +126,7 @@ function renderHome() {
       const [x,y] = spots[family.findIndex(item => item.id === member.id)] || ['50%','80%'];
       minime.style.setProperty('--x',x);
       minime.style.setProperty('--y',y);
-      minime.append(element('span','','say'),element('span',member.avatar,'body'),element('span',member.name,'tag'),element('span','💌','badge'));
+      minime.append(element('span','','say'),minimeSprite(member.id,'body'),element('span',member.name,'tag'),element('span','💌','badge'));
       $('miniroom').append(minime);
     }
     minime.querySelector('.say').textContent = member.status;
@@ -136,7 +139,28 @@ function renderHome() {
     if ($('room-status')) $('room-status').textContent = member.status;
   }
 }
+let weatherAt = 0;
+async function refreshWeather() {
+  if (Date.now() - weatherAt < 10 * 60000) return;
+  weatherAt = Date.now();
+  const box = $('weather');
+  try {
+    const today = await api('weather');
+    box.replaceChildren(
+      element('span',today.icon,'w-icon'),
+      element('b',today.label,'w-label'),
+      element('span',`${today.now}°`,'w-now'),
+      element('span',`최고 ${today.max}° / 최저 ${today.min}°`,'w-range'),
+    );
+    if (today.rain >= 30) box.append(element('span',`☔ 비 올 확률 ${today.rain}%`,'w-rain'));
+    box.hidden = false;
+  } catch {
+    weatherAt = Date.now() - 8 * 60000;
+    if (!box.childElementCount) box.hidden = true;
+  }
+}
 async function refresh() {
+  refreshWeather();
   try {data = await api('home');}
   catch {data = undefined;}
   renderHome();
@@ -189,7 +213,9 @@ async function showRoom(id) {
   const status = element('p',member.status,'bubble');
   status.id = 'room-status';
   title.append(element('h1',member.room),status);
-  banner.append(element('span',member.avatar,'avatar'),title);
+  const avatar = element('span',undefined,'avatar');
+  avatar.append(minimeSprite(member.id));
+  banner.append(avatar,title);
   const mailbox = card('📬 내 우체통');
   const list = element('div','편지를 불러오는 중…','stack');
   mailbox.append(list);

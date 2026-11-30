@@ -54,7 +54,7 @@ button:active { translate: 0 2px; }
 h2 { margin: 0 0 10px; font-size: 1.1rem; letter-spacing: -.03em; }
 
 /* 시계 */
-.clock-card { position: relative; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding-top: 28px; background: linear-gradient(170deg, #dfe6ff 0%, #f1ecff 55%, #fff7fb 100%); border-color: #cdd5f2; }
+.clock-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr auto; grid-template-areas: "date today" "clock today" "week week"; column-gap: 14px; row-gap: 6px; padding-top: 28px; background: linear-gradient(170deg, #dfe6ff 0%, #f1ecff 55%, #fff7fb 100%); border-color: #cdd5f2; }
 .lights { position: absolute; inset: 0 0 auto; height: 24px; pointer-events: none;
   background:
     radial-gradient(circle at 50% 75%, #ff6b6b 0 4px, transparent 5px) 0 0 / 76px 24px repeat-x,
@@ -64,9 +64,19 @@ h2 { margin: 0 0 10px; font-size: 1.1rem; letter-spacing: -.03em; }
     radial-gradient(ellipse 50% 70% at 50% 0, transparent 92%, #5b6478 93% 100%, transparent 101%) 0 0 / 38px 14px repeat-x;
   animation: twinkle 2.4s steps(2) infinite; }
 @keyframes twinkle { 50% { filter: brightness(1.25) saturate(1.2); } }
-.clock-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.clock-top { display: contents; }
+.date { grid-area: date; justify-self: start; }
+.clock-row { grid-area: clock; }
+.week { grid-area: week; }
+.today-box { grid-area: today; align-self: center; display: grid; gap: 8px; justify-items: stretch; min-width: 0; }
+.weather { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon label now" "icon range range" "icon rain rain"; align-items: center; gap: 2px 10px; padding: 10px 14px; background: #ffffffc4; border: 1px solid #dde2f4; border-radius: 16px; min-width: 0; }
+.w-icon { grid-area: icon; font-size: clamp(2.2rem, 4.2vw, 3rem); line-height: 1; }
+.w-label { grid-area: label; font-size: 1.15rem; letter-spacing: -.03em; }
+.w-now { grid-area: now; font-family: var(--pixel); font-weight: 700; font-size: 1.5rem; color: var(--navy); }
+.w-range { grid-area: range; font-weight: 800; font-size: .88rem; color: var(--muted); }
+.w-rain { grid-area: rain; font-weight: 800; font-size: .8rem; color: var(--blue); }
 .date { margin: 0; padding: 6px 14px; border-radius: 99px; background: var(--navy); color: #fff; font-weight: 800; font-size: .95rem; }
-.clock-card h1 { margin: 0; font-size: clamp(1.3rem, 2.4vw, 1.75rem); letter-spacing: -.04em; }
+.clock-card h1 { margin: 0; text-align: center; font-size: clamp(1.3rem, 2.4vw, 1.75rem); letter-spacing: -.04em; }
 .clock-row { margin: 0; display: flex; align-items: center; gap: 14px; min-height: 0; }
 .ampm { font-family: var(--pixel); font-weight: 700; font-size: clamp(1.1rem, 2vw, 1.6rem); color: var(--muted); writing-mode: vertical-rl; letter-spacing: .1em; }
 #clock { font-family: var(--pixel); font-weight: 700; font-size: clamp(4rem, min(9.5vw, 13.5dvh), 8.6rem); line-height: 1; letter-spacing: .02em; color: var(--navy); font-variant-numeric: tabular-nums; text-shadow: 4px 4px 0 #c7cff0; }
@@ -111,7 +121,8 @@ h2 { margin: 0 0 10px; font-size: 1.1rem; letter-spacing: -.03em; }
 .minime:active { translate: -50% calc(-100% + 2px); }
 .minime .say { max-width: 24cqw; padding: .3em .6em; background: #fff; border: 2px solid #4a4a5a; border-radius: .7em; font-family: var(--pixel); font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; margin-bottom: .45em; }
 .minime .say::after { content: ""; position: absolute; left: 50%; bottom: -.55em; translate: -50% 0; border: .3em solid transparent; border-top: .35em solid #4a4a5a; }
-.minime .body { font-size: 9cqw; line-height: 1; filter: drop-shadow(0 .25cqw 0 #0003); }
+.minime .body { width: 10cqw; height: 15cqw; display: block; filter: drop-shadow(0 .3cqw 0 #0003); }
+.sprite { display: block; height: 92%; width: auto; }
 .minime .tag { padding: .1em .5em; border-radius: 99px; background: #1f4f6bd9; color: #fff; font-family: var(--pixel); font-weight: 700; font-size: .9em; }
 .minime .badge { position: absolute; top: 2.2em; right: -.8em; font-size: 1.6em; animation: bob 1.4s ease-in-out infinite; }
 @keyframes bob { 50% { translate: 0 -.25em; } }
@@ -163,6 +174,7 @@ h2 { margin: 0 0 10px; font-size: 1.1rem; letter-spacing: -.03em; }
 @media (max-width: 700px) {
   .site { padding: 0 12px 16px; }
   .board { grid-template-columns: 1fr; grid-template-areas: "clock" "cal" "home" "learn" "act"; }
+  .clock-card { grid-template-columns: 1fr; grid-template-areas: "date" "today" "clock" "week"; }
   .mh-book { grid-template-columns: 1fr; }
   .miniroom-frame { container-type: inline-size; }
   .miniroom { width: 100%; }
@@ -180,7 +192,7 @@ button:disabled { opacity: .58; cursor: default; }
 .detail-card { margin-bottom: 12px; }
 .detail-card h1 { font-size: clamp(1.8rem, 5vw, 2.7rem); margin: 4px 0; }
 .room-banner { display: flex; align-items: center; gap: 16px; }
-.room-banner .avatar { min-width: 75px; font-size: 2.8rem; }
+.room-banner .avatar { width: 80px; }
 .stack { display: grid; gap: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .list-item { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
