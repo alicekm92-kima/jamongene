@@ -1,0 +1,72 @@
+#!/bin/zsh
+set -euo pipefail
+
+project_root=${0:A:h:h}
+managed_dir="$project_root/managed"
+manifest="$project_root/deploy/manifest.txt"
+ha_host=${HA_HOST:-192.168.0.37}
+ha_user=${HA_USER:-root}
+ha_key=${HA_SSH_KEY:-$HOME/.ssh/id_ed25519_home_assistant}
+target="$ha_user@$ha_host"
+
+if (( $# != 1 )) || [[ "$1" != --check && "$1" != --apply ]]; then
+  print -u2 "Usage: $0 --check | --apply"
+  exit 64
+fi
+mode=${1#--}
+
+[[ -r "$ha_key" ]] || { print -u2 "Home Assistant SSH key is unavailable: $ha_key"; exit 1; }
+ssh_base=(ssh -i "$ha_key" -o BatchMode=yes -o ConnectTimeout=10 "$target")
+
+print "Checking Home Assistant configuration on $ha_host…"
+"${ssh_base[@]}" 'ha core check'
+
+typeset -a paths
+paths=()
+while IFS= read -r entry || [[ -n "$entry" ]]; do
+  entry="${entry//[[:space:]]/}"
+  [[ -z "$entry" || "${entry[1]}" == "#" ]] && continue
+  [[ "$entry" == /* || "$entry" == *'..'* ]] && { print -u2 "Unsafe manifest path: $entry"; exit 1; }
+  [[ -e "$managed_dir/$entry" ]] || { print -u2 "Missing managed path: $entry"; exit 1; }
+  paths+=("$entry")
+done < "$manifest"
+
+if (( ${#paths} == 0 )); then
+  print "No managed paths are enabled. Nothing was changed."
+  exit 0
+fi
+
+if [[ "$mode" == check ]]; then
+  print "Validation passed. ${#paths} reviewed managed path(s) would be deployed manually."
+  exit 0
+fi
+
+stamp=$(date +%Y%m%d-%H%M%S)
+remote_base=/homeassistant
+remote_live=$remote_base/github-managed
+remote_stage=$remote_base/.github-managed-staging-$stamp
+remote_rollback=$remote_base/.github-managed-rollback-$stamp.tar
+
+print "Creating a full Home Assistant backup before deployment…"
+"${ssh_base[@]}" "ha backups new --name pre-github-managed-$stamp >/dev/null"
+
+print "Uploading managed configuration to a staging directory…"
+"${ssh_base[@]}" "rm -rf '$remote_stage'; mkdir -p '$remote_stage' '$remote_live'"
+tar -C "$managed_dir" -cf - "${paths[@]}" | "${ssh_base[@]}" "tar -C '$remote_stage' -xf -"
+
+print "Promoting staged files and validating configuration…"
+if ! "${ssh_base[@]}" "tar -C '$remote_live' -cf '$remote_rollback' . 2>/dev/null || true; cp -a '$remote_stage'/.' '$remote_live'/; ha core check"; then
+  print -u2 "Validation failed; restoring the previous Git-managed files."
+  "${ssh_base[@]}" "rm -rf '$remote_live'; mkdir -p '$remote_live'; test -f '$remote_rollback' && tar -C '$remote_live' -xf '$remote_rollback' || true; rm -rf '$remote_stage'"
+  exit 1
+fi
+
+print "Reloading Home Assistant configuration…"
+if ! "${ssh_base[@]}" 'ha core reload'; then
+  print -u2 "Reload failed; restoring the previous Git-managed files."
+  "${ssh_base[@]}" "rm -rf '$remote_live'; mkdir -p '$remote_live'; test -f '$remote_rollback' && tar -C '$remote_live' -xf '$remote_rollback' || true; ha core reload || true; rm -rf '$remote_stage'"
+  exit 1
+fi
+
+"${ssh_base[@]}" "rm -rf '$remote_stage' '$remote_rollback'"
+print "Manual deployment completed successfully."

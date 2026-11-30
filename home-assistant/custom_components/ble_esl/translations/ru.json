@@ -1,0 +1,158 @@
+{
+  "services": {
+    "write": {
+      "name": "Записать этикетку",
+      "description": "Записывает изображение этикетки на устройство BLE ESL.",
+      "fields": {
+        "payload": {
+          "name": "Содержимое",
+          "description": "Содержимое, описывающее, что нарисовать."
+        },
+        "rotate": {
+          "name": "Поворот",
+          "description": "Поворот этикетки в градусах (0, 90, 180, 270). По умолчанию: 0."
+        },
+        "background": {
+          "name": "Фон",
+          "description": "Цвет фона (white, black, red, yellow). По умолчанию: white."
+        },
+        "dry_run": {
+          "name": "Пробный запуск",
+          "description": "Создаёт изображение без отправки на устройство."
+        }
+      }
+    },
+    "write_guarded": {
+      "name": "Записать этикетку (с защитой)",
+      "description": "Записывает изображение этикетки с защитой (дубликаты, блокировка записи, антидребезг).",
+      "fields": {
+        "payload": {
+          "name": "Содержимое",
+          "description": "Содержимое, описывающее, что нарисовать."
+        },
+        "rotate": {
+          "name": "Поворот",
+          "description": "Поворот этикетки в градусах (0, 90, 180, 270). По умолчанию: 0."
+        },
+        "background": {
+          "name": "Фон",
+          "description": "Цвет фона (white, black, red, yellow). По умолчанию: white."
+        },
+        "dry_run": {
+          "name": "Пробный запуск",
+          "description": "Создаёт изображение без отправки на устройство."
+        },
+        "debounce_override_ms": {
+          "name": "Переопределить антидребезг",
+          "description": "Переопределяет настроенную задержку антидребезга для этого вызова (0 = немедленно)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Батарея"
+      },
+      "battery_voltage": {
+        "name": "Напряжение батареи"
+      },
+      "temperature": {
+        "name": "Температура"
+      },
+      "write_duration": {
+        "name": "Длительность записи"
+      },
+      "failure_count": {
+        "name": "Число ошибок"
+      },
+      "last_failure_time": {
+        "name": "Последняя ошибка"
+      }
+    },
+    "binary_sensor": {
+      "connectivity": {
+        "name": "Подключение"
+      },
+      "display_in_sync": {
+        "name": "Экран синхронизирован"
+      }
+    },
+    "image": {
+      "last_updated_content": {
+        "name": "Последнее отправленное содержимое"
+      },
+      "preview_content": {
+        "name": "Предпросмотр"
+      }
+    },
+    "text": {
+      "alias": {
+        "name": "Псевдоним"
+      }
+    },
+    "switch": {
+      "write_lock": {
+        "name": "Блокировка записи"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Выберите устройство для настройки.",
+        "data": {
+          "address": "Устройство"
+        }
+      },
+      "bluetooth_confirm": {
+        "description": "Настроить это устройство?"
+      },
+      "model": {
+        "title": "Выбор модели",
+        "description": "Выберите модель ESL-этикетки и разрешение экрана.",
+        "data": {
+          "model": "Модель"
+        }
+      }
+    },
+    "abort": {
+      "not_supported": "Это устройство не поддерживается.",
+      "no_devices_found": "Ненастроенные устройства не найдены. Разбудите тег (нажмите его кнопку или замените батарейку) и убедитесь, что он находится в зоне Bluetooth Home Assistant или Bluetooth-прокси, затем повторите попытку.",
+      "already_in_progress": "Настройка уже выполняется.",
+      "already_configured": "Устройство уже настроено."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Параметры BLE ESL",
+        "description": "Настройка модели, разрешения и параметров записи.",
+        "data": {
+          "model": "Модель",
+          "retry_count": "Число повторов",
+          "prevent_duplicate_send": "Не отправлять дубликаты",
+          "debounce_ms": "Задержка антидребезга (мс)"
+        },
+        "data_description": {
+          "model": "Разрешение экрана и тип модели ESL.",
+          "retry_count": "Сколько раз повторять запись, прежде чем сдаться.",
+          "prevent_duplicate_send": "Пропускает запись, если новое изображение совпадает с последним отправленным.",
+          "debounce_ms": "Ожидание перед записью. Новый запрос отменяет ожидающий. 0 = отключено (немедленная запись)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_protocol": {
+      "message": "Неизвестный протокол {protocol}; удалите это устройство и добавьте его снова."
+    }
+  },
+  "issues": {
+    "legacy_design": {
+      "title": "An automation carries a designer source that is no longer used",
+      "description": "An automation for {name} still carries the designer source (design) that an older release saved. It is no longer used: the automation runs from its saved payload, whose values are as they were when it was last saved. Open it in the ESL Manager and save it again to bring the payload up to date and drop the source. This notice goes away when Home Assistant restarts."
+    }
+  }
+}

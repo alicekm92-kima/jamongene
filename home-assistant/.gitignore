@@ -1,0 +1,17 @@
+# Credentials and Home Assistant runtime data
+secrets.yaml
+secrets*.yaml
+.storage/
+home-assistant_v2.db*
+*.db
+*.sqlite*
+*.log
+tts/
+media/
+www/
+
+# Local code/runtime artefacts and bundled font binaries
+custom_components/**/__pycache__/
+custom_components/**/*.py[cod]
+custom_components/ble_esl/fonts/
+docs/*.raw

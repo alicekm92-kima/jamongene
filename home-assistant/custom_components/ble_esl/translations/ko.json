@@ -1,0 +1,158 @@
+{
+  "services": {
+    "write": {
+      "name": "라벨 쓰기",
+      "description": "ESL 기기에 라벨 이미지를 씁니다.",
+      "fields": {
+        "payload": {
+          "name": "페이로드",
+          "description": "그릴 내용을 정의하는 페이로드입니다."
+        },
+        "rotate": {
+          "name": "회전",
+          "description": "라벨 회전 각도(0, 90, 180, 270). 기본값: 0."
+        },
+        "background": {
+          "name": "배경",
+          "description": "배경색(white, black, red, yellow). 기본값: white."
+        },
+        "dry_run": {
+          "name": "테스트 실행",
+          "description": "기기에 전송하지 않고 이미지만 생성합니다."
+        }
+      }
+    },
+    "write_guarded": {
+      "name": "보호된 라벨 쓰기",
+      "description": "보호 장치(중복 방지, 쓰기 잠금, 디바운스)를 적용하여 라벨 이미지를 씁니다.",
+      "fields": {
+        "payload": {
+          "name": "페이로드",
+          "description": "그릴 내용을 정의하는 페이로드입니다."
+        },
+        "rotate": {
+          "name": "회전",
+          "description": "라벨 회전 각도(0, 90, 180, 270). 기본값: 0."
+        },
+        "background": {
+          "name": "배경",
+          "description": "배경색(white, black, red, yellow). 기본값: white."
+        },
+        "dry_run": {
+          "name": "테스트 실행",
+          "description": "기기에 전송하지 않고 이미지만 생성합니다."
+        },
+        "debounce_override_ms": {
+          "name": "디바운스 재정의",
+          "description": "이번 호출에 한해 설정된 디바운스 지연을 재정의합니다(0 = 즉시)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "배터리"
+      },
+      "battery_voltage": {
+        "name": "배터리 전압"
+      },
+      "temperature": {
+        "name": "온도"
+      },
+      "write_duration": {
+        "name": "쓰기 소요 시간"
+      },
+      "failure_count": {
+        "name": "실패 횟수"
+      },
+      "last_failure_time": {
+        "name": "마지막 실패 시각"
+      }
+    },
+    "binary_sensor": {
+      "connectivity": {
+        "name": "연결 상태"
+      },
+      "display_in_sync": {
+        "name": "디스플레이 동기화 상태"
+      }
+    },
+    "image": {
+      "last_updated_content": {
+        "name": "마지막 업데이트 콘텐츠"
+      },
+      "preview_content": {
+        "name": "미리보기 콘텐츠"
+      }
+    },
+    "text": {
+      "alias": {
+        "name": "별칭"
+      }
+    },
+    "switch": {
+      "write_lock": {
+        "name": "쓰기 잠금"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "설정할 기기를 선택하세요.",
+        "data": {
+          "address": "기기"
+        }
+      },
+      "bluetooth_confirm": {
+        "description": "이 기기를 설정하시겠습니까?"
+      },
+      "model": {
+        "title": "태그 모델 선택",
+        "description": "ESL 태그의 모델 및 화면 해상도를 선택하세요.",
+        "data": {
+          "model": "모델"
+        }
+      }
+    },
+    "abort": {
+      "not_supported": "지원하지 않는 기기입니다.",
+      "no_devices_found": "설정되지 않은 기기를 찾을 수 없습니다. ESL을 깨운 뒤(버튼을 누르거나 배터리를 교체) Home Assistant 또는 블루투스 프록시의 블루투스 범위 안에 있는지 확인하고 다시 시도하세요.",
+      "already_in_progress": "이미 설정이 진행 중입니다.",
+      "already_configured": "이미 설정된 기기입니다."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "BLE ESL 옵션",
+        "description": "태그 모델 해상도 및 쓰기 방식을 조정합니다.",
+        "data": {
+          "model": "모델",
+          "retry_count": "재시도 횟수",
+          "prevent_duplicate_send": "중복 전송 방지",
+          "debounce_ms": "디바운스 지연 (ms)"
+        },
+        "data_description": {
+          "model": "ESL 화면 해상도 및 모델 유형입니다.",
+          "retry_count": "기기에 쓰기를 포기하기 전까지 재시도할 횟수입니다.",
+          "prevent_duplicate_send": "새 이미지가 마지막으로 전송한 이미지와 동일하면 쓰기를 건너뜁니다.",
+          "debounce_ms": "기기에 쓰기 전 대기 시간입니다. 새 쓰기 요청이 대기 중인 요청을 취소합니다. 0 = 비활성화(즉시 쓰기)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_protocol": {
+      "message": "알 수 없는 프로토콜 {protocol}입니다. 이 기기를 삭제한 뒤 다시 추가하세요."
+    }
+  },
+  "issues": {
+    "legacy_design": {
+      "title": "자동화에 더 이상 쓰지 않는 디자이너 소스가 남아 있습니다",
+      "description": "{name}의 자동화에 이전 버전이 저장한 디자이너 소스(design)가 남아 있습니다. 이제 이 소스는 쓰이지 않고, 자동화는 저장돼 있던 payload로 실행됩니다. 그 payload의 값은 마지막으로 저장한 시점의 값입니다. ESL Manager에서 이 자동화를 열어 다시 저장하면 payload가 최신으로 바뀌고 소스도 지워집니다. 이 알림은 Home Assistant를 다시 시작하면 사라집니다."
+    }
+  }
+}

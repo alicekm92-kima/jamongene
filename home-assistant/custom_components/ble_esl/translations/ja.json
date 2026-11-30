@@ -1,0 +1,158 @@
+{
+  "services": {
+    "write": {
+      "name": "ラベルを書き込む",
+      "description": "BLE ESL デバイスにラベル画像を書き込みます。",
+      "fields": {
+        "payload": {
+          "name": "ペイロード",
+          "description": "描画内容を記述するペイロードです。"
+        },
+        "rotate": {
+          "name": "回転",
+          "description": "ラベルの回転角度（0、90、180、270）。既定値: 0。"
+        },
+        "background": {
+          "name": "背景",
+          "description": "背景色（white、black、red、yellow）。既定値: white。"
+        },
+        "dry_run": {
+          "name": "テスト実行",
+          "description": "デバイスに送信せず画像の生成のみ行います。"
+        }
+      }
+    },
+    "write_guarded": {
+      "name": "ラベルを保護付きで書き込む",
+      "description": "保護機能（重複防止、書き込みロック、デバウンス）を適用してラベル画像を書き込みます。",
+      "fields": {
+        "payload": {
+          "name": "ペイロード",
+          "description": "描画内容を記述するペイロードです。"
+        },
+        "rotate": {
+          "name": "回転",
+          "description": "ラベルの回転角度（0、90、180、270）。既定値: 0。"
+        },
+        "background": {
+          "name": "背景",
+          "description": "背景色（white、black、red、yellow）。既定値: white。"
+        },
+        "dry_run": {
+          "name": "テスト実行",
+          "description": "デバイスに送信せず画像の生成のみ行います。"
+        },
+        "debounce_override_ms": {
+          "name": "デバウンスの上書き",
+          "description": "この呼び出しに限り、設定済みのデバウンス遅延を上書きします（0 = 即時）。"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "バッテリー"
+      },
+      "battery_voltage": {
+        "name": "バッテリー電圧"
+      },
+      "temperature": {
+        "name": "温度"
+      },
+      "write_duration": {
+        "name": "書き込み時間"
+      },
+      "failure_count": {
+        "name": "失敗回数"
+      },
+      "last_failure_time": {
+        "name": "最終失敗時刻"
+      }
+    },
+    "binary_sensor": {
+      "connectivity": {
+        "name": "接続"
+      },
+      "display_in_sync": {
+        "name": "表示の同期"
+      }
+    },
+    "image": {
+      "last_updated_content": {
+        "name": "最終送信コンテンツ"
+      },
+      "preview_content": {
+        "name": "プレビュー"
+      }
+    },
+    "text": {
+      "alias": {
+        "name": "エイリアス"
+      }
+    },
+    "switch": {
+      "write_lock": {
+        "name": "書き込みロック"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "設定するデバイスを選択してください。",
+        "data": {
+          "address": "デバイス"
+        }
+      },
+      "bluetooth_confirm": {
+        "description": "このデバイスを設定しますか？"
+      },
+      "model": {
+        "title": "タグモデルの選択",
+        "description": "ESL タグのモデルと画面解像度を選択してください。",
+        "data": {
+          "model": "モデル"
+        }
+      }
+    },
+    "abort": {
+      "not_supported": "このデバイスはサポートされていません。",
+      "no_devices_found": "未設定のデバイスが見つかりません。タグを起動し（ボタンを押すか電池を交換）、Home Assistant または Bluetooth プロキシの Bluetooth 範囲内にあることを確認してから、もう一度お試しください。",
+      "already_in_progress": "設定はすでに進行中です。",
+      "already_configured": "デバイスはすでに設定されています。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "BLE ESL オプション",
+        "description": "タグのモデル・解像度と書き込み設定を調整します。",
+        "data": {
+          "model": "モデル",
+          "retry_count": "再試行回数",
+          "prevent_duplicate_send": "重複送信の防止",
+          "debounce_ms": "デバウンス遅延 (ms)"
+        },
+        "data_description": {
+          "model": "ESL の画面解像度とモデルの種類です。",
+          "retry_count": "書き込みを諦めるまでに再試行する回数です。",
+          "prevent_duplicate_send": "新しい画像が最後に送信した画像と同一の場合、書き込みをスキップします。",
+          "debounce_ms": "書き込み前の待機時間です。新しい要求は待機中の要求を取り消します。0 = 無効（即時書き込み）。"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_protocol": {
+      "message": "不明なプロトコル {protocol} です。このデバイスを削除して再度追加してください。"
+    }
+  },
+  "issues": {
+    "legacy_design": {
+      "title": "An automation carries a designer source that is no longer used",
+      "description": "An automation for {name} still carries the designer source (design) that an older release saved. It is no longer used: the automation runs from its saved payload, whose values are as they were when it was last saved. Open it in the ESL Manager and save it again to bring the payload up to date and drop the source. This notice goes away when Home Assistant restarts."
+    }
+  }
+}

@@ -1,0 +1,32 @@
+name: Home Assistant manual deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Validate only, or run the reviewed manual deployment
+        required: true
+        default: check
+        type: choice
+        options:
+          - check
+          - apply
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-assistant-manual-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Check out selected revision
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate or deploy Home Assistant configuration
+        run: zsh home-assistant/deploy/manual-deploy.sh --${{ inputs.mode }}

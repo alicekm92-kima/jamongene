@@ -1,0 +1,158 @@
+{
+  "services": {
+    "write": {
+      "name": "Scrivi etichetta",
+      "description": "Scrive un'immagine di etichetta su un dispositivo ESL BLE.",
+      "fields": {
+        "payload": {
+          "name": "Contenuto",
+          "description": "Contenuto che descrive cosa disegnare."
+        },
+        "rotate": {
+          "name": "Rotazione",
+          "description": "Rotazione dell'etichetta in gradi (0, 90, 180, 270). Predefinito: 0."
+        },
+        "background": {
+          "name": "Sfondo",
+          "description": "Colore di sfondo (white, black, red, yellow). Predefinito: white."
+        },
+        "dry_run": {
+          "name": "Prova",
+          "description": "Genera l'immagine senza inviarla al dispositivo."
+        }
+      }
+    },
+    "write_guarded": {
+      "name": "Scrivi etichetta (protetta)",
+      "description": "Scrive un'immagine di etichetta con protezioni (duplicati, blocco scrittura, debounce).",
+      "fields": {
+        "payload": {
+          "name": "Contenuto",
+          "description": "Contenuto che descrive cosa disegnare."
+        },
+        "rotate": {
+          "name": "Rotazione",
+          "description": "Rotazione dell'etichetta in gradi (0, 90, 180, 270). Predefinito: 0."
+        },
+        "background": {
+          "name": "Sfondo",
+          "description": "Colore di sfondo (white, black, red, yellow). Predefinito: white."
+        },
+        "dry_run": {
+          "name": "Prova",
+          "description": "Genera l'immagine senza inviarla al dispositivo."
+        },
+        "debounce_override_ms": {
+          "name": "Sovrascrivi debounce",
+          "description": "Sovrascrive il ritardo di debounce configurato per questa chiamata (0 = immediato)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Batteria"
+      },
+      "battery_voltage": {
+        "name": "Tensione batteria"
+      },
+      "temperature": {
+        "name": "Temperatura"
+      },
+      "write_duration": {
+        "name": "Durata scrittura"
+      },
+      "failure_count": {
+        "name": "Numero di errori"
+      },
+      "last_failure_time": {
+        "name": "Ultimo errore"
+      }
+    },
+    "binary_sensor": {
+      "connectivity": {
+        "name": "Connettività"
+      },
+      "display_in_sync": {
+        "name": "Display sincronizzato"
+      }
+    },
+    "image": {
+      "last_updated_content": {
+        "name": "Ultimo contenuto inviato"
+      },
+      "preview_content": {
+        "name": "Anteprima"
+      }
+    },
+    "text": {
+      "alias": {
+        "name": "Alias"
+      }
+    },
+    "switch": {
+      "write_lock": {
+        "name": "Blocco scrittura"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Seleziona un dispositivo da configurare.",
+        "data": {
+          "address": "Dispositivo"
+        }
+      },
+      "bluetooth_confirm": {
+        "description": "Vuoi configurare questo dispositivo?"
+      },
+      "model": {
+        "title": "Seleziona il modello",
+        "description": "Seleziona il modello di etichetta ESL e la risoluzione del display.",
+        "data": {
+          "model": "Modello"
+        }
+      }
+    },
+    "abort": {
+      "not_supported": "Questo dispositivo non è supportato.",
+      "no_devices_found": "Nessun dispositivo non configurato trovato. Attiva l'etichetta (premi il suo pulsante o sostituisci la batteria) e verifica che sia nel raggio Bluetooth di Home Assistant o di un proxy Bluetooth, quindi riprova.",
+      "already_in_progress": "La configurazione è già in corso.",
+      "already_configured": "Il dispositivo è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni BLE ESL",
+        "description": "Regola modello, risoluzione e impostazioni di scrittura.",
+        "data": {
+          "model": "Modello",
+          "retry_count": "Tentativi",
+          "prevent_duplicate_send": "Evita invii duplicati",
+          "debounce_ms": "Ritardo debounce (ms)"
+        },
+        "data_description": {
+          "model": "Risoluzione del display e tipo di modello ESL.",
+          "retry_count": "Quante volte ritentare la scrittura prima di rinunciare.",
+          "prevent_duplicate_send": "Salta la scrittura se la nuova immagine è identica all'ultima inviata.",
+          "debounce_ms": "Attesa prima della scrittura. Una nuova richiesta annulla quella in sospeso. 0 = disattivato (scrittura immediata)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_protocol": {
+      "message": "Protocolo sconosciuto {protocol}; rimuovi questo dispositivo e aggiungilo di nuovo."
+    }
+  },
+  "issues": {
+    "legacy_design": {
+      "title": "An automation carries a designer source that is no longer used",
+      "description": "An automation for {name} still carries the designer source (design) that an older release saved. It is no longer used: the automation runs from its saved payload, whose values are as they were when it was last saved. Open it in the ESL Manager and save it again to bring the payload up to date and drop the source. This notice goes away when Home Assistant restarts."
+    }
+  }
+}

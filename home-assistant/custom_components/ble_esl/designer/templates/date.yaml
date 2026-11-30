@@ -1,0 +1,397 @@
+template: 1
+id: date
+name:
+  en: Date label
+  ko: 날짜 라벨
+description:
+  en: Month/day on top and the weekday below, refreshed by a daily automation.
+  ko: 위에 월/일, 아래에 요일을 표시하고 하루에 한 번 갱신합니다.
+background: white
+
+parameters:
+  font:
+    type: font
+    default: GmarketSansTTFBold.ttf
+    label: { en: Font, ko: 글꼴 }
+  date_format:
+    type: string
+    default: "%m월 %d일"
+    label: { en: Date format (strftime), ko: 날짜 형식 (strftime) }
+  weekdays:
+    type: string
+    default: 월요일,화요일,수요일,목요일,금요일,토요일,일요일
+    label: { en: "Weekday names, Monday first", ko: "요일 이름 (월요일부터, 쉼표로 구분)" }
+  weekend_color:
+    type: color
+    default: red
+    label: { en: Weekend color, ko: 주말 색상 }
+  time:
+    type: time
+    group: automation
+    default: "12:00:00"
+    label: { en: Update time, ko: 갱신 시각 }
+
+layouts:
+  "250x128":
+    - type: text
+      value: "{{ now().strftime('${date_format}') }}"
+      font: ${font}
+      anchor: mt
+      x: 125
+      y: 10
+      size: 45
+      color: black
+    - type: text
+      value: "{% set names = '${weekdays}'.split(',') %}{{ names[now().weekday()] if names|length > now().weekday() else '' }}"
+      font: ${font}
+      anchor: mb
+      x: 125
+      y: 108
+      size: 45
+      color: "{{ '${weekend_color}' if now().weekday() >= 5 else 'black' }}"
+  "400x300":
+    - type: text
+      value: "{{ now().strftime('${date_format}') }}"
+      font: ${font}
+      anchor: mt
+      x: 200
+      y: 40
+      size: 64
+      color: black
+    - type: text
+      value: "{% set names = '${weekdays}'.split(',') %}{{ names[now().weekday()] if names|length > now().weekday() else '' }}"
+      font: ${font}
+      anchor: mb
+      x: 200
+      y: 260
+      size: 64
+      color: "{{ '${weekend_color}' if now().weekday() >= 5 else 'black' }}"
+  # BEGIN GENERATED SIZE LAYOUTS
+  200x200:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 10, y: 20, width: 180, height: 76, size: 64, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 32, y_start: 106, x_end: 168, y_end: 106, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 10, y: 114, width: 180, height: 64, size: 50, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  240x416:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 12, y: 42, width: 216, height: 158, size: 77, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 38, y_start: 220, x_end: 202, y_end: 220, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 12, y: 237, width: 216, height: 133, size: 60, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  212x104:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 11, y: 5, width: 190, height: 50, size: 42, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 11, y: 56, width: 190, height: 42, size: 36, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  104x212:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 5, y: 21, width: 94, height: 81, size: 33, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 17, y_start: 112, x_end: 87, y_end: 112, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 5, y: 121, width: 94, height: 68, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  250x122:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 12, y: 6, width: 226, height: 59, size: 49, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 12, y: 66, width: 226, height: 49, size: 43, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  122x250:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 6, y: 25, width: 110, height: 95, size: 39, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 20, y_start: 132, x_end: 102, y_end: 132, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 6, y: 142, width: 110, height: 80, size: 30, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  128x250:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 6, y: 25, width: 116, height: 95, size: 41, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 20, y_start: 132, x_end: 108, y_end: 132, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 6, y: 142, width: 116, height: 80, size: 32, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  250x132:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 12, y: 7, width: 226, height: 63, size: 53, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 12, y: 71, width: 226, height: 53, size: 46, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  132x250:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 7, y: 25, width: 118, height: 95, size: 42, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 21, y_start: 132, x_end: 111, y_end: 132, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 7, y: 142, width: 118, height: 80, size: 33, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  296x128:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 15, y: 6, width: 266, height: 62, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 15, y: 69, width: 266, height: 51, size: 45, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  128x296:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 6, y: 30, width: 116, height: 112, size: 41, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 20, y_start: 157, x_end: 108, y_end: 157, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 6, y: 169, width: 116, height: 94, size: 32, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  296x152:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 15, y: 8, width: 266, height: 73, size: 61, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 15, y: 82, width: 266, height: 61, size: 53, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  152x296:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 8, y: 30, width: 136, height: 112, size: 49, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 24, y_start: 157, x_end: 128, y_end: 157, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 8, y: 169, width: 136, height: 94, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  384x184:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 19, y: 9, width: 346, height: 89, size: 74, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 19, y: 99, width: 346, height: 74, size: 64, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  184x384:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 9, y: 38, width: 166, height: 146, size: 59, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 29, y_start: 204, x_end: 155, y_end: 204, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 9, y: 219, width: 166, height: 123, size: 46, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  416x240:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 21, y: 12, width: 374, height: 115, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 21, y: 130, width: 374, height: 96, size: 84, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  300x400:
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 15, y: 40, width: 270, height: 152, size: 96, min_size: 7, max_lines: 2, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 48, y_start: 212, x_end: 252, y_end: 212, width: 1, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 15, y: 228, width: 270, height: 128, size: 75, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+  648x480:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 32, y: 24, width: 584, height: 58, size: 43, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 32, y: 96, width: 584, height: 134, size: 134, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 52, y: 235, width: 544, height: 77, size: 77, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 32, y_start: 331, x_end: 616, y_end: 331, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 32, y: 346, width: 84, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 32, y: 394, width: 84, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 42, y_start: 456, x_end: 106, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 116, y: 346, width: 83, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 116, y: 394, width: 83, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 125, y_start: 456, x_end: 189, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 199, y: 346, width: 83, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 199, y: 394, width: 83, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 209, y_start: 456, x_end: 273, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 282, y: 346, width: 84, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 282, y: 394, width: 84, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 292, y_start: 456, x_end: 356, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 366, y: 346, width: 83, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 366, y: 394, width: 83, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 375, y_start: 456, x_end: 439, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 449, y: 346, width: 83, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 449, y: 394, width: 83, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 459, y_start: 456, x_end: 523, y_end: 456, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 532, y: 346, width: 84, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 532, y: 394, width: 84, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 542, y_start: 456, x_end: 606, y_end: 456, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  480x648:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 24, y: 32, width: 432, height: 78, size: 43, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 24, y: 130, width: 432, height: 181, size: 168, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 38, y: 318, width: 404, height: 103, size: 91, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 24, y_start: 447, x_end: 456, y_end: 447, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 24, y: 467, width: 62, height: 64, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 24, y: 531, width: 62, height: 78, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 31, y_start: 616, x_end: 79, y_end: 616, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 86, y: 467, width: 61, height: 64, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 86, y: 531, width: 61, height: 78, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 93, y_start: 616, x_end: 140, y_end: 616, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 147, y: 467, width: 62, height: 64, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 147, y: 531, width: 62, height: 78, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 155, y_start: 616, x_end: 202, y_end: 616, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 209, y: 467, width: 62, height: 64, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 209, y: 531, width: 62, height: 78, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 216, y_start: 616, x_end: 264, y_end: 616, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 271, y: 467, width: 62, height: 64, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 271, y: 531, width: 62, height: 78, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 278, y_start: 616, x_end: 325, y_end: 616, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 333, y: 467, width: 61, height: 64, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 333, y: 531, width: 61, height: 78, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 340, y_start: 616, x_end: 387, y_end: 616, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 394, y: 467, width: 62, height: 64, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 394, y: 531, width: 62, height: 78, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 401, y_start: 616, x_end: 449, y_end: 616, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  800x480:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 40, y: 24, width: 720, height: 58, size: 43, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 40, y: 96, width: 720, height: 134, size: 134, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 64, y: 235, width: 672, height: 77, size: 77, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 40, y_start: 331, x_end: 760, y_end: 331, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 40, y: 346, width: 103, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 40, y: 394, width: 103, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 52, y_start: 456, x_end: 131, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 143, y: 346, width: 103, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 143, y: 394, width: 103, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 155, y_start: 456, x_end: 234, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 246, y: 346, width: 103, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 246, y: 394, width: 103, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 258, y_start: 456, x_end: 337, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 349, y: 346, width: 102, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 349, y: 394, width: 102, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 361, y_start: 456, x_end: 439, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 451, y: 346, width: 103, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 451, y: 394, width: 103, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 463, y_start: 456, x_end: 542, y_end: 456, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 554, y: 346, width: 103, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 554, y: 394, width: 103, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 566, y_start: 456, x_end: 645, y_end: 456, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 657, y: 346, width: 103, height: 48, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 657, y: 394, width: 103, height: 57, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 669, y_start: 456, x_end: 748, y_end: 456, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  480x800:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 24, y: 40, width: 432, height: 96, size: 43, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 24, y: 160, width: 432, height: 224, size: 168, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 38, y: 392, width: 404, height: 128, size: 91, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 24, y_start: 552, x_end: 456, y_end: 552, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 24, y: 576, width: 62, height: 80, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 24, y: 656, width: 62, height: 96, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 31, y_start: 760, x_end: 79, y_end: 760, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 86, y: 576, width: 61, height: 80, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 86, y: 656, width: 61, height: 96, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 93, y_start: 760, x_end: 140, y_end: 760, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 147, y: 576, width: 62, height: 80, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 147, y: 656, width: 62, height: 96, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 155, y_start: 760, x_end: 202, y_end: 760, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 209, y: 576, width: 62, height: 80, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 209, y: 656, width: 62, height: 96, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 216, y_start: 760, x_end: 264, y_end: 760, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 271, y: 576, width: 62, height: 80, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 271, y: 656, width: 62, height: 96, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 278, y_start: 760, x_end: 325, y_end: 760, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 333, y: 576, width: 61, height: 80, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 333, y: 656, width: 61, height: 96, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 340, y_start: 760, x_end: 387, y_end: 760, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 394, y: 576, width: 62, height: 80, size: 26, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 394, y: 656, width: 62, height: 96, size: 38, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 401, y_start: 760, x_end: 449, y_end: 760, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  960x640:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 48, y: 32, width: 864, height: 77, size: 58, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 48, y: 128, width: 864, height: 179, size: 179, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 77, y: 314, width: 806, height: 102, size: 102, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 48, y_start: 442, x_end: 912, y_end: 442, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 48, y: 461, width: 123, height: 64, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 48, y: 525, width: 123, height: 77, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 62, y_start: 608, x_end: 157, y_end: 608, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 171, y: 461, width: 124, height: 64, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 171, y: 525, width: 124, height: 77, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 186, y_start: 608, x_end: 280, y_end: 608, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 295, y: 461, width: 123, height: 64, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 295, y: 525, width: 123, height: 77, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 309, y_start: 608, x_end: 404, y_end: 608, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 418, y: 461, width: 124, height: 64, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 418, y: 525, width: 124, height: 77, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 433, y_start: 608, x_end: 527, y_end: 608, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 542, y: 461, width: 123, height: 64, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 542, y: 525, width: 123, height: 77, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 556, y_start: 608, x_end: 651, y_end: 608, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 665, y: 461, width: 124, height: 64, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 665, y: 525, width: 124, height: 77, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 680, y_start: 608, x_end: 774, y_end: 608, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 789, y: 461, width: 123, height: 64, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 789, y: 525, width: 123, height: 77, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 803, y_start: 608, x_end: 898, y_end: 608, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  640x960:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 32, y: 48, width: 576, height: 115, size: 58, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 32, y: 192, width: 576, height: 269, size: 224, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 51, y: 470, width: 538, height: 154, size: 122, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 32, y_start: 662, x_end: 608, y_end: 662, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 32, y: 691, width: 82, height: 96, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 32, y: 787, width: 82, height: 115, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 42, y_start: 912, x_end: 105, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 114, y: 691, width: 83, height: 96, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 114, y: 787, width: 83, height: 115, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 124, y_start: 912, x_end: 187, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 197, y: 691, width: 82, height: 96, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 197, y: 787, width: 82, height: 115, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 206, y_start: 912, x_end: 269, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 279, y: 691, width: 82, height: 96, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 279, y: 787, width: 82, height: 115, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 288, y_start: 912, x_end: 352, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 361, y: 691, width: 82, height: 96, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 361, y: 787, width: 82, height: 115, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 371, y_start: 912, x_end: 434, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 443, y: 691, width: 83, height: 96, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 443, y: 787, width: 83, height: 115, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 453, y_start: 912, x_end: 516, y_end: 912, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 526, y: 691, width: 82, height: 96, size: 35, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 526, y: 787, width: 82, height: 115, size: 51, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 535, y_start: 912, x_end: 598, y_end: 912, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  960x680:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 48, y: 34, width: 864, height: 82, size: 61, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 48, y: 136, width: 864, height: 190, size: 190, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 77, y: 333, width: 806, height: 109, size: 109, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 48, y_start: 469, x_end: 912, y_end: 469, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 48, y: 490, width: 123, height: 68, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 48, y: 558, width: 123, height: 81, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 62, y_start: 646, x_end: 157, y_end: 646, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 171, y: 490, width: 124, height: 68, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 171, y: 558, width: 124, height: 81, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 186, y_start: 646, x_end: 280, y_end: 646, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 295, y: 490, width: 123, height: 68, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 295, y: 558, width: 123, height: 81, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 309, y_start: 646, x_end: 404, y_end: 646, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 418, y: 490, width: 124, height: 68, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 418, y: 558, width: 124, height: 81, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 433, y_start: 646, x_end: 527, y_end: 646, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 542, y: 490, width: 123, height: 68, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 542, y: 558, width: 123, height: 81, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 556, y_start: 646, x_end: 651, y_end: 646, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 665, y: 490, width: 124, height: 68, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 665, y: 558, width: 124, height: 81, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 680, y_start: 646, x_end: 774, y_end: 646, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 789, y: 490, width: 123, height: 68, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 789, y: 558, width: 123, height: 81, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 803, y_start: 646, x_end: 898, y_end: 646, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  680x960:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 34, y: 48, width: 612, height: 115, size: 61, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 34, y: 192, width: 612, height: 269, size: 238, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 54, y: 470, width: 572, height: 154, size: 129, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 34, y_start: 662, x_end: 646, y_end: 662, width: 2, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 34, y: 691, width: 87, height: 96, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 34, y: 787, width: 87, height: 115, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 44, y_start: 912, x_end: 111, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 121, y: 691, width: 88, height: 96, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 121, y: 787, width: 88, height: 115, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 132, y_start: 912, x_end: 199, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 209, y: 691, width: 87, height: 96, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 209, y: 787, width: 87, height: 115, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 219, y_start: 912, x_end: 286, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 296, y: 691, width: 88, height: 96, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 296, y: 787, width: 88, height: 115, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 306, y_start: 912, x_end: 374, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 384, y: 691, width: 87, height: 96, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 384, y: 787, width: 87, height: 115, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 394, y_start: 912, x_end: 461, y_end: 912, width: 2, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 471, y: 691, width: 88, height: 96, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 471, y: 787, width: 88, height: 115, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 481, y_start: 912, x_end: 548, y_end: 912, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 559, y: 691, width: 87, height: 96, size: 37, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 559, y: 787, width: 87, height: 115, size: 54, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 569, y_start: 912, x_end: 636, y_end: 912, width: 2, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  1600x1200:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 80, y: 60, width: 1440, height: 144, size: 108, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 80, y: 240, width: 1440, height: 336, size: 336, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 128, y: 588, width: 1344, height: 192, size: 192, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 80, y_start: 828, x_end: 1520, y_end: 828, width: 4, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 80, y: 864, width: 206, height: 120, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 80, y: 984, width: 206, height: 144, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 104, y_start: 1140, x_end: 262, y_end: 1140, width: 4, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 286, y: 864, width: 205, height: 120, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 286, y: 984, width: 205, height: 144, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 310, y_start: 1140, x_end: 467, y_end: 1140, width: 4, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 491, y: 864, width: 206, height: 120, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 491, y: 984, width: 206, height: 144, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 515, y_start: 1140, x_end: 673, y_end: 1140, width: 4, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 697, y: 864, width: 206, height: 120, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 697, y: 984, width: 206, height: 144, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 721, y_start: 1140, x_end: 879, y_end: 1140, width: 4, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 903, y: 864, width: 206, height: 120, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 903, y: 984, width: 206, height: 144, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 927, y_start: 1140, x_end: 1085, y_end: 1140, width: 4, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 1109, y: 864, width: 205, height: 120, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 1109, y: 984, width: 205, height: 144, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 1133, y_start: 1140, x_end: 1290, y_end: 1140, width: 4, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 1314, y: 864, width: 206, height: 120, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 1314, y: 984, width: 206, height: 144, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 1338, y_start: 1140, x_end: 1496, y_end: 1140, width: 4, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  1200x1600:
+    - {type: text_fit, value: '{{ now().strftime(''%Y  ·  ISO W%V'' if now().strftime(''%G'') == now().strftime(''%Y'') else ''%Y  ·  ISO %G-W%V'') }}', font: '${font}', x: 60, y: 80, width: 1080, height: 192, size: 108, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{{ now().strftime(''${date_format}'') }}', font: '${font}', x: 60, y: 320, width: 1080, height: 448, size: 420, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{{ names[now().weekday()] if names|length > now().weekday() else '''' }}', font: '${font}', x: 96, y: 784, width: 1008, height: 256, size: 228, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '{{ ''${weekend_color}'' if now().weekday() >= 5 else ''black'' }}'}
+    - {type: line, x_start: 60, y_start: 1104, x_end: 1140, y_end: 1104, width: 4, fill: black}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[0] if names | length > 0 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 60, y: 1152, width: 154, height: 160, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=0 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 60, y: 1312, width: 154, height: 192, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 78, y_start: 1520, x_end: 196, y_end: 1520, width: 4, fill: '{{ ''black'' if now().weekday() == 0 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[1] if names | length > 1 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 214, y: 1152, width: 155, height: 160, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=1 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 214, y: 1312, width: 155, height: 192, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 232, y_start: 1520, x_end: 351, y_end: 1520, width: 4, fill: '{{ ''black'' if now().weekday() == 1 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[2] if names | length > 2 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 369, y: 1152, width: 154, height: 160, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=2 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 369, y: 1312, width: 154, height: 192, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 387, y_start: 1520, x_end: 505, y_end: 1520, width: 4, fill: '{{ ''black'' if now().weekday() == 2 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[3] if names | length > 3 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 523, y: 1152, width: 154, height: 160, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=3 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 523, y: 1312, width: 154, height: 192, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 541, y_start: 1520, x_end: 659, y_end: 1520, width: 4, fill: '{{ ''black'' if now().weekday() == 3 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[4] if names | length > 4 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 677, y: 1152, width: 154, height: 160, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=4 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 677, y: 1312, width: 154, height: 192, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: black}
+    - {type: line, x_start: 695, y_start: 1520, x_end: 813, y_end: 1520, width: 4, fill: '{{ ''black'' if now().weekday() == 4 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[5] if names | length > 5 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 831, y: 1152, width: 155, height: 160, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=5 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 831, y: 1312, width: 155, height: 192, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 849, y_start: 1520, x_end: 968, y_end: 1520, width: 4, fill: '{{ ''${weekend_color}'' if now().weekday() == 5 else ''white'' }}'}
+    - {type: text_fit, value: '{% set names = ''${weekdays}''.split('','') %}{% set name = names[6] if names | length > 6 else '''' %}{{ name[:-2] if name.endswith(''요일'') else name[:3] }}', font: '${font}', x: 986, y: 1152, width: 154, height: 160, size: 66, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: text_fit, value: '{% set d = now().date() + timedelta(days=6 - now().weekday()) %}{{ d.day }}', font: '${font}', x: 986, y: 1312, width: 154, height: 192, size: 96, min_size: 7, max_lines: 1, align: center, valign: middle, fit: shrink, color: '${weekend_color}'}
+    - {type: line, x_start: 1004, y_start: 1520, x_end: 1122, y_end: 1520, width: 4, fill: '{{ ''${weekend_color}'' if now().weekday() == 6 else ''white'' }}'}
+  # END GENERATED SIZE LAYOUTS
+
+automation:
+  triggers:
+    - trigger: time
+      at: ${time}
+  mode: single

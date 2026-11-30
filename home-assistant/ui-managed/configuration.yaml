@@ -1,0 +1,11 @@
+# Read-only snapshot of the active Home Assistant configuration.
+# This repository does not deploy ui-managed/ files, preventing conflicts with
+# automations edited in the Home Assistant UI.
+default_config:
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
