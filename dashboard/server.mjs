@@ -4,7 +4,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { family, seoulNow, statusFor } from './public/family.js';
+import { family, kids, moods, seoulNow, statusFor, studyLimit, studyVideos } from './public/family.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const data = resolve(process.env.DASHBOARD_DATA_DIR || join(root, 'data'));
@@ -18,6 +18,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS overrides(member TEXT PRIMARY KEY, message TEXT, expires TEXT);
   CREATE TABLE IF NOT EXISTS rules(kind TEXT PRIMARY KEY, start TEXT, end TEXT, limit_count INTEGER);
   CREATE TABLE IF NOT EXISTS usage(day TEXT, kind TEXT, count INTEGER, PRIMARY KEY(day,kind));
+  CREATE TABLE IF NOT EXISTS study(lang TEXT PRIMARY KEY, queue TEXT, pos INTEGER, last TEXT);
+  CREATE TABLE IF NOT EXISTS moods(member TEXT PRIMARY KEY, mood TEXT, day TEXT);
   INSERT OR IGNORE INTO rules VALUES ('music','08:00','20:00',3),('call','09:00','19:00',2);
 `);
 const ids = new Set(family.map(member => member.id));
@@ -36,7 +38,7 @@ const callUrl = (() => {
 const staticTypes = {
   '/':'text/html; charset=utf-8', '/index.html':'text/html; charset=utf-8',
   '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
-  '/minime.js':'text/javascript; charset=utf-8',
+  '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8',
   '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
   '/galmuri11-bold.woff2':'font/woff2',
@@ -84,6 +86,36 @@ function stateFor(kind, time) {
     ? !!db.prepare("SELECT 1 FROM media WHERE album='music' LIMIT 1").get()
     : !!callUrl;
   return {available:ready && inAllowedWindow(rule,time) && used < rule.limit_count, ready, remaining:Math.max(0,rule.limit_count-used)};
+}
+function studyState(time) {
+  return Object.fromEntries(Object.keys(studyVideos).map(lang => {
+    const used = db.prepare('SELECT count FROM usage WHERE day=? AND kind=?').get(time.date,`study-${lang}`)?.count || 0;
+    return [lang,{remaining:Math.max(0,studyLimit-used)}];
+  }));
+}
+// 영상 목록을 섞어 한 바퀴씩 재생합니다. 직전에 본 영상은 새 바퀴의 맨 끝으로 보내 연달아 나오지 않게 합니다.
+function nextStudyVideo(lang) {
+  const list = studyVideos[lang];
+  const row = db.prepare('SELECT * FROM study WHERE lang=?').get(lang);
+  let queue = row ? JSON.parse(row.queue) : [];
+  let pos = row?.pos || 0;
+  const last = row?.last;
+  const stale = queue.length !== list.length || queue.some(id => !list.includes(id));
+  if (stale || pos >= queue.length) {
+    queue = [...list];
+    for (let i = queue.length-1; i > 0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [queue[i],queue[j]] = [queue[j],queue[i]];
+    }
+    if (queue.length > 1 && queue.includes(last)) queue.push(...queue.splice(queue.indexOf(last),1));
+    pos = 0;
+  }
+  const video = queue[pos];
+  db.prepare('INSERT OR REPLACE INTO study VALUES (?,?,?,?)').run(lang,JSON.stringify(queue),pos+1,video);
+  return video;
+}
+function moodState(time) {
+  return Object.fromEntries(kids.map(member => [member,db.prepare('SELECT mood FROM moods WHERE member=? AND day=?').get(member,time.date)?.mood || null]));
 }
 function storeFile(table, values, bytes) {
   requireInput(bytes.length > 0,'빈 파일이에요.');
@@ -149,6 +181,7 @@ async function weather() {
       now:Math.round(current.temperature_2m),
       max:Math.round(daily.temperature_2m_max[0]), min:Math.round(daily.temperature_2m_min[0]),
       rain:daily.precipitation_probability_max?.[0] ?? null,
+      kind:code <= 1 ? 'sun' : code === 2 ? 'partly' : code <= 48 ? 'cloud' : code >= 95 ? 'storm' : [71,73,75,77,85,86].includes(code) ? 'snow' : 'rain',
     }};
   } catch (failure) {
     console.error('Weather update failed:',failure.message);
@@ -178,9 +211,32 @@ const routes = async (req,res) => {
       status:db.prepare('SELECT message FROM overrides WHERE member=? AND expires>?').get(member.id,nowISOString())?.message || statusFor(member.id,time),
       unread:db.prepare('SELECT COUNT(*) AS count FROM letters WHERE recipient=? AND read IS NULL').get(member.id).count,
     }));
-    return json(res,{members, music:stateFor('music',time), call:stateFor('call',time)});
+    return json(res,{members, music:stateFor('music',time), call:stateFor('call',time), study:studyState(time), moods:moodState(time)});
   }
   if (method === 'GET' && pathname === '/api/weather') return json(res,await weather());
+  if (method === 'POST' && pathname === '/api/study') {
+    const {lang} = await input(req);
+    requireInput(Object.hasOwn(studyVideos,lang),'공부할 글자를 골라 주세요.');
+    const current = seoulNow();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (!studyState(current)[lang].remaining) throw error(403,'오늘은 공부를 다했어요.');
+      db.prepare('INSERT INTO usage VALUES (?,?,1) ON CONFLICT(day,kind) DO UPDATE SET count=count+1').run(current.date,`study-${lang}`);
+      const video = nextStudyVideo(lang);
+      db.exec('COMMIT');
+      return json(res,{video,remaining:studyState(current)[lang].remaining});
+    } catch (failure) {
+      db.exec('ROLLBACK');
+      throw failure;
+    }
+  }
+  if (method === 'PUT' && pathname === '/api/mood') {
+    const {member,mood} = await input(req);
+    requireInput(kids.includes(member) && (mood === null || moods.some(([id]) => id === mood)),'기분을 다시 골라 주세요.');
+    if (mood) db.prepare('INSERT OR REPLACE INTO moods VALUES (?,?,?)').run(member,mood,time.date);
+    else db.prepare('DELETE FROM moods WHERE member=?').run(member);
+    return json(res,{ok:true});
+  }
   if (method === 'POST' && pathname === '/api/pin') {
     if (!/^\d{4,12}$/.test(pin)) throw error(503,'서버에서 부모님 PIN을 설정해 주세요.');
     const now = Date.now();
@@ -309,7 +365,7 @@ const grants = new Map();
 createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
-  res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   try {await routes(req,res);}
   catch (failure) {
     if (res.headersSent) return res.destroy();

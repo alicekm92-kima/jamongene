@@ -1,5 +1,5 @@
-const cacheName = 'jinjin-home-v3';
-const shell = ['/', '/styles.css', '/app.js', '/family.js', '/minime.js', '/manifest.webmanifest', '/icon.png', '/icon-512.png', '/meadow.webp', '/galmuri11-bold.woff2'];
+const cacheName = 'jinjin-home-v4';
+const shell = ['/', '/styles.css', '/app.js', '/family.js', '/minime.js', '/rooms.js', '/manifest.webmanifest', '/icon.png', '/icon-512.png', '/meadow.webp', '/galmuri11-bold.woff2'];
 self.addEventListener('install', event => event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('jinjin-home-') && key !== cacheName).map(key => caches.delete(key)))).then(() => self.clients.claim())

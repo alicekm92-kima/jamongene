@@ -1,16 +1,23 @@
-import { family, english, korean, seoulNow, statusFor } from './family.js';
+import { family, english, korean, kids, moods, seoulNow, statusFor, activityFor, nextFor } from './family.js';
 import { minimeSprite } from './minime.js';
+import { roomScene } from './rooms.js';
 
 const $ = id => document.getElementById(id);
 const weekdays = ['일','월','화','수','목','금','토'];
 const names = Object.fromEntries(family.map(member => [member.id, member.name]));
-const activityLabels = {music:'음악듣기',call:'친구랑 영상통화'};
+const activityLabels = {music:'신나는 동요',call:'영상 통화'};
+const barColors = {jinjin:'#ff8fa3', jinhwi:'#69c08a', mom:'#a58fe0', dad:'#4a8fd6'};
+const pickColors = {jinjin:'#ffe9e3', jinhwi:'#e6f4de', mom:'#efe7fa', dad:'#e2eef8'};
+const activityIcons = {sleep:'🌙', play:'🧸', eat:'🍚', daycareRide:'🚌', commute:'🚍', daycare:'🏫', work:'💻', home:'🏠'};
+const studyLangs = {ko:korean, en:english};
 let data;
 let view = 'home';
 let token;
 let cleanup = () => {};
 let toastTimer;
 
+// 받침이 있으면 '진솔이는', 없으면 '진휘는'
+const topic = name => (name.charCodeAt(name.length-1) - 0xac00) % 28 ? `${name}이는` : `${name}는`;
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -46,7 +53,9 @@ async function api(path, {method = 'GET', body, privateAccess = false} = {}) {
   const response = await fetch('/api/' + path,{method,body,headers,cache:'no-store'});
   if (!response.ok) {
     if (response.status === 401 && privateAccess) token = undefined;
-    throw new Error((await response.json()).error);
+    const failure = new Error((await response.json()).error);
+    failure.status = response.status;
+    throw failure;
   }
   return response.json();
 }
@@ -54,27 +63,31 @@ function localMembers() {
   const time = seoulNow();
   return family.map(member => ({...member,status:statusFor(member.id,time),unread:0}));
 }
+
+/* 시계, 달력, 이번 주, 오늘의 글자 */
 function renderClock() {
   const {date,hour,minute,weekday,dayIndex} = seoulNow();
   const [,month,day] = date.split('-').map(Number);
-  $('date').textContent = `${month}월 ${day}일 · ${weekday === 0 || weekday === 6 ? '주말' : '오늘'}`;
-  $('today').textContent = `오늘은 ${weekdays[weekday]}요일!`;
+  $('date').textContent = `${month}월 ${day}일 ${weekdays[weekday]}요일`;
   $('ampm').textContent = hour < 12 ? '오전' : '오후';
   $('clock').textContent = `${hour % 12 || 12}:${String(minute).padStart(2,'0')}`;
   if ($('week').dataset.date === date) return;
   $('week').dataset.date = date;
   renderCalendar(date);
   $('week').replaceChildren(...[1,2,3,4,5,6,0].map(index => {
-    const node = element('span', weekdays[index] + (index === 6 ? ' ☀' : index === 0 ? ' 🌿' : ''), index === 6 ? 'sat' : index === 0 ? 'sun' : '');
+    const node = element('span', weekdays[index], index === 6 ? 'sat' : index === 0 ? 'sun' : '');
     if (index === weekday) node.setAttribute('aria-current','date');
     return node;
   }));
-  $('daily-letters').replaceChildren(...[korean,english].map(list => {
+  for (const [lang,list] of Object.entries(studyLangs)) {
     const [letter,word,emoji] = list[dayIndex % list.length];
-    const node = element('div',undefined,'letter');
-    node.append(element('b',letter),element('span',`${word} ${emoji}`));
-    return node;
-  }));
+    const big = element('span',undefined,'big');
+    big.append(element('strong',letter),element('span',word,'word'));
+    const glyph = $(`study-${lang}`);
+    glyph.replaceChildren(big,element('span',emoji,'pic'),element('span','','left'));
+    glyph.setAttribute('aria-label',`${letter}, ${word}. 영상 보기`);
+  }
+  renderStudy();
 }
 function renderCalendar(date) {
   const [year,month,day] = date.split('-').map(Number);
@@ -83,62 +96,97 @@ function renderCalendar(date) {
   const previousDays = new Date(Date.UTC(year,month-1,0)).getUTCDate();
   const weeks = Math.ceil((start + days) / 7);
   const weekend = index => index === 0 ? ' sun' : index === 6 ? ' sat' : '';
-  const cells = weekdays.map((name,index) => element('span',name,'cal-head' + weekend(index)));
+  const cells = weekdays.map((name,index) => element('span',name,'head' + weekend(index)));
   for (let index = 0; index < weeks * 7; index++) {
     const number = index - start + 1;
     const outside = number < 1 || number > days;
-    const node = element('span',String(number < 1 ? previousDays + number : outside ? number - days : number),'cal-day' + weekend(index % 7) + (outside ? ' out' : ''));
+    const node = element('span',String(number < 1 ? previousDays + number : outside ? number - days : number),weekend(index % 7).trim() + (outside ? ' out' : ''));
     if (number === day) node.setAttribute('aria-current','date');
     cells.push(node);
   }
-  $('month-title').textContent = `📅 ${year}년 ${month}월`;
+  $('month-title').textContent = `가족 활동 달력 · ${month}월`;
   $('calendar').style.setProperty('--weeks',weeks);
   $('calendar').replaceChildren(...cells);
 }
-const spots = [['26%','67%'],['46%','84%'],['58%','54%'],['80%','74%']];
+function renderStudy() {
+  for (const lang of Object.keys(studyLangs)) {
+    const remaining = data?.study?.[lang]?.remaining;
+    const glyph = $(`study-${lang}`);
+    const badge = glyph.querySelector('.left');
+    if (!badge) continue;
+    badge.hidden = remaining === undefined;
+    badge.textContent = remaining ? `▶ ${remaining}번 남음` : '✔ 오늘 끝!';
+    glyph.dataset.done = String(remaining === 0);
+  }
+}
+
+/* 가족 카드, 기분, 놀이 */
 function renderHome() {
   const members = data?.members || localMembers();
+  const time = seoulNow();
   for (const kind of ['call','music']) {
     const available = data?.[kind]?.available;
     $(kind).setAttribute('aria-disabled',String(!available));
     $(kind).querySelector('small').textContent = available ? `이용 가능 · ${data[kind].remaining}회` : '🔒 지금은 쉬는 시간';
   }
   for (const member of members) {
-    let room = $(`room-${member.id}`);
-    if (!room) {
-      room = button('', () => showRoom(member.id), `room ${member.color}`);
-      room.id = `room-${member.id}`;
-      const contents = element('span');
-      contents.append(element('strong',member.room),element('span','','bubble'),element('span','','mail'));
-      const avatar = element('span',undefined,'avatar');
-      avatar.append(minimeSprite(member.id));
-      room.append(avatar,contents);
-      $('rooms').append(room);
+    let person = $(`person-${member.id}`);
+    if (!person) {
+      person = button('', () => showRoom(member.id), 'person');
+      person.id = `person-${member.id}`;
+      person.style.setProperty('--bar',barColors[member.id]);
+      person.append(element('h3',`${topic(member.name)} 지금`),element('span'),element('b'),element('small'),element('span','✉️','envelope'));
+      $('people').append(person);
     }
-    room.querySelector('.bubble').textContent = member.status;
-    const mail = room.querySelector('.mail');
-    mail.classList.toggle('new-mail',member.unread > 0);
-    mail.textContent = member.unread ? `💌 새 편지 ${member.unread}통` : '📬 내 우체통';
-    let minime = $(`minime-${member.id}`);
-    if (!minime) {
-      minime = button('', () => showRoom(member.id), 'minime');
-      minime.id = `minime-${member.id}`;
-      const [x,y] = spots[family.findIndex(item => item.id === member.id)] || ['50%','80%'];
-      minime.style.setProperty('--x',x);
-      minime.style.setProperty('--y',y);
-      minime.append(element('span','','say'),minimeSprite(member.id,'body'),element('span',member.name,'tag'),element('span','💌','badge'));
-      $('miniroom').append(minime);
+    const kind = activityFor(member.id,member.status,time);
+    if (person.dataset.kind !== kind) {
+      person.dataset.kind = kind;
+      person.children[1].replaceWith(roomScene(kind,member.id));
     }
-    minime.querySelector('.say').textContent = member.status;
-    minime.querySelector('.badge').hidden = !member.unread;
-    minime.setAttribute('aria-label',`${member.room} 가기 · ${member.status}${member.unread ? ` · 새 편지 ${member.unread}통` : ''}`);
+    person.querySelector('b').textContent = `${activityIcons[kind]} ${member.status}`;
+    const next = nextFor(member.id,time);
+    person.querySelector('small').textContent = next ? `다음: ${next}` : '';
+    const envelope = person.querySelector('.envelope');
+    envelope.hidden = !member.unread;
+    envelope.dataset.count = member.unread;
+    person.setAttribute('aria-label',`${topic(member.name)} 지금 ${member.status}${member.unread ? `, 새 편지 ${member.unread}통` : ''}`);
   }
-  $('mh-new').textContent = members.reduce((sum,member) => sum + (member.unread || 0),0);
+  $('new-letters').textContent = members.reduce((sum,member) => sum + (member.unread || 0),0);
+  for (const id of kids) {
+    let mood = $(`mood-${id}`);
+    if (!mood) {
+      mood = button('', () => openMood(id), 'card mood');
+      mood.id = `mood-${id}`;
+      const face = element('span',undefined,'face');
+      face.append(minimeSprite(id));
+      mood.append(element('h2',`${names[id]} 기분`),face,element('span',undefined,'mood-now'));
+      $('moods').append(mood);
+    }
+    const current = moods.find(([key]) => key === data?.moods?.[id]);
+    const now = mood.querySelector('.mood-now');
+    now.replaceChildren(element('span',current ? current[1] : '❔'),element('b',current ? current[2] : '골라요!'));
+    mood.style.setProperty('--mc',current ? current[3] : '#f3f5f8');
+    mood.setAttribute('aria-label',`${names[id]} 기분: ${current ? current[2] : '아직 안 골랐어요'}. 눌러서 고르기`);
+  }
+  renderStudy();
   if (view.startsWith('room:')) {
     const member = members.find(item => view === `room:${item.id}`);
     if ($('room-status')) $('room-status').textContent = member.status;
   }
 }
+
+/* 날씨 그림 */
+const sunArt = '<g><g stroke="#ffc94d" stroke-width="7" stroke-linecap="round"><path d="M64 6v10M64 84v10M20 50h10M98 50h10M33 19l7 7M88 74l7 7M33 81l7-7M95 19l-7 7"/></g><circle cx="64" cy="50" r="30" fill="#ffd96a"/><circle cx="54" cy="46" r="3" fill="#4a3a2a"/><path d="M70 45q4-4 8 0M56 56q8 7 16 0" stroke="#4a3a2a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="48" cy="56" r="4" fill="#ffa3a3"/><circle cx="80" cy="56" r="4" fill="#ffa3a3"/></g>';
+const cloudArt = (x, y, fill = '#fff') => `<path transform="translate(${x} ${y})" d="M0 44h58a16 16 0 0 0 0-32a22 22 0 0 0-42-6a18 18 0 0 0-16 38z" fill="${fill}" stroke="#d6e6ee" stroke-width="3"/>`;
+const cloudFace = (x, y) => `<g transform="translate(${x} ${y})"><circle cx="22" cy="26" r="2.6" fill="#4a3a2a"/><circle cx="40" cy="26" r="2.6" fill="#4a3a2a"/><path d="M26 32q5 4 10 0" stroke="#4a3a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
+const weatherArt = {
+  sun: sunArt,
+  partly: sunArt + cloudArt(70, 60),
+  cloud: cloudArt(14, 22, '#f4f8fb') + cloudArt(52, 44) + cloudFace(52, 44),
+  rain: cloudArt(30, 14) + cloudFace(30, 14) + '<g stroke="#5aa9e6" stroke-width="5" stroke-linecap="round"><path d="M44 74l-4 10M64 74l-4 10M84 74l-4 10M54 92l-4 10M74 92l-4 10"/></g>',
+  snow: cloudArt(30, 14) + cloudFace(30, 14) + '<g fill="#9fd3f0"><circle cx="44" cy="80" r="5"/><circle cx="66" cy="86" r="5"/><circle cx="88" cy="80" r="5"/><circle cx="54" cy="100" r="5"/><circle cx="78" cy="102" r="5"/></g>',
+  storm: cloudArt(30, 14, '#e6ebf2') + cloudFace(30, 14) + '<path d="M66 64l-14 24h12l-8 22 22-30H66l8-16z" fill="#ffc94d" stroke="#e0a21d" stroke-width="2"/>',
+};
 let weatherAt = 0;
 async function refreshWeather() {
   if (Date.now() - weatherAt < 10 * 60000) return;
@@ -146,13 +194,10 @@ async function refreshWeather() {
   const box = $('weather');
   try {
     const today = await api('weather');
-    box.replaceChildren(
-      element('span',today.icon,'w-icon'),
-      element('b',today.label,'w-label'),
-      element('span',`${today.now}°`,'w-now'),
-      element('span',`최고 ${today.max}° / 최저 ${today.min}°`,'w-range'),
-    );
-    if (today.rain >= 30) box.append(element('span',`☔ 비 올 확률 ${today.rain}%`,'w-rain'));
+    const art = element('span');
+    art.innerHTML = `<svg viewBox="0 0 150 120" aria-hidden="true">${weatherArt[today.kind] || sunArt}</svg>`;
+    box.replaceChildren(art.firstChild,element('b',`${today.label} ${today.max}° / 최저 ${today.min}°`),element('small',`지금 ${today.now}°`));
+    if (today.rain >= 30) box.append(element('span',`☔ 비 올 확률 ${today.rain}%`,'rain'));
     box.hidden = false;
   } catch {
     weatherAt = Date.now() - 8 * 60000;
@@ -181,104 +226,72 @@ function goHome() {
   navigate('home');
   refresh();
 }
-function select(options, name, selected) {
-  const node = element('select');
-  if (name) node.name = name;
-  for (const [value,text] of options) {
-    const option = element('option',text);
-    option.value = value;
-    node.append(option);
-  }
-  if (selected) node.value = selected;
-  return node;
-}
-function label(text, field) {
-  const node = element('label',text);
-  node.append(field);
-  return node;
-}
-function field(name, type, value, options = {}) {
-  const node = element('input');
-  Object.assign(node,{name,type,value,...options});
-  return node;
-}
-function formatCreated(value) {
-  return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'numeric',minute:'numeric'}).format(new Date(value));
-}
-async function showRoom(id) {
-  const member = (data?.members || localMembers()).find(item => item.id === id);
-  const page = navigate(`room:${id}`);
-  const banner = element('div',undefined,`detail-card room-banner ${member.color}`);
-  const title = element('div');
-  const status = element('p',member.status,'bubble');
-  status.id = 'room-status';
-  title.append(element('h1',member.room),status);
-  const avatar = element('span',undefined,'avatar');
-  avatar.append(minimeSprite(member.id));
-  banner.append(avatar,title);
-  const mailbox = card('📬 내 우체통');
-  const list = element('div','편지를 불러오는 중…','stack');
-  mailbox.append(list);
-  page.append(banner,mailbox,recordCard(id));
 
-  async function loadLetters() {
-    try {
-      const letters = await api(`letters?member=${id}`);
-      list.replaceChildren();
-      if (!letters.length) list.append(element('p','아직 편지가 없어요.'));
-      for (const letter of letters) {
-        const item = element('div',undefined,'list-item');
-        const heading = element('strong',`${letter.read ? '✉️' : '💌 새 편지 ·'} ${names[letter.sender]} · ${formatCreated(letter.created)}`);
-        const player = element('audio');
-        player.controls = true;
-        player.preload = 'none';
-        player.src = `/api/letters/${letter.id}/audio?member=${id}`;
-        if (!letter.read) player.addEventListener('playing', async () => {
-          try {
-            await api(`letters/${letter.id}/read?member=${id}`,{method:'POST'});
-            heading.textContent = `✉️ ${names[letter.sender]} · ${formatCreated(letter.created)}`;
-            refresh();
-          } catch (error) {toast(error.message);}
-        },{once:true});
-        item.append(heading,player,button(`${names[letter.sender]}에게 답장`,() => {
-          const recipient = $('letter-to');
-          recipient.value = letter.sender;
-          recipient.focus();
-        }));
-        list.append(item);
-      }
-    } catch (error) {list.textContent = error.message;}
-  }
-  await loadLetters();
+/* 미니미로 고르는 가족 선택 */
+function whoPicker(onChange) {
+  const node = element('div',undefined,'who');
+  let selected;
+  const buttons = family.map(member => {
+    const pick = button('', () => {picker.set(member.id); onChange?.(member.id);}, 'pick');
+    pick.style.setProperty('--pc',pickColors[member.id]);
+    pick.append(minimeSprite(member.id),element('span',member.name));
+    pick.dataset.id = member.id;
+    pick.setAttribute('aria-pressed','false');
+    node.append(pick);
+    return pick;
+  });
+  const picker = {
+    node,
+    get value() {return selected;},
+    set(id) {
+      selected = id;
+      for (const pick of buttons) pick.setAttribute('aria-pressed',String(pick.dataset.id === id));
+    },
+    disable(id) {
+      for (const pick of buttons) pick.disabled = pick.dataset.id === id;
+      if (selected === id) picker.set(undefined);
+    },
+  };
+  return picker;
 }
-function recordCard(sender) {
-  const section = card('🎙️ 음성편지 보내기');
-  const recipient = select(family.filter(member => member.id !== sender).map(member => [member.id,member.name]));
-  recipient.id = 'letter-to';
+function step(icon, text, content) {
+  const node = element('div',undefined,'step');
+  const head = element('div',undefined,'step-label');
+  head.append(element('span',icon),element('b',text));
+  node.append(head,content);
+  return node;
+}
+
+/* 음성편지 녹음 */
+function voiceRecorder(pair, onSent) {
+  const node = element('div');
+  const message = element('p','얼굴을 고르고 녹음해요.','record-message');
   const player = element('audio');
   player.controls = true;
   player.hidden = true;
-  const message = element('p','녹음한 뒤 들어보고 보낼 수 있어요.');
   let stream, recorder, recording, url, timer;
   let active = true;
-  const stop = button('■ 녹음 끝내기', () => {
-    if (recorder?.state === 'recording') recorder.stop();
-  });
-  stop.disabled = true;
-  const send = button('💌 편지 보내기', async () => {
-    if (!recording) return;
+  const stop = button('■ 녹음 끝', () => {if (recorder?.state === 'recording') recorder.stop();}, 'big-button calm');
+  stop.hidden = true;
+  const send = button('💌 보내기', async () => {
+    const route = pair();
+    if (!recording || !route) return;
     send.disabled = true;
     try {
-      await api(`letters?from=${sender}&to=${recipient.value}`,{method:'POST',body:recording});
+      await api(`letters?from=${route.from}&to=${route.to}`,{method:'POST',body:recording});
       recording = undefined;
       player.hidden = true;
-      message.textContent = '편지를 보냈어요!';
+      send.hidden = true;
+      message.textContent = `${names[route.to]}에게 편지를 보냈어요!`;
       toast('음성편지를 보냈어요.');
+      onSent?.();
       refresh();
-    } catch (error) {message.textContent = error.message; send.disabled = false;}
-  },'primary');
-  send.disabled = true;
-  const start = button('● 녹음 시작', async () => {
+    } catch (error) {message.textContent = error.message;}
+    finally {send.disabled = false;}
+  },'big-button send');
+  send.hidden = true;
+  const start = button('🎙️ 녹음 시작', async () => {
+    if (!pair()) {message.textContent = '먼저 보내는 사람과 받는 사람 얼굴을 눌러요!'; return;}
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       message.textContent = '마이크를 사용하려면 HTTPS에 접속하고 마이크를 허용해 주세요.';
       return;
@@ -301,33 +314,165 @@ function recordCard(sender) {
         player.hidden = false;
         message.textContent = '들어보고 보낼 수 있어요.';
         start.disabled = false;
-        stop.disabled = true;
-        send.disabled = !recording.size;
+        start.hidden = false;
+        stop.hidden = true;
+        send.hidden = !recording.size;
       };
       recorder.start();
       timer = setTimeout(() => stop.click(),90000);
-      stop.disabled = false;
-      send.disabled = true;
+      start.hidden = true;
+      stop.hidden = false;
+      send.hidden = true;
       message.textContent = '녹음하고 있어요…';
     } catch {
       stream?.getTracks().forEach(track => track.stop());
       start.disabled = false;
       message.textContent = '마이크를 열지 못했어요. 브라우저 권한을 확인해 주세요.';
     }
-  },'primary');
-  cleanup = () => {
+  },'big-button');
+  const actions = element('div',undefined,'actions');
+  actions.append(start,stop,send,player);
+  node.append(actions,message);
+  const stopAll = () => {
     active = false;
     clearTimeout(timer);
     if (recorder?.state === 'recording') recorder.stop();
     stream?.getTracks().forEach(track => track.stop());
     if (url) URL.revokeObjectURL(url);
   };
-  const controls = element('div',undefined,'row');
-  controls.append(start,stop,send);
-  section.append(label('받는 사람',recipient),message,controls,player);
-  return section;
+  return {node, stop:stopAll};
 }
 
+/* 공통 우체통 */
+let stopPost = () => {};
+function openPost() {
+  const to = whoPicker();
+  const from = whoPicker(id => to.disable(id));
+  const recorder = voiceRecorder(() => from.value && to.value ? {from:from.value,to:to.value} : null);
+  stopPost = recorder.stop;
+  const arrow = element('p','▼','record-message');
+  $('post-body').replaceChildren(step('🙋','보내는 사람',from.node),arrow,step('📮','받는 사람',to.node),recorder.node);
+  $('post-dialog').showModal();
+}
+
+/* 아이 기분 고르기 */
+function openMood(id) {
+  $('mood-title').textContent = `${topic(names[id])} 지금 어떤 기분이에요?`;
+  $('mood-who').replaceChildren(minimeSprite(id));
+  $('mood-pick').replaceChildren(...moods.map(([key,emoji,text,color]) => {
+    const option = button('', async () => {
+      try {
+        await api('mood',{method:'PUT',body:{member:id,mood:key}});
+        $('mood-dialog').close();
+        refresh();
+      } catch (error) {toast(error.message);}
+    },'mopt');
+    option.style.setProperty('--mc',color);
+    option.setAttribute('aria-pressed',String(data?.moods?.[id] === key));
+    option.append(element('span',emoji),element('b',text));
+    return option;
+  }));
+  $('mood-dialog').showModal();
+}
+
+/* 오늘의 글자 영상 */
+let doneTimer;
+function showDone() {
+  $('done').hidden = false;
+  clearTimeout(doneTimer);
+  doneTimer = setTimeout(() => {$('done').hidden = true;},5000);
+}
+let studyFinished = false;
+async function openStudy(lang) {
+  if (data?.study?.[lang]?.remaining === 0) {showDone(); return;}
+  try {
+    const {video,remaining} = await api('study',{method:'POST',body:{lang}});
+    studyFinished = remaining === 0;
+    if (data?.study) data.study[lang].remaining = remaining;
+    renderStudy();
+    const frame = element('iframe');
+    Object.assign(frame,{title:'오늘의 글자 영상',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',
+      src:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video)}?autoplay=1&rel=0&playsinline=1`});
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    $('video-frame').replaceChildren(frame);
+    $('video-dialog').showModal();
+  } catch (error) {
+    if (error.status === 403) {showDone(); refresh();}
+    else toast(error.message);
+  }
+}
+
+/* 가족 방: 받은 편지와 답장 */
+function formatCreated(value) {
+  return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'numeric',minute:'numeric'}).format(new Date(value));
+}
+async function showRoom(id) {
+  const member = (data?.members || localMembers()).find(item => item.id === id);
+  const page = navigate(`room:${id}`);
+  const banner = element('div',undefined,'detail-card room-banner');
+  const title = element('div');
+  const status = element('p',member.status,'bubble');
+  status.id = 'room-status';
+  title.append(element('h1',`${member.name}의 방`),status);
+  banner.append(roomScene(activityFor(id,member.status,seoulNow()),id),title);
+  const mailbox = card('📬 받은 편지');
+  const list = element('div','편지를 불러오는 중…','stack');
+  mailbox.append(list);
+  const reply = card('🎙️ 편지 보내기');
+  const to = whoPicker();
+  to.disable(id);
+  const recorder = voiceRecorder(() => to.value ? {from:id,to:to.value} : null);
+  cleanup = recorder.stop;
+  reply.append(step('📮','받는 사람',to.node),recorder.node);
+  page.append(banner,mailbox,reply);
+  try {
+    const letters = await api(`letters?member=${id}`);
+    list.replaceChildren();
+    if (!letters.length) list.append(element('p','아직 편지가 없어요.'));
+    for (const letter of letters) {
+      const item = element('div',undefined,'list-item');
+      const heading = element('strong',`${letter.read ? '✉️' : '💌 새 편지 ·'} ${names[letter.sender]} · ${formatCreated(letter.created)}`);
+      const player = element('audio');
+      player.controls = true;
+      player.preload = 'none';
+      player.src = `/api/letters/${letter.id}/audio?member=${id}`;
+      if (!letter.read) player.addEventListener('playing', async () => {
+        try {
+          await api(`letters/${letter.id}/read?member=${id}`,{method:'POST'});
+          heading.textContent = `✉️ ${names[letter.sender]} · ${formatCreated(letter.created)}`;
+          refresh();
+        } catch (error) {toast(error.message);}
+      },{once:true});
+      item.append(heading,player,button(`${names[letter.sender]}에게 답장`,() => {
+        to.set(letter.sender);
+        reply.scrollIntoView({behavior:'smooth'});
+      }));
+      list.append(item);
+    }
+  } catch (error) {list.textContent = error.message;}
+}
+
+function select(options, name, selected) {
+  const node = element('select');
+  if (name) node.name = name;
+  for (const [value,text] of options) {
+    const option = element('option',text);
+    option.value = value;
+    node.append(option);
+  }
+  if (selected) node.value = selected;
+  return node;
+}
+function label(text, field) {
+  const node = element('label',text);
+  node.append(field);
+  return node;
+}
+function field(name, type, value, options = {}) {
+  const node = element('input');
+  Object.assign(node,{name,type,value,...options});
+  return node;
+}
 function previousWeek(date) {
   const {date:today,weekday} = seoulNow();
   const monday = new Date(today);
@@ -484,17 +629,26 @@ async function showSettings() {
   }
 }
 
+
 $('home').onclick = goHome;
 $('photos').onclick = showPhotos;
 for (const kind of ['call','music']) $(kind).onclick = () => showActivity(kind);
-for (const tab of document.querySelectorAll('[data-open]')) tab.onclick = () => $(tab.dataset.open).click();
+for (const lang of ['ko','en']) $(`study-${lang}`).onclick = () => openStudy(lang);
+$('post').onclick = openPost;
 $('parent').onclick = () => {
   if (token) {showSettings(); return;}
   $('pin-form').reset();
   $('pin-error').textContent = '';
   $('parent-dialog').showModal();
 };
-document.querySelector('.dialog-close').onclick = () => $('parent-dialog').close();
+for (const close of document.querySelectorAll('.dialog-close')) close.onclick = () => close.closest('dialog').close();
+$('post-dialog').addEventListener('close',() => {stopPost(); stopPost = () => {}; $('post-body').replaceChildren();});
+$('video-dialog').addEventListener('close',() => {
+  $('video-frame').replaceChildren();
+  refresh();
+  if (studyFinished) {studyFinished = false; showDone();}
+});
+$('done').onclick = () => {$('done').hidden = true;};
 $('pin-form').onsubmit = async event => {
   event.preventDefault();
   try {
