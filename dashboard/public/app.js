@@ -1,4 +1,5 @@
 import { family, english, korean, seoulNow, statusFor } from './family.js';
+import { minimeSprite } from './minime.js';
 
 const $ = id => document.getElementById(id);
 const weekdays = ['일','월','화','수','목','금','토'];
@@ -58,9 +59,11 @@ function renderClock() {
   const [,month,day] = date.split('-').map(Number);
   $('date').textContent = `${month}월 ${day}일 · ${weekday === 0 || weekday === 6 ? '주말' : '오늘'}`;
   $('today').textContent = `오늘은 ${weekdays[weekday]}요일!`;
-  $('clock').textContent = `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${String(minute).padStart(2,'0')}`;
+  $('ampm').textContent = hour < 12 ? '오전' : '오후';
+  $('clock').textContent = `${hour % 12 || 12}:${String(minute).padStart(2,'0')}`;
   if ($('week').dataset.date === date) return;
   $('week').dataset.date = date;
+  renderCalendar(date);
   $('week').replaceChildren(...[1,2,3,4,5,6,0].map(index => {
     const node = element('span', weekdays[index] + (index === 6 ? ' ☀' : index === 0 ? ' 🌿' : ''), index === 6 ? 'sat' : index === 0 ? 'sun' : '');
     if (index === weekday) node.setAttribute('aria-current','date');
@@ -73,6 +76,26 @@ function renderClock() {
     return node;
   }));
 }
+function renderCalendar(date) {
+  const [year,month,day] = date.split('-').map(Number);
+  const start = new Date(Date.UTC(year,month-1,1)).getUTCDay();
+  const days = new Date(Date.UTC(year,month,0)).getUTCDate();
+  const previousDays = new Date(Date.UTC(year,month-1,0)).getUTCDate();
+  const weeks = Math.ceil((start + days) / 7);
+  const weekend = index => index === 0 ? ' sun' : index === 6 ? ' sat' : '';
+  const cells = weekdays.map((name,index) => element('span',name,'cal-head' + weekend(index)));
+  for (let index = 0; index < weeks * 7; index++) {
+    const number = index - start + 1;
+    const outside = number < 1 || number > days;
+    const node = element('span',String(number < 1 ? previousDays + number : outside ? number - days : number),'cal-day' + weekend(index % 7) + (outside ? ' out' : ''));
+    if (number === day) node.setAttribute('aria-current','date');
+    cells.push(node);
+  }
+  $('month-title').textContent = `📅 ${year}년 ${month}월`;
+  $('calendar').style.setProperty('--weeks',weeks);
+  $('calendar').replaceChildren(...cells);
+}
+const spots = [['26%','67%'],['46%','84%'],['58%','54%'],['80%','74%']];
 function renderHome() {
   const members = data?.members || localMembers();
   for (const kind of ['call','music']) {
@@ -87,20 +110,57 @@ function renderHome() {
       room.id = `room-${member.id}`;
       const contents = element('span');
       contents.append(element('strong',member.room),element('span','','bubble'),element('span','','mail'));
-      room.append(element('span',member.avatar,'avatar'),contents);
+      const avatar = element('span',undefined,'avatar');
+      avatar.append(minimeSprite(member.id));
+      room.append(avatar,contents);
       $('rooms').append(room);
     }
     room.querySelector('.bubble').textContent = member.status;
     const mail = room.querySelector('.mail');
     mail.classList.toggle('new-mail',member.unread > 0);
     mail.textContent = member.unread ? `💌 새 편지 ${member.unread}통` : '📬 내 우체통';
+    let minime = $(`minime-${member.id}`);
+    if (!minime) {
+      minime = button('', () => showRoom(member.id), 'minime');
+      minime.id = `minime-${member.id}`;
+      const [x,y] = spots[family.findIndex(item => item.id === member.id)] || ['50%','80%'];
+      minime.style.setProperty('--x',x);
+      minime.style.setProperty('--y',y);
+      minime.append(element('span','','say'),minimeSprite(member.id,'body'),element('span',member.name,'tag'),element('span','💌','badge'));
+      $('miniroom').append(minime);
+    }
+    minime.querySelector('.say').textContent = member.status;
+    minime.querySelector('.badge').hidden = !member.unread;
+    minime.setAttribute('aria-label',`${member.room} 가기 · ${member.status}${member.unread ? ` · 새 편지 ${member.unread}통` : ''}`);
   }
+  $('mh-new').textContent = members.reduce((sum,member) => sum + (member.unread || 0),0);
   if (view.startsWith('room:')) {
     const member = members.find(item => view === `room:${item.id}`);
     if ($('room-status')) $('room-status').textContent = member.status;
   }
 }
+let weatherAt = 0;
+async function refreshWeather() {
+  if (Date.now() - weatherAt < 10 * 60000) return;
+  weatherAt = Date.now();
+  const box = $('weather');
+  try {
+    const today = await api('weather');
+    box.replaceChildren(
+      element('span',today.icon,'w-icon'),
+      element('b',today.label,'w-label'),
+      element('span',`${today.now}°`,'w-now'),
+      element('span',`최고 ${today.max}° / 최저 ${today.min}°`,'w-range'),
+    );
+    if (today.rain >= 30) box.append(element('span',`☔ 비 올 확률 ${today.rain}%`,'w-rain'));
+    box.hidden = false;
+  } catch {
+    weatherAt = Date.now() - 8 * 60000;
+    if (!box.childElementCount) box.hidden = true;
+  }
+}
 async function refresh() {
+  refreshWeather();
   try {data = await api('home');}
   catch {data = undefined;}
   renderHome();
@@ -153,7 +213,9 @@ async function showRoom(id) {
   const status = element('p',member.status,'bubble');
   status.id = 'room-status';
   title.append(element('h1',member.room),status);
-  banner.append(element('span',member.avatar,'avatar'),title);
+  const avatar = element('span',undefined,'avatar');
+  avatar.append(minimeSprite(member.id));
+  banner.append(avatar,title);
   const mailbox = card('📬 내 우체통');
   const list = element('div','편지를 불러오는 중…','stack');
   mailbox.append(list);
@@ -425,6 +487,7 @@ async function showSettings() {
 $('home').onclick = goHome;
 $('photos').onclick = showPhotos;
 for (const kind of ['call','music']) $(kind).onclick = () => showActivity(kind);
+for (const tab of document.querySelectorAll('[data-open]')) tab.onclick = () => $(tab.dataset.open).click();
 $('parent').onclick = () => {
   if (token) {showSettings(); return;}
   $('pin-form').reset();

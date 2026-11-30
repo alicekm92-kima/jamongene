@@ -36,8 +36,10 @@ const callUrl = (() => {
 const staticTypes = {
   '/':'text/html; charset=utf-8', '/index.html':'text/html; charset=utf-8',
   '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
+  '/minime.js':'text/javascript; charset=utf-8',
   '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
+  '/galmuri11-bold.woff2':'font/woff2',
 };
 const audio = new Set(['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/aac','audio/x-m4a']);
 const albumMedia = new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);
@@ -119,6 +121,42 @@ function sendFile(req, res, id, mime) {
   stream.on('error', () => res.destroy());
   stream.pipe(res);
 }
+const weatherPlace = {
+  latitude:Number(process.env.DASHBOARD_LATITUDE || 37.5665),
+  longitude:Number(process.env.DASHBOARD_LONGITUDE || 126.978),
+};
+const weatherUrl = process.env.DASHBOARD_WEATHER_URL || 'https://api.open-meteo.com/v1/forecast';
+const weatherCodes = [
+  [[0],'맑음','☀️'],[[1],'대체로 맑음','🌤️'],[[2],'구름 조금','⛅'],[[3],'흐림','☁️'],[[45,48],'안개','🌫️'],
+  [[51,53,55,56,57],'이슬비','🌦️'],[[61,63,65,66,67],'비','🌧️'],[[80,81,82],'소나기','🌦️'],
+  [[71,73,75,77,85,86],'눈','🌨️'],[[95,96,99],'천둥번개','⛈️'],
+];
+let weatherCache = {at:0, value:undefined};
+async function weather() {
+  if (weatherCache.value && Date.now()-weatherCache.at < 30*60000) return weatherCache.value;
+  const query = new URLSearchParams({
+    latitude:weatherPlace.latitude, longitude:weatherPlace.longitude, timezone:'Asia/Seoul', forecast_days:'1',
+    current:'temperature_2m,weather_code', daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+  });
+  try {
+    const response = await fetch(`${weatherUrl}?${query}`,{signal:AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error(`weather ${response.status}`);
+    const {current,daily} = await response.json();
+    const code = daily.weather_code[0];
+    const [,label,icon] = weatherCodes.find(([codes]) => codes.includes(code)) || [[],'날씨','🌈'];
+    weatherCache = {at:Date.now(), value:{
+      label, icon,
+      now:Math.round(current.temperature_2m),
+      max:Math.round(daily.temperature_2m_max[0]), min:Math.round(daily.temperature_2m_min[0]),
+      rain:daily.precipitation_probability_max?.[0] ?? null,
+    }};
+  } catch (failure) {
+    console.error('Weather update failed:',failure.message);
+    // Keep showing the last forecast for a few hours when the weather service is unreachable.
+    if (!weatherCache.value || Date.now()-weatherCache.at > 6*3600000) throw error(503,'날씨를 불러오지 못했어요.');
+  }
+  return weatherCache.value;
+}
 const routes = async (req,res) => {
   const {pathname,searchParams} = new URL(req.url,'http://dashboard.local');
   const {method} = req;
@@ -142,6 +180,7 @@ const routes = async (req,res) => {
     }));
     return json(res,{members, music:stateFor('music',time), call:stateFor('call',time)});
   }
+  if (method === 'GET' && pathname === '/api/weather') return json(res,await weather());
   if (method === 'POST' && pathname === '/api/pin') {
     if (!/^\d{4,12}$/.test(pin)) throw error(503,'서버에서 부모님 PIN을 설정해 주세요.');
     const now = Date.now();
