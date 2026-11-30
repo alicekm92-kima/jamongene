@@ -82,11 +82,13 @@ function renderClock() {
   }));
   for (const [lang,list] of Object.entries(studyLangs)) {
     const [letter,word,emoji] = list[dayIndex % list.length];
-    const big = element('span',undefined,'big');
-    big.append(element('strong',letter),element('span',word,'word'));
-    const glyph = $(`study-${lang}`);
-    glyph.replaceChildren(big,element('span',emoji,'pic'),element('span','','left'));
-    glyph.setAttribute('aria-label',`${letter}, ${word}. 영상 보기`);
+    const voice = lang === 'ko' ? 'ko-KR' : 'en-US';
+    const sayLetter = button(letter,() => speak(lang === 'ko' ? letterNames[letter] || letter : letter,voice,sayLetter),'say-letter');
+    sayLetter.setAttribute('aria-label',`${letter} 소리 듣기`);
+    const sayWord = button('',() => speak(word,voice,sayWord),'say-word');
+    sayWord.append(element('span',emoji,'pic'),element('span',word,'word'));
+    sayWord.setAttribute('aria-label',`${word} 소리 듣기`);
+    $(`glyph-${lang}`).replaceChildren(sayLetter,sayWord);
   }
   renderStudy();
 }
@@ -112,13 +114,27 @@ function renderCalendar(date) {
 function renderStudy() {
   for (const lang of Object.keys(studyLangs)) {
     const remaining = data?.study?.[lang]?.remaining;
-    const glyph = $(`study-${lang}`);
-    const badge = glyph.querySelector('.left');
-    if (!badge) continue;
+    const title = $(`study-${lang}`);
+    const badge = title.querySelector('.left');
     badge.hidden = remaining === undefined;
-    badge.textContent = remaining ? `▶ ${remaining}번 남음` : '✔ 오늘 끝!';
-    glyph.dataset.done = String(remaining === 0);
+    badge.textContent = remaining ? `영상 ${remaining}번` : '✔ 오늘 끝!';
+    title.dataset.done = String(remaining === 0);
+    title.setAttribute('aria-label',`오늘의 ${lang === 'ko' ? '한글' : '영어'} 영상 보기${remaining === undefined ? '' : remaining ? `, ${remaining}번 남음` : ', 오늘은 다 봤어요'}`);
   }
+}
+// 글자와 그림을 누르면 아이패드의 음성으로 읽어 줍니다.
+const letterNames = {ㄱ:'기역', ㄴ:'니은', ㄷ:'디귿', ㄹ:'리을', ㅁ:'미음', ㅂ:'비읍', ㅅ:'시옷', ㅇ:'이응', ㅈ:'지읒', ㅊ:'치읓', ㅋ:'키읔', ㅌ:'티읕', ㅍ:'피읖', ㅎ:'히읗'};
+function speak(text, lang, source) {
+  if (!('speechSynthesis' in window)) {toast('이 기기에서는 소리 읽기를 쓸 수 없어요.'); return;}
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang;
+  utterance.rate = .8;
+  const voice = speechSynthesis.getVoices().find(item => item.lang.replace('_','-').startsWith(lang));
+  if (voice) utterance.voice = voice;
+  source?.classList.add('speaking');
+  utterance.onend = utterance.onerror = () => source?.classList.remove('speaking');
+  speechSynthesis.speak(utterance);
 }
 
 /* 가족 카드, 기분, 놀이 */
@@ -452,7 +468,9 @@ function openMusic() {
   for (const source of musicSources) {
     const choice = button('',() => startMusic(source),'music-card');
     choice.style.setProperty('--mc',source.color);
-    choice.append(element('span',source.emoji),element('b',source.name));
+    const face = element('img');
+    Object.assign(face,{src:source.image,alt:'',width:256,height:256});
+    choice.append(face,element('b',source.name));
     pick.append(choice);
   }
   $('music-title').textContent = '🎵 누구 노래를 들을까요?';
@@ -466,7 +484,9 @@ async function startMusic(source) {
   const stage = element('div',undefined,'yt-stage');
   const cover = element('div',undefined,'music-cover');
   cover.style.setProperty('--mc',source.color);
-  cover.append(element('span',source.emoji,'disc'));
+  const disc = element('img',undefined,'disc');
+  Object.assign(disc,{src:source.image,alt:'',width:256,height:256});
+  cover.append(disc);
   const holder = element('div',undefined,'music-stage');
   holder.append(stage,cover);
   const title = element('b','노래를 고르는 중…','now-title');
@@ -490,7 +510,7 @@ async function startMusic(source) {
   info.append(title,controls,time);
   const view = element('div',undefined,'music-now');
   view.append(holder,info);
-  $('music-title').textContent = `${source.emoji} ${source.name} 노래`;
+  $('music-title').textContent = `🎵 ${source.name} 노래`;
   $('music-body').replaceChildren(view);
   const session = music = {source, startedAt:0, lastSong:false, video:null, timer:null};
   const showTrack = () => {
@@ -543,7 +563,7 @@ function finishMusic() {
   stopMusic();
   const end = element('div',undefined,'music-end');
   end.append(element('span','🎶'),element('b','오늘 음악 시간 끝!'),element('p','내일 또 신나게 들어요.','kid-sub'),button('닫기',() => $('music-dialog').close(),'big-button'));
-  $('music-title').textContent = `${session.source.emoji} ${session.source.name} 노래`;
+  $('music-title').textContent = `🎵 ${session.source.name} 노래`;
   $('music-body').replaceChildren(end);
 }
 function stopMusic() {

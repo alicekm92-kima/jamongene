@@ -3,6 +3,9 @@ import { createReadStream, mkdirSync, readdirSync, readFileSync, statSync, write
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { copyFile, open as openFile, readdir, stat } from 'node:fs/promises';
+import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
 import { family, kids, moods, musicSources, seoulNow, statusFor, studyLimit, studyVideos } from './public/family.js';
 
@@ -20,6 +23,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS usage(day TEXT, kind TEXT, count INTEGER, PRIMARY KEY(day,kind));
   CREATE TABLE IF NOT EXISTS study(lang TEXT PRIMARY KEY, queue TEXT, pos INTEGER, last TEXT);
   CREATE TABLE IF NOT EXISTS moods(member TEXT PRIMARY KEY, mood TEXT, day TEXT);
+  CREATE TABLE IF NOT EXISTS imports(source TEXT PRIMARY KEY, media TEXT, imported TEXT);
   INSERT OR IGNORE INTO rules VALUES ('music','08:00','20:00',3),('call','09:00','19:00',2);
 `);
 const ids = new Set(family.map(member => member.id));
@@ -40,6 +44,7 @@ const staticTypes = {
   '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
   '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8','/player.js':'text/javascript; charset=utf-8',
   '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
+  '/characters/kongsuni.webp':'image/webp','/characters/tayo.webp':'image/webp','/characters/titipo.webp':'image/webp',
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
 };
 const audio = new Set(['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/aac','audio/x-m4a']);
@@ -371,6 +376,99 @@ const routes = async (req,res) => {
   throw error(404,'페이지를 찾지 못했어요.');
 };
 const grants = new Map();
+
+/* 사진 자동 가져오기: DASHBOARD_PHOTO_INBOX 폴더(예: 구글 드라이브 동기화 폴더)의 새 사진과 동영상을 앨범에 넣습니다.
+   하위 폴더 이름이 앨범 이름이 되고, 폴더에서 파일을 지워도 대시보드 앨범에는 남습니다. */
+const photoInbox = process.env.DASHBOARD_PHOTO_INBOX ? resolve(process.env.DASHBOARD_PHOTO_INBOX) : null;
+const run = promisify(execFile);
+const inboxTypes = {'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gif':'image/gif',
+  '.heic':'image/heic','.heif':'image/heic','.mp4':'video/mp4','.mov':'video/quicktime','.webm':'video/webm'};
+// JPEG의 EXIF에서 촬영 날짜(DateTimeOriginal, 없으면 DateTime)를 읽습니다.
+async function exifDate(path) {
+  const handle = await openFile(path,'r');
+  try {
+    const {buffer} = await handle.read(Buffer.alloc(256*1024),0,256*1024,0);
+    if (buffer.readUInt16BE(0) !== 0xffd8) return null;
+    for (let at = 2; at + 4 < buffer.length;) {
+      const marker = buffer.readUInt16BE(at), size = buffer.readUInt16BE(at+2);
+      if (marker === 0xffe1 && buffer.toString('latin1',at+4,at+10) === 'Exif\0\0') {
+        const tiff = at+10, little = buffer.toString('latin1',tiff,tiff+2) === 'II';
+        const u16 = offset => little ? buffer.readUInt16LE(offset) : buffer.readUInt16BE(offset);
+        const u32 = offset => little ? buffer.readUInt32LE(offset) : buffer.readUInt32BE(offset);
+        const found = {};
+        const scan = (ifd, depth) => {
+          if (depth > 2 || tiff+ifd+2 > buffer.length) return;
+          const count = u16(tiff+ifd);
+          for (let i = 0; i < count; i++) {
+            const entry = tiff+ifd+2+i*12;
+            if (entry + 12 > buffer.length) return;
+            const tag = u16(entry);
+            if (tag === 0x8769) scan(u32(entry+8),depth+1);
+            if (tag === 0x9003 || tag === 0x0132) found[tag] = buffer.toString('latin1',tiff+u32(entry+8),tiff+u32(entry+8)+19);
+          }
+        };
+        scan(u32(tiff+4),0);
+        const text = found[0x9003] || found[0x0132];
+        const match = /^(\d{4}):(\d{2}):(\d{2})/.exec(text || '');
+        return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
+      }
+      if ((marker & 0xff00) !== 0xff00) return null;
+      at += 2 + size;
+    }
+    return null;
+  } finally {await handle.close();}
+}
+let importing = false;
+async function importPhotos() {
+  if (!photoInbox || importing) return;
+  importing = true;
+  try {
+    const entries = await readdir(photoInbox,{recursive:true,withFileTypes:true});
+    for (const entry of entries) {
+      if (!entry.isFile() || entry.name.startsWith('.')) continue;
+      const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
+      let mime = inboxTypes[extension];
+      if (!mime) continue;
+      const path = join(entry.parentPath ?? entry.path,entry.name);
+      const info = await stat(path);
+      // 동기화 중인 파일은 1분 동안 바뀌지 않을 때까지 기다립니다.
+      if (Date.now() - info.mtimeMs < 60000 || info.size === 0 || info.size > 200*1024*1024) continue;
+      const relative = path.slice(photoInbox.length+1).split('\\').join('/');
+      const source = `${relative}|${info.size}|${Math.round(info.mtimeMs)}`;
+      if (db.prepare('SELECT 1 FROM imports WHERE source=?').get(source)) continue;
+      const folder = relative.includes('/') ? relative.slice(0,relative.indexOf('/')) : '';
+      const album = (folder && folder.toLowerCase() !== 'music' ? folder : '가족').slice(0,60);
+      const title = entry.name.slice(0,entry.name.lastIndexOf('.')).slice(0,100) || '사진';
+      const captured = (mime === 'image/jpeg' && await exifDate(path).catch(() => null)) ||
+        seoulNow(new Date(info.mtimeMs)).date;
+      const id = randomUUID();
+      const target = join(files,id);
+      try {
+        if (mime.startsWith('image/') && mime !== 'image/gif' && process.platform === 'darwin') {
+          // 맥의 sips로 긴 변을 2048px로 줄이고 JPEG로 바꿉니다(아이폰 HEIC 포함).
+          await run('sips',['-s','format','jpeg','-s','formatOptions','85','-Z','2048',path,'--out',target]);
+          mime = 'image/jpeg';
+        } else if (mime === 'image/heic') {
+          continue;
+        } else {
+          await copyFile(path,target);
+        }
+        db.prepare('INSERT INTO media VALUES (?,?,?,?,?)').run(id,album,title,mime,captured);
+        db.prepare('INSERT INTO imports VALUES (?,?,?)').run(source,id,nowISOString());
+      } catch (failure) {
+        try {unlinkSync(target);} catch {}
+        console.error('Photo import failed:',relative,failure.message);
+      }
+    }
+  } catch (failure) {
+    console.error('Photo inbox unavailable:',failure.message);
+  } finally {importing = false;}
+}
+if (photoInbox) {
+  importPhotos();
+  setInterval(importPhotos,5*60000);
+}
+
 createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');
   // 유튜브 플레이어는 출처(도메인) 정보가 있어야 재생되므로 다른 사이트에는 도메인만 보냅니다.
