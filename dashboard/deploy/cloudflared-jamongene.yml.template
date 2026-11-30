@@ -1,0 +1,11 @@
+# Local-only Cloudflare named-tunnel configuration. Do not commit the actual
+# tunnel UUID or credentials path with a repository copy.
+tunnel: <TUNNEL_UUID>
+credentials-file: /Users/hakyungkim/.cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  - hostname: home.jamongene.fyi
+    service: http://127.0.0.1:39100
+  # Add another hostname/service pair above this final catch-all rule for each
+  # future app that shares the jamongene tunnel.
+  - service: http_status:404

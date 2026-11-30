@@ -53,9 +53,9 @@ GitHub Actions의 `Deploy family dashboard` 워크플로는 `main`의 `dashboard
 
 Runner도 `com.jamongene.actions-runner` launchd 서비스로 등록해 맥미니 재시작 뒤 자동으로 GitHub 작업을 수신합니다. 템플릿은 `dashboard/deploy/com.jamongene.actions-runner.plist.template`에 있으며, 상태는 `launchctl print gui/$(id -u)/com.jamongene.actions-runner`로 확인합니다.
 
-외부 접속은 Cloudflare Tunnel로 위의 `127.0.0.1:39100`에만 연결합니다. 공개 DNS를 연결하기 전에 Cloudflare Access 애플리케이션과 가족 구성원만 허용하는 이메일/일회용 PIN 정책을 반드시 적용합니다. 대시보드 자체의 부모 PIN은 설정 권한용이며, 외부 접속 인증을 대체하지 않습니다.
+외부 접속은 Cloudflare Named Tunnel `jamongene`을 통해 `https://home.jamongene.fyi`에서 제공합니다. Tunnel은 위의 `127.0.0.1:39100`에만 연결하며, Cloudflare Access의 Allow 정책(허용 이메일 + One-time PIN)을 먼저 적용합니다. 대시보드 자체의 부모 PIN은 설정 권한용이며, 외부 접속 인증을 대체하지 않습니다.
 
-개인 도메인이 없는 경우에는 최신 `cloudflared`의 보호된 Quick Tunnel을 사용할 수 있습니다.
+개인 도메인이 없는 경우에는 최신 `cloudflared`의 보호된 Quick Tunnel을 임시로 사용할 수 있습니다.
 
 ```sh
 cloudflared tunnel --url http://127.0.0.1:39100 --allowed-mail family@example.com
@@ -67,6 +67,19 @@ cloudflared tunnel --url http://127.0.0.1:39100 --allowed-mail family@example.co
 launchctl print gui/$(id -u)/com.jamongene.dashboard-quick-tunnel
 launchctl kickstart -k gui/$(id -u)/com.jamongene.dashboard-quick-tunnel
 tail -f ~/Library/Logs/JamongeneDashboard/quick-tunnel.err.log
+```
+
+### Named Tunnel 운영
+
+운영용 설정은 로컬 `~/.cloudflared/config.yml`에만 두고, 자격증명 JSON·Cloudflare 인증서·Access 정책 값은 GitHub에 올리지 않습니다. 추적 가능한 템플릿은 `deploy/cloudflared-jamongene.yml.template`과 `deploy/com.jamongene.jamongene-tunnel.plist.template`에 있습니다.
+
+한 Tunnel에 앱을 추가할 때는 `config.yml`의 최종 `http_status:404` 규칙 **위**에 호스트명과 로컬 서비스를 한 쌍으로 추가합니다. 각 새 호스트명에는 별도의 Cloudflare Access Self-hosted 애플리케이션/Allow 정책을 먼저 만든 후 DNS 라우트를 연결합니다.
+
+```sh
+cloudflared tunnel route dns jamongene newapp.jamongene.fyi
+launchctl print gui/$(id -u)/com.jamongene.jamongene-tunnel
+launchctl kickstart -k gui/$(id -u)/com.jamongene.jamongene-tunnel
+tail -f ~/Library/Logs/JamongeneDashboard/named-tunnel.err.log
 ```
 
 ## 가족 콘텐츠와 일정
