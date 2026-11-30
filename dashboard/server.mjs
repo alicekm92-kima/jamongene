@@ -38,6 +38,7 @@ const staticTypes = {
   '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
   '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
+  '/galmuri11-bold.woff2':'font/woff2',
 };
 const audio = new Set(['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/aac','audio/x-m4a']);
 const albumMedia = new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);

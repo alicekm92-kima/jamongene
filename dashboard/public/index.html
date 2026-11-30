@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f8f8e9">
+  <meta name="theme-color" content="#e8edf8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>진솔이네 작은 집</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/icon.png">
   <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="preload" href="/galmuri11-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -16,35 +17,93 @@
   <div class="site">
     <header class="top">
       <button class="brand" type="button" id="home"><img src="/icon.png" alt=""><span>진솔이네 작은 집</span></button>
-      <button class="parent" type="button" id="parent">⚙ <span>부모님 설정</span></button>
+      <button class="parent" type="button" id="parent" aria-label="부모님 설정">⚙ <span>부모님 설정</span></button>
     </header>
     <main>
-      <div id="home-view">
-        <section class="hero" aria-labelledby="today">
-          <div class="hero-copy">
+      <div id="home-view" class="board">
+        <section class="clock-card" aria-labelledby="today">
+          <div class="lights" aria-hidden="true"></div>
+          <div class="clock-top">
             <p class="date" id="date"></p>
             <h1 id="today"></h1>
-            <time id="clock"></time>
           </div>
+          <p class="clock-row"><span class="ampm" id="ampm"></span><time id="clock"></time></p>
+          <div class="week" id="week" aria-label="이번 주 요일"></div>
         </section>
-        <div class="week" id="week" aria-label="이번 주 요일"></div>
-        <div class="home-grid">
-          <section class="learning" aria-labelledby="learning-title">
-            <h2 id="learning-title">🌱 오늘의 글자</h2>
-            <div class="letters" id="daily-letters"></div>
-          </section>
-          <section class="activities" aria-labelledby="activities-title">
-            <h2 id="activities-title">오늘은 뭐 하고 놀까?</h2>
-            <div class="tiles">
-              <button class="tile peach" type="button" id="photos"><span aria-hidden="true">📷</span><strong>가족사진</strong><small>우리의 추억</small></button>
-              <button class="tile mint" type="button" id="call"><span aria-hidden="true">🚌</span><strong>친구랑 영상통화</strong><small></small></button>
-              <button class="tile lavender" type="button" id="music"><span aria-hidden="true">🎵</span><strong>음악듣기</strong><small></small></button>
+        <section class="calendar" aria-labelledby="month-title">
+          <h2 id="month-title">📅 이번 달</h2>
+          <div class="cal-grid" id="calendar"></div>
+        </section>
+        <section class="minihome" aria-labelledby="family-title">
+          <header class="mh-head">
+            <p class="mh-count">TODAY <b id="mh-new">0</b><i>|</i>FAMILY <b>4</b></p>
+            <h2 id="family-title">🏡 우리 가족의 집</h2>
+            <p class="mh-bgm" aria-hidden="true">♪ 진솔이네 미니홈피</p>
+          </header>
+          <div class="mh-book">
+            <div class="mh-page mh-room">
+              <p class="mh-label">미니룸</p>
+              <div class="miniroom-frame">
+                <div class="miniroom" id="miniroom">
+                  <svg class="room-art" viewBox="0 0 400 360" aria-hidden="true">
+                    <defs>
+                      <pattern id="paper-l" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#ffe6ec"/><circle cx="9" cy="9" r="2" fill="#f9bfd0"/></pattern>
+                      <pattern id="paper-r" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#fff2f5"/><path d="M9 5v8M5 9h8" stroke="#f6c9d6" stroke-width="2"/></pattern>
+                      <pattern id="floor" width="400" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(26.565)"><rect width="400" height="16" fill="#eec17f"/><rect y="14" width="400" height="2" fill="#d59d55"/></pattern>
+                    </defs>
+                    <polygon points="200,0 0,100 0,220 200,120" fill="url(#paper-l)"/>
+                    <polygon points="200,0 400,100 400,220 200,120" fill="url(#paper-r)"/>
+                    <polygon points="200,24 0,124 0,134 200,34" fill="#fbd3df"/>
+                    <polygon points="200,24 400,124 400,134 200,34" fill="#fbd3df"/>
+                    <polygon points="200,120 0,220 0,360 400,360 400,220" fill="url(#floor)"/>
+                    <polygon points="200,112 0,212 0,220 200,120" fill="#c98f4c"/>
+                    <polygon points="200,112 400,212 400,220 200,120" fill="#b97f3e"/>
+                    <line x1="200" y1="0" x2="200" y2="120" stroke="#efc3cf" stroke-width="2"/>
+                    <g transform="matrix(1,-0.5,0,1,0,0)">
+                      <rect x="54" y="142" width="74" height="56" rx="3" fill="#cfe9ff" stroke="#c48a3c" stroke-width="5"/>
+                      <path d="M91 142v56M54 170h74" stroke="#c48a3c" stroke-width="4"/>
+                      <rect x="54" y="142" width="74" height="12" fill="#ffb3c6"/>
+                    </g>
+                    <g transform="matrix(1,0.5,0,1,0,0)">
+                      <rect x="250" y="-66" width="30" height="36" fill="#fff" stroke="#e39a63" stroke-width="4"/>
+                      <circle cx="265" cy="-50" r="7" fill="#ffd166"/>
+                      <rect x="294" y="-74" width="28" height="30" fill="#fff" stroke="#8fb6e0" stroke-width="4"/>
+                      <path d="M298 -50l8-10 8 10z" fill="#7cc48a"/>
+                    </g>
+                    <polygon points="210,196 290,236 210,276 130,236" fill="#ffd6e2" stroke="#f7a8bf" stroke-width="3"/>
+                    <polygon points="210,212 258,236 210,260 162,236" fill="#fff1c9"/>
+                  </svg>
+                  <span class="decor plant" aria-hidden="true">🪴</span>
+                  <span class="decor tv" aria-hidden="true">📺</span>
+                  <span class="decor sofa" aria-hidden="true">🛋️</span>
+                  <span class="decor bear" aria-hidden="true">🧸</span>
+                  <span class="decor cat" aria-hidden="true">🐈</span>
+                </div>
+              </div>
             </div>
-          </section>
-        </div>
-        <section class="family" aria-labelledby="family-title">
-          <h2 id="family-title">🏡 우리 가족의 집</h2>
-          <div class="rooms" id="rooms"></div>
+            <div class="mh-page mh-list">
+              <p class="mh-label">오늘의 기분 · 우체통</p>
+              <div class="rooms" id="rooms"></div>
+            </div>
+          </div>
+          <nav class="mh-tabs" aria-label="미니홈피 메뉴">
+            <button type="button" class="on" aria-current="page">홈</button>
+            <button type="button" data-open="photos">사진첩</button>
+            <button type="button" data-open="music">주크박스</button>
+            <button type="button" data-open="call">영상통화</button>
+          </nav>
+        </section>
+        <section class="learning" aria-labelledby="learning-title">
+          <h2 id="learning-title">🌱 오늘의 글자</h2>
+          <div class="letters" id="daily-letters"></div>
+        </section>
+        <section class="activities" aria-labelledby="activities-title">
+          <h2 id="activities-title">🎈 오늘은 뭐 하고 놀까?</h2>
+          <div class="tiles">
+            <button class="tile peach" type="button" id="photos"><span aria-hidden="true">📷</span><strong>가족사진</strong><small>우리의 추억</small></button>
+            <button class="tile mint" type="button" id="call"><span aria-hidden="true">🚌</span><strong>친구랑 영상통화</strong><small></small></button>
+            <button class="tile lavender" type="button" id="music"><span aria-hidden="true">🎵</span><strong>음악듣기</strong><small></small></button>
+          </div>
         </section>
       </div>
       <section id="detail" hidden></section>
