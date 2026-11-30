@@ -1,0 +1,29 @@
+name: Deploy family dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard/**'
+      - '.github/workflows/deploy-dashboard.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-deployment
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # Deliberately runs only after a push to protected main, never on pull requests.
+    runs-on: [self-hosted]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install validated dashboard release
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: zsh dashboard/deploy/deploy-dashboard.sh

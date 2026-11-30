@@ -21,6 +21,40 @@ npm start
 - 사진, 음성, 음악과 SQLite는 기본적으로 `dashboard/data/`에 저장합니다. `DASHBOARD_DATA_DIR`에 외부 디렉터리를 지정할 수 있습니다. 백업은 서버를 중지한 뒤 해당 디렉터리 전체를 복사합니다.
 - 네트워크가 끊기면 캐시된 홈 화면에서 날짜와 기본 시간표를 볼 수 있습니다. 개인 미디어와 API 응답은 서비스 워커 캐시에 넣지 않습니다.
 
+## 맥미니 배포
+
+맥미니의 운영 경로는 소스 체크아웃과 분리합니다. 따라서 GitHub 업데이트 중에도 실제 가족 데이터와 비밀값은 건드리지 않습니다.
+
+- 배포 루트: `/Users/hakyungkim/Applications/jamongene-dashboard`
+- 현재 릴리스: 위 경로의 `current` 심볼릭 링크
+- 영구 데이터: `/Users/hakyungkim/Library/Application Support/JamongeneDashboard/data`
+- 비밀 환경설정: `/Users/hakyungkim/Library/Application Support/JamongeneDashboard/dashboard.env` (권한 `600`)
+- 로컬 전용 주소: `http://127.0.0.1:39100`
+- launchd 서비스: `com.jamongene.dashboard`
+
+`dashboard.env`에는 아래처럼 실제 PIN만 로컬에 둡니다. 이 파일과 데이터 디렉터리는 GitHub에 올리지 않습니다.
+
+```sh
+HOST=127.0.0.1
+PORT=39100
+DASHBOARD_DATA_DIR='/Users/hakyungkim/Library/Application Support/JamongeneDashboard/data'
+DASHBOARD_PIN=4~12자리_숫자_PIN
+```
+
+초기 설치는 `dashboard/deploy/run-dashboard.sh`와 `dashboard/deploy/com.jamongene.dashboard.plist.template`을 배포 루트 및 `~/Library/LaunchAgents/`에 설치한 뒤 `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jamongene.dashboard.plist`로 시작합니다. 서비스 상태 확인·재시작은 다음 명령을 사용합니다.
+
+```sh
+launchctl print gui/$(id -u)/com.jamongene.dashboard
+launchctl kickstart -k gui/$(id -u)/com.jamongene.dashboard
+tail -f ~/Library/Logs/JamongeneDashboard/dashboard.err.log
+```
+
+GitHub Actions의 `Deploy family dashboard` 워크플로는 `main`의 `dashboard/` 변경에만 반응해 self-hosted runner에서 `dashboard/deploy/deploy-dashboard.sh`를 실행합니다. 스크립트는 새 릴리스를 별도 디렉터리에 복사하고 Node 문법 검증을 통과한 경우에만 `current`를 교체합니다. 데이터·환경설정은 복사하거나 삭제하지 않으며, 과거 릴리스도 보존합니다. 이 워크플로는 pull request에서는 실행하지 않으므로 main 브랜치 쓰기 권한은 신뢰할 수 있는 사람에게만 부여합니다.
+
+Runner도 `com.jamongene.actions-runner` launchd 서비스로 등록해 맥미니 재시작 뒤 자동으로 GitHub 작업을 수신합니다. 템플릿은 `dashboard/deploy/com.jamongene.actions-runner.plist.template`에 있으며, 상태는 `launchctl print gui/$(id -u)/com.jamongene.actions-runner`로 확인합니다.
+
+외부 접속은 Cloudflare Tunnel로 위의 `127.0.0.1:39100`에만 연결합니다. 공개 DNS를 연결하기 전에 Cloudflare Access 애플리케이션과 가족 구성원만 허용하는 이메일/일회용 PIN 정책을 반드시 적용합니다. 대시보드 자체의 부모 PIN은 설정 권한용이며, 외부 접속 인증을 대체하지 않습니다.
+
 ## 가족 콘텐츠와 일정
 
 - **앨범**에서 부모 PIN으로 사진과 동영상을 추가하고 촬영일을 지정합니다. 지난주 앨범은 한국 시간 기준 지난 월요일부터 일요일까지의 항목을 모읍니다.
