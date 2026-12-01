@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { copyFile, open as openFile, readdir, stat } from 'node:fs/promises';
 import { promisify } from 'node:util';
@@ -57,6 +57,16 @@ for (const [url, type] of Object.entries(staticTypes)) {
 for (const entry of readdirSync(join(root,'public','fonts'),{recursive:true})) {
   const type = entry.endsWith('.woff2') ? 'font/woff2' : entry.endsWith('.css') ? 'text/css; charset=utf-8' : null;
   if (type) assets.set(`/fonts/${entry.split('\\').join('/')}`,{type, bytes:readFileSync(join(root,'public','fonts',entry)), immutable:entry.endsWith('.woff2')});
+}
+// 배포 버전: 화면 파일 내용으로 만든 짧은 해시입니다. 페이지와 모듈 주소에 ?v=버전을 붙여서
+// 브라우저·서비스 워커·Cloudflare 어디에도 예전 파일이 남아 있지 않게 합니다.
+const version = createHash('sha256').update(Buffer.concat([...assets.values()].map(asset => asset.bytes))).digest('hex').slice(0,10);
+for (const [url, asset] of assets) {
+  if (url === '/' || url === '/index.html') {
+    asset.bytes = Buffer.from(asset.bytes.toString('utf8').replace(/(href|src)="(\/(?:styles\.css|app\.js|fonts\/fonts\.css))"/g,`$1="$2?v=${version}"`));
+  } else if (url.endsWith('.js') && url !== '/sw.js') {
+    asset.bytes = Buffer.from(asset.bytes.toString('utf8').replace(/from '(\.\/[\w-]+\.js)'/g,`from '$1?v=${version}'`));
+  }
 }
 
 function json(res, body, status = 200) {
@@ -227,6 +237,7 @@ const routes = async (req,res) => {
     }));
     return json(res,{members, music:stateFor('music',time), call:stateFor('call',time), study:studyState(time), moods:moodState(time)});
   }
+  if (method === 'GET' && pathname === '/api/version') return json(res,{version});
   if (method === 'GET' && pathname === '/api/weather') return json(res,await weather());
   if (method === 'POST' && pathname === '/api/study') {
     const {lang} = await input(req);
@@ -481,4 +492,4 @@ createServer(async (req,res) => {
     if (status === 500) console.error(failure);
     json(res,{error:status === 500 ? '서버에서 문제가 발생했어요.' : failure.message},status);
   }
-}).listen(Number(process.env.PORT || 3000),process.env.HOST || '127.0.0.1',() => console.log('Family dashboard listening.'));
+}).listen(Number(process.env.PORT || 3000),process.env.HOST || '127.0.0.1',() => console.log(`Family dashboard listening (version ${version}).`));
