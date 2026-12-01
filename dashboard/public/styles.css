@@ -307,3 +307,33 @@ input, select { min-height: 43px; max-width: 100%; padding: 6px 8px; border-radi
   .hourly { gap: 4px; }
   .hourly .t { font-size: .66rem; }
 }
+
+/* 세로가 짧은 화면(아이패드 미니, 사파리 주소창 등): 시계 영역을 높이에 맞춰 줄입니다. */
+.clockface { padding-top: 12px; min-height: 0; }
+.alarm { width: clamp(180px, min(22vw, 33dvh), 270px); }
+#clock { font-size: clamp(2.6rem, min(6vw, 7.6dvh), 4.8rem); }
+@media (max-height: 780px) and (orientation: landscape) {
+  .clock-card { row-gap: 6px; padding: 8px 16px 10px; }
+  .clock-card::before { display: none; }
+  .cloud { padding: 12px 18px 7px; margin-bottom: -10px; font-size: .95rem; }
+  .cloud::before { width: 56px; height: 44px; top: -16px; }
+  .cloud::after { width: 44px; height: 36px; top: -9px; }
+  .cloud-face { top: -10px; font-size: .9rem; }
+  .ampm { top: 8px; left: 18px; }
+  .weather svg { width: clamp(56px, 11dvh, 84px); }
+  .weather small, .weather .rain { font-size: .78rem; }
+  .hourly li { padding: 3px 2px 4px; }
+  .hourly .i { font-size: 1.05rem; }
+  .hourly .c { font-size: .95rem; }
+  .week-card { padding: 8px 12px; }
+  .week-card h2 { margin-bottom: 4px; font-size: 1rem; }
+  .week span { min-height: 22px; font-size: .76rem; }
+  .mood { padding: 8px 8px 10px; }
+  .mood .face svg { width: 34px; height: 51px; }
+}
+@media (max-height: 700px) and (orientation: landscape) {
+  .alarm { width: clamp(170px, min(20vw, 29dvh), 240px); box-shadow: inset 0 5px 0 #ffffff9a, 0 4px 0 #7dbfb2; }
+  #clock { font-size: clamp(2.4rem, min(5.4vw, 6.8dvh), 4rem); }
+  .cloud { padding: 10px 16px 6px; font-size: .9rem; }
+  .hourly .t { font-size: .68rem; }
+}
