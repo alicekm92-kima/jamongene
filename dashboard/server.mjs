@@ -1,10 +1,13 @@
 import { createServer } from 'node:http';
-import { createReadStream, mkdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
+import { createReadStream, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { copyFile, open as openFile, readdir, stat } from 'node:fs/promises';
+import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
-import { family, kids, moods, seoulNow, statusFor, studyLimit, studyVideos } from './public/family.js';
+import { family, kids, moods, musicSources, seoulNow, statusFor, studyLimit, studyVideos } from './public/family.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const data = resolve(process.env.DASHBOARD_DATA_DIR || join(root, 'data'));
@@ -20,6 +23,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS usage(day TEXT, kind TEXT, count INTEGER, PRIMARY KEY(day,kind));
   CREATE TABLE IF NOT EXISTS study(lang TEXT PRIMARY KEY, queue TEXT, pos INTEGER, last TEXT);
   CREATE TABLE IF NOT EXISTS moods(member TEXT PRIMARY KEY, mood TEXT, day TEXT);
+  CREATE TABLE IF NOT EXISTS imports(source TEXT PRIMARY KEY, media TEXT, imported TEXT);
   INSERT OR IGNORE INTO rules VALUES ('music','08:00','20:00',3),('call','09:00','19:00',2);
 `);
 const ids = new Set(family.map(member => member.id));
@@ -38,16 +42,21 @@ const callUrl = (() => {
 const staticTypes = {
   '/':'text/html; charset=utf-8', '/index.html':'text/html; charset=utf-8',
   '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
-  '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8',
+  '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8','/player.js':'text/javascript; charset=utf-8',
   '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
+  '/characters/kongsuni.webp':'image/webp','/characters/tayo.webp':'image/webp','/characters/titipo.webp':'image/webp',
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
-  '/galmuri11-bold.woff2':'font/woff2',
 };
 const audio = new Set(['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/aac','audio/x-m4a']);
 const albumMedia = new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);
 const assets = new Map();
 for (const [url, type] of Object.entries(staticTypes)) {
   assets.set(url, {type, bytes: readFileSync(join(root, 'public', url === '/' ? 'index.html' : url.slice(1)))});
+}
+// 글꼴은 public/fonts 아래 파일을 모두 제공합니다. 내용이 바뀌지 않으므로 오래 캐시합니다.
+for (const entry of readdirSync(join(root,'public','fonts'),{recursive:true})) {
+  const type = entry.endsWith('.woff2') ? 'font/woff2' : entry.endsWith('.css') ? 'text/css; charset=utf-8' : null;
+  if (type) assets.set(`/fonts/${entry.split('\\').join('/')}`,{type, bytes:readFileSync(join(root,'public','fonts',entry)), immutable:entry.endsWith('.woff2')});
 }
 
 function json(res, body, status = 200) {
@@ -82,9 +91,7 @@ function inAllowedWindow(rule, time) {
 function stateFor(kind, time) {
   const rule = db.prepare('SELECT * FROM rules WHERE kind=?').get(kind);
   const used = db.prepare('SELECT count FROM usage WHERE day=? AND kind=?').get(time.date,kind)?.count || 0;
-  const ready = kind === 'music'
-    ? !!db.prepare("SELECT 1 FROM media WHERE album='music' LIMIT 1").get()
-    : !!callUrl;
+  const ready = kind === 'music' ? musicSources.length > 0 : !!callUrl;
   return {available:ready && inAllowedWindow(rule,time) && used < rule.limit_count, ready, remaining:Math.max(0,rule.limit_count-used)};
 }
 function studyState(time) {
@@ -163,17 +170,20 @@ const weatherCodes = [
   [[51,53,55,56,57],'이슬비','🌦️'],[[61,63,65,66,67],'비','🌧️'],[[80,81,82],'소나기','🌦️'],
   [[71,73,75,77,85,86],'눈','🌨️'],[[95,96,99],'천둥번개','⛈️'],
 ];
+const weatherKind = code => code <= 1 ? 'sun' : code === 2 ? 'partly' : code <= 48 ? 'cloud' : code >= 95 ? 'storm' : [71,73,75,77,85,86].includes(code) ? 'snow' : 'rain';
+const weatherHours = [9,12,15,18,21];
 let weatherCache = {at:0, value:undefined};
 async function weather() {
   if (weatherCache.value && Date.now()-weatherCache.at < 30*60000) return weatherCache.value;
   const query = new URLSearchParams({
     latitude:weatherPlace.latitude, longitude:weatherPlace.longitude, timezone:'Asia/Seoul', forecast_days:'1',
     current:'temperature_2m,weather_code', daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    hourly:'temperature_2m,weather_code',
   });
   try {
     const response = await fetch(`${weatherUrl}?${query}`,{signal:AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error(`weather ${response.status}`);
-    const {current,daily} = await response.json();
+    const {current,daily,hourly} = await response.json();
     const code = daily.weather_code[0];
     const [,label,icon] = weatherCodes.find(([codes]) => codes.includes(code)) || [[],'날씨','🌈'];
     weatherCache = {at:Date.now(), value:{
@@ -181,7 +191,11 @@ async function weather() {
       now:Math.round(current.temperature_2m),
       max:Math.round(daily.temperature_2m_max[0]), min:Math.round(daily.temperature_2m_min[0]),
       rain:daily.precipitation_probability_max?.[0] ?? null,
-      kind:code <= 1 ? 'sun' : code === 2 ? 'partly' : code <= 48 ? 'cloud' : code >= 95 ? 'storm' : [71,73,75,77,85,86].includes(code) ? 'snow' : 'rain',
+      kind:weatherKind(code),
+      hours:weatherHours.flatMap(hour => {
+        const index = hourly?.time?.findIndex(time => Number(time.slice(11,13)) === hour) ?? -1;
+        return index < 0 ? [] : [{hour, kind:weatherKind(hourly.weather_code[index]), temp:Math.round(hourly.temperature_2m[index])}];
+      }),
     }};
   } catch (failure) {
     console.error('Weather update failed:',failure.message);
@@ -195,8 +209,8 @@ const routes = async (req,res) => {
   const {method} = req;
   const time = seoulNow();
   if (method === 'GET' && assets.has(pathname)) {
-    const {type,bytes} = assets.get(pathname);
-    res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});
+    const {type,bytes,immutable} = assets.get(pathname);
+    res.writeHead(200,{'Content-Type':type,'Cache-Control':immutable ? 'public, max-age=31536000, immutable' : 'no-cache'});
     return res.end(bytes);
   }
   // All state-changing browser requests must come from the dashboard origin.
@@ -362,10 +376,104 @@ const routes = async (req,res) => {
   throw error(404,'페이지를 찾지 못했어요.');
 };
 const grants = new Map();
+
+/* 사진 자동 가져오기: DASHBOARD_PHOTO_INBOX 폴더(예: 구글 드라이브 동기화 폴더)의 새 사진과 동영상을 앨범에 넣습니다.
+   하위 폴더 이름이 앨범 이름이 되고, 폴더에서 파일을 지워도 대시보드 앨범에는 남습니다. */
+const photoInbox = process.env.DASHBOARD_PHOTO_INBOX ? resolve(process.env.DASHBOARD_PHOTO_INBOX) : null;
+const run = promisify(execFile);
+const inboxTypes = {'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gif':'image/gif',
+  '.heic':'image/heic','.heif':'image/heic','.mp4':'video/mp4','.mov':'video/quicktime','.webm':'video/webm'};
+// JPEG의 EXIF에서 촬영 날짜(DateTimeOriginal, 없으면 DateTime)를 읽습니다.
+async function exifDate(path) {
+  const handle = await openFile(path,'r');
+  try {
+    const {buffer} = await handle.read(Buffer.alloc(256*1024),0,256*1024,0);
+    if (buffer.readUInt16BE(0) !== 0xffd8) return null;
+    for (let at = 2; at + 4 < buffer.length;) {
+      const marker = buffer.readUInt16BE(at), size = buffer.readUInt16BE(at+2);
+      if (marker === 0xffe1 && buffer.toString('latin1',at+4,at+10) === 'Exif\0\0') {
+        const tiff = at+10, little = buffer.toString('latin1',tiff,tiff+2) === 'II';
+        const u16 = offset => little ? buffer.readUInt16LE(offset) : buffer.readUInt16BE(offset);
+        const u32 = offset => little ? buffer.readUInt32LE(offset) : buffer.readUInt32BE(offset);
+        const found = {};
+        const scan = (ifd, depth) => {
+          if (depth > 2 || tiff+ifd+2 > buffer.length) return;
+          const count = u16(tiff+ifd);
+          for (let i = 0; i < count; i++) {
+            const entry = tiff+ifd+2+i*12;
+            if (entry + 12 > buffer.length) return;
+            const tag = u16(entry);
+            if (tag === 0x8769) scan(u32(entry+8),depth+1);
+            if (tag === 0x9003 || tag === 0x0132) found[tag] = buffer.toString('latin1',tiff+u32(entry+8),tiff+u32(entry+8)+19);
+          }
+        };
+        scan(u32(tiff+4),0);
+        const text = found[0x9003] || found[0x0132];
+        const match = /^(\d{4}):(\d{2}):(\d{2})/.exec(text || '');
+        return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
+      }
+      if ((marker & 0xff00) !== 0xff00) return null;
+      at += 2 + size;
+    }
+    return null;
+  } finally {await handle.close();}
+}
+let importing = false;
+async function importPhotos() {
+  if (!photoInbox || importing) return;
+  importing = true;
+  try {
+    const entries = await readdir(photoInbox,{recursive:true,withFileTypes:true});
+    for (const entry of entries) {
+      if (!entry.isFile() || entry.name.startsWith('.')) continue;
+      const extension = entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase();
+      let mime = inboxTypes[extension];
+      if (!mime) continue;
+      const path = join(entry.parentPath ?? entry.path,entry.name);
+      const info = await stat(path);
+      // 동기화 중인 파일은 1분 동안 바뀌지 않을 때까지 기다립니다.
+      if (Date.now() - info.mtimeMs < 60000 || info.size === 0 || info.size > 200*1024*1024) continue;
+      const relative = path.slice(photoInbox.length+1).split('\\').join('/');
+      const source = `${relative}|${info.size}|${Math.round(info.mtimeMs)}`;
+      if (db.prepare('SELECT 1 FROM imports WHERE source=?').get(source)) continue;
+      const folder = relative.includes('/') ? relative.slice(0,relative.indexOf('/')) : '';
+      const album = (folder && folder.toLowerCase() !== 'music' ? folder : '가족').slice(0,60);
+      const title = entry.name.slice(0,entry.name.lastIndexOf('.')).slice(0,100) || '사진';
+      const captured = (mime === 'image/jpeg' && await exifDate(path).catch(() => null)) ||
+        seoulNow(new Date(info.mtimeMs)).date;
+      const id = randomUUID();
+      const target = join(files,id);
+      try {
+        if (mime.startsWith('image/') && mime !== 'image/gif' && process.platform === 'darwin') {
+          // 맥의 sips로 긴 변을 2048px로 줄이고 JPEG로 바꿉니다(아이폰 HEIC 포함).
+          await run('sips',['-s','format','jpeg','-s','formatOptions','85','-Z','2048',path,'--out',target]);
+          mime = 'image/jpeg';
+        } else if (mime === 'image/heic') {
+          continue;
+        } else {
+          await copyFile(path,target);
+        }
+        db.prepare('INSERT INTO media VALUES (?,?,?,?,?)').run(id,album,title,mime,captured);
+        db.prepare('INSERT INTO imports VALUES (?,?,?)').run(source,id,nowISOString());
+      } catch (failure) {
+        try {unlinkSync(target);} catch {}
+        console.error('Photo import failed:',relative,failure.message);
+      }
+    }
+  } catch (failure) {
+    console.error('Photo inbox unavailable:',failure.message);
+  } finally {importing = false;}
+}
+if (photoInbox) {
+  importPhotos();
+  setInterval(importPhotos,5*60000);
+}
+
 createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Referrer-Policy','no-referrer');
-  res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  // 유튜브 플레이어는 출처(도메인) 정보가 있어야 재생되므로 다른 사이트에는 도메인만 보냅니다.
+  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; img-src 'self' data: https://i.ytimg.com; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   try {await routes(req,res);}
   catch (failure) {
     if (res.headersSent) return res.destroy();

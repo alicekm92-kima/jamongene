@@ -72,3 +72,16 @@ export function nextFor(id, time) {
   const tomorrow = table((time.weekday + 1) % 7).find(([hour]) => hour > 0);
   return tomorrow ? `내일 ${hourLabel(tomorrow[0])} · ${tomorrow[1]}` : '';
 }
+
+// 신나는 동요: 캐릭터별 유튜브 노래. list는 재생목록(채널 전체는 UC를 UU로 바꾼 업로드 목록), videos는 노래 하나씩입니다.
+export const musicMinutes = 10;
+export const musicSources = [
+  {id:'kongsuni', image:'/characters/kongsuni.webp', name:'콩순이', emoji:'👧', color:'#ffdde4', lists:['UUxGQfwFKkUK2x5AovFq1Bdg'], videos:[]},
+  {id:'tayo', image:'/characters/tayo.webp', name:'타요', emoji:'🚌', color:'#d3ecfb', lists:['OLAK5uy_ntKVRgDCG9LjB8CEDqpnqbOkbOfxkdyC4'], videos:['jqvFoHFpMdc', 'Nb-LyFjQ-cU', 'zL3i8QgLd84', 'cX7hYULIWA8']},
+  {id:'titipo', image:'/characters/titipo.webp', name:'띠띠뽀', emoji:'🚂', color:'#ffe9cf', lists:['OLAK5uy_nX7SgzMhicS1tUAO6ptA1eVwTMCCgHVfs'], videos:[]},
+];
+
+// 쉬는 시간: 이 시간에는 화면 전체를 덮는 안내가 뜨고, 부모님 PIN으로만 닫을 수 있습니다.
+export const quietTimes = [
+  {start:'18:00', end:'19:30', icon:'🛁', title:'저녁 먹고 목욕할 시간이에요', message:'깨끗이 씻고 다시 만나요!'},
+];
