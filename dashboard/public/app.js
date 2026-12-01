@@ -152,7 +152,9 @@ function renderHome() {
       person = button('', () => showRoom(member.id), 'person');
       person.id = `person-${member.id}`;
       person.style.setProperty('--bar',barColors[member.id]);
-      person.append(element('h3',`${topic(member.name)} 지금`),element('span',undefined,'room-box'),element('b'),element('small'),element('span','✉️','envelope'));
+      const inner = element('span',undefined,'card-inner');
+      inner.append(element('span',`${topic(member.name)} 지금`,'person-title'),element('span',undefined,'room-box'),element('b'),element('small'),element('span','✉️','envelope'));
+      person.append(inner);
       $('people').append(person);
     }
     const kind = activityFor(member.id,member.status,time);
@@ -176,7 +178,9 @@ function renderHome() {
       mood.id = `mood-${id}`;
       const face = element('span',undefined,'face');
       face.append(minimeSprite(id));
-      mood.append(element('h2',`${names[id]} 기분`),face,element('span',undefined,'mood-now'));
+      const inner = element('span',undefined,'card-inner');
+      inner.append(element('span',`${names[id]} 기분`,'mood-title'),face,element('span',undefined,'mood-now'));
+      mood.append(inner);
       $('moods').append(mood);
     }
     const current = moods.find(([key]) => key === data?.moods?.[id]);
@@ -882,6 +886,12 @@ $('pin-form').onsubmit = async event => {
     showSettings();
   } catch (error) {$('pin-error').textContent = error.message;}
 };
+// 시계 카드의 실제 높이를 재서 CSS 변수로 넘깁니다(예전 사파리도 지원하도록 컨테이너 쿼리 대신 사용).
+const clockCard = document.querySelector('.clock-card');
+const measureClock = () => clockCard.style.setProperty('--ch',`${clockCard.clientHeight}px`);
+if ('ResizeObserver' in window) new ResizeObserver(measureClock).observe(clockCard);
+window.addEventListener('resize',measureClock);
+measureClock();
 renderClock();
 renderHome();
 refresh();
