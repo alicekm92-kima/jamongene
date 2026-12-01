@@ -152,13 +152,13 @@ function renderHome() {
       person = button('', () => showRoom(member.id), 'person');
       person.id = `person-${member.id}`;
       person.style.setProperty('--bar',barColors[member.id]);
-      person.append(element('h3',`${topic(member.name)} 지금`),element('span'),element('b'),element('small'),element('span','✉️','envelope'));
+      person.append(element('h3',`${topic(member.name)} 지금`),element('span',undefined,'room-box'),element('b'),element('small'),element('span','✉️','envelope'));
       $('people').append(person);
     }
     const kind = activityFor(member.id,member.status,time);
     if (person.dataset.kind !== kind) {
       person.dataset.kind = kind;
-      person.children[1].replaceWith(roomScene(kind,member.id));
+      person.querySelector('.room-box').replaceChildren(roomScene(kind,member.id));
     }
     person.querySelector('b').textContent = `${activityIcons[kind]} ${member.status}`;
     const next = nextFor(member.id,time);
