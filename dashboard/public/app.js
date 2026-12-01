@@ -822,7 +822,10 @@ async function showSettings() {
         manage.append(row);
       }
     }
-    page.append(rules,status,uploads,manage);
+    const about = card('대시보드 정보');
+    about.append(element('p','버전 확인 중…'));
+    api('version').then(({version}) => {about.querySelector('p').textContent = `화면 버전: ${version}`;}).catch(() => {});
+    page.append(rules,status,uploads,manage,about);
   } catch (error) {
     if (view === 'settings') page.append(element('p',error.message));
   }
