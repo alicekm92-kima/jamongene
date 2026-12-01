@@ -7,11 +7,11 @@ Assistant instance. Safety and continuity take priority over refactoring.
 
 - `ui-managed/` is a read-only snapshot of UI-managed automations, scripts,
   scenes, and root configuration. Never deploy or overwrite it from Git.
-- `managed/` is the only future Git-managed configuration area. It starts
-  empty; moving an item there requires an explicit review and matching HA
-  include configuration.
-- The existing dishwasher automation and BLE ESL screen are production
-  configuration. Do not change them as part of repository setup.
+- `managed/` is the only Git-managed configuration area. The dishwasher ESL
+  refresh automation is managed at `managed/packages/dishwasher_esl.yaml`.
+- `ui-managed/automations.yaml` keeps the dishwasher completion-time
+  automation and every other UI automation. Never re-add ID `1795333085265`
+  there: it is owned by the Git package and duplicate execution would result.
 
 ## Secrets and runtime data
 
@@ -21,11 +21,11 @@ configuration for host/key paths.
 
 ## Deployment
 
-Deployment is deliberately **manual** at initial setup. The GitHub Actions
-workflow only runs through `workflow_dispatch`. It uses the self-hosted Mac
-runner and `deploy/manual-deploy.sh`.
+Deployment runs automatically on a push to `main` that changes managed HA
+files, the deployment helper, or its workflow. It uses the self-hosted Mac
+runner and `deploy/manual-deploy.sh`; UI snapshot changes do not deploy.
 
 The deployment helper validates the running HA configuration first, creates a
 full HA backup before an apply, stages files, re-validates, reloads only after
-success, and restores the previous managed snapshot if validation/reload fails.
-Do not turn on push-triggered deployment without explicit approval.
+success, and restores the previous package and affected YAML files if
+validation/reload fails.
