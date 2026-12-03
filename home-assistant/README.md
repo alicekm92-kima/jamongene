@@ -10,16 +10,20 @@ integration and current configuration shape available to Codex and Claude.
   generated caches and bundled font binaries.
 - `ui-managed/` — read-only snapshots of UI-owned configuration. Never deploy
   these files from Git.
-- `managed/` — future Git-owned configuration, intentionally empty initially.
+- `managed/packages/dishwasher_esl.yaml` — Git-owned dishwasher ESL refresh
+  automation. It preserves the existing automation ID and entities.
 - `docs/` — integration, entity, and display references.
 - `deploy/` — manual, rollback-capable deployment helper.
 
 ## Safety model
 
-The active Home Assistant configuration continues to own the dishwasher
-automations and its BLE ESL label. No current live file is replaced by this
-baseline. Secrets, `.storage`, databases, logs, media, backups, private keys,
-and font binaries are excluded by `.gitignore`.
+The UI still owns its automations, scripts, scenes, and root configuration.
+During the first Git deployment, the helper adds one package include to
+`configuration.yaml` and removes only the UI definition with ID
+`1795333085265`; that same automation is then loaded from
+`github-managed/packages/dishwasher_esl.yaml`. The completion-time automation
+and every other UI automation remain untouched. Secrets, `.storage`,
+databases, logs, media, backups, private keys, and font binaries are excluded.
 
 Before deployment, the helper performs an HA configuration check. An apply
 creates a full HA backup, uploads only manifest-listed `managed/` paths to a
@@ -36,10 +40,10 @@ zsh home-assistant/deploy/manual-deploy.sh --check
 zsh home-assistant/deploy/manual-deploy.sh --apply
 ```
 
-`--apply` is a no-op until reviewed paths are added to
-`home-assistant/deploy/manifest.txt`. Before adding a path, first configure a
-matching, reviewed include in Home Assistant so Git-managed and UI-managed
-configuration do not overlap.
+`--apply` deploys only paths listed in `home-assistant/deploy/manifest.txt`.
+It creates a full HA backup, stages the package, checks the resulting
+configuration, reloads only after success, and restores the package plus the
+two changed live YAML files if either validation or reload fails.
 
 The SSH host defaults to `192.168.0.37`; override without committing values:
 
@@ -50,14 +54,14 @@ HA_HOST=192.168.0.37 HA_SSH_KEY=$HOME/.ssh/id_ed25519_home_assistant \
 
 ## GitHub Actions
 
-`.github/workflows/home-assistant-manual.yml` exposes a **manual-only** action.
-Use GitHub Actions → **Home Assistant manual deployment** → **Run workflow**,
-then choose `check` or `apply`. It runs on the existing self-hosted Mac runner;
-no deployment occurs on a push to `main`.
+`.github/workflows/home-assistant-manual.yml` runs on the existing self-hosted
+Mac runner whenever `main` changes a managed HA file, deployment helper, or
+its workflow. It can also be run manually with `check` or `apply`. Changes to
+UI-owned files do not trigger deployment.
 
 ## BLE ESL and dishwasher
 
 See [docs/entities.md](docs/entities.md) and [docs/ble-esl.md](docs/ble-esl.md).
-The current label is a 296×152 BWRY panel and its automation uses
-`ble_esl.write_guarded`. Treat the captured YAML as reference until a specific
-production change is approved.
+The current label is a 296×152 BWRY panel and its managed automation uses
+`ble_esl.write_guarded`. Edit the managed package, merge to `main`, and the
+runner deploys it; no copy/paste through the HA UI is needed.

@@ -1,8 +1,9 @@
 # Git-managed configuration area
 
-This directory is intentionally empty at initial setup. Add only configuration
-that is explicitly moved to Git management after a review. UI-managed files
-remain in `ui-managed/` as read-only snapshots and are never deployed.
+This directory contains only reviewed Git-managed configuration.
+`packages/dishwasher_esl.yaml` is included by HA as a package and replaces the
+UI-owned automation with ID `1795333085265`. UI-managed files remain separate
+and are never deployed.
 
-When managed files are activated in Home Assistant, list their relative paths
-in `../deploy/manifest.txt` before running the manual deployment workflow.
+List every deployable path in `../deploy/manifest.txt`. A merge to `main` then
+deploys it through the self-hosted runner.

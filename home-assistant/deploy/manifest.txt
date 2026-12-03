@@ -1,3 +1,4 @@
 # Relative paths from home-assistant/managed/ to deploy.
-# Empty by design: no live Home Assistant configuration is changed at setup.
-# Add reviewed paths only after their Home Assistant includes are configured.
+# The directory is included by Home Assistant through
+# /config/github-managed/packages after the first deployment.
+packages/dishwasher_esl.yaml

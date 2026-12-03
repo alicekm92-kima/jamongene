@@ -1,6 +1,12 @@
-name: Home Assistant manual deployment
+name: Deploy Home Assistant managed configuration
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'home-assistant/managed/**'
+      - 'home-assistant/deploy/**'
+      - '.github/workflows/home-assistant-manual.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -16,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: home-assistant-manual-deploy
+  group: home-assistant-deploy
   cancel-in-progress: false
 
 jobs:
@@ -29,4 +35,4 @@ jobs:
           persist-credentials: false
 
       - name: Validate or deploy Home Assistant configuration
-        run: zsh home-assistant/deploy/manual-deploy.sh --${{ inputs.mode }}
+        run: zsh home-assistant/deploy/manual-deploy.sh --${{ inputs.mode || 'apply' }}
