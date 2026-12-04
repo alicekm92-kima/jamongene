@@ -31,15 +31,15 @@ reference: entity availability and states can change with devices/integrations.
 | `event.jubang_siggiseceoggi_notification` | Notification event |
 | `input_datetime.dishwasher_last_completed` | Last-completed timestamp maintained by UI automation |
 
-## Existing UI-managed automations
+## Dishwasher automations
 
-These remain in Home Assistant UI ownership and are stored only as snapshots in
-`ui-managed/`:
-
-1. **식기세척기 마지막 완료시간 저장**: when the status changes to `end`, saves
-   the current time in `input_datetime.dishwasher_last_completed`.
-2. **식기세척기 전자라벨 자동 갱신**: reacts to active/end/error states, timestamp
-   updates, and HA start; waits three seconds and calls `ble_esl.write_guarded`.
+1. **식기세척기 마지막 완료시간 저장** (UI-owned, snapshot in `ui-managed/`):
+   when the status changes to `end`, saves the current time in
+   `input_datetime.dishwasher_last_completed`.
+2. **식기세척기 전자라벨 자동 갱신** (Git-owned,
+   `managed/packages/dishwasher_esl.yaml`): reacts to timestamp updates and HA
+   start; immediately calls `ble_esl.write_guarded` to show the last completion
+   time.
 
 ## BLE ESL services
 

@@ -20,12 +20,17 @@ fonts before changing a layout.
 
 ## Current dishwasher screen
 
+One layout: only the last completion time, with no live status. The automation
+runs when `input_datetime.dishwasher_last_completed` changes (set the moment the
+status turns `end`) and on HA start, with no delay and `debounce_override_ms: 0`.
+
 | Element | Position / size | Content |
 | --- | --- | --- |
 | Heading | x=12, y=8, 19 px | `LG DISHWASHER` |
-| Status | x=12, y=43, 36 px | 세척 중 / 건조 중 / 세척 완료 / 오류 발생 / 대기 중 |
-| Caption | x=12, y=95, 17 px | 마지막 세척 완료 |
-| Timestamp | x=12, y=118, 25 px | `MM/DD HH:MM` or `기록 없음` |
+| Caption | x=12, y=46, 18 px | 마지막 세척 완료 |
+| Time | x=8, y=66, 66 px | `HH:MM` or `--:--` |
+| Date | right-aligned x=284, y=80, 26 px | `MM/DD` or `기록 없음` |
+| Weekday | right-aligned x=284, y=112, 22 px | `(월)`…`(일)` |
 
 ## Change rules
 
