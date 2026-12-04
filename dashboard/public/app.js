@@ -1,4 +1,4 @@
-import { family, english, korean, kids, moods, musicMinutes, musicSources, quietTimes, seoulNow, statusFor, activityFor, nextFor } from './family.js';
+import { family, english, korean, kids, letterRecentDays, moods, musicMinutes, musicSources, quietTimes, seoulNow, statusFor, activityFor } from './family.js';
 import { State, kidPlayer, playlistIds, shuffle } from './player.js';
 import { minimeSprite } from './minime.js';
 import { roomScene } from './rooms.js';
@@ -54,8 +54,10 @@ async function api(path, {method = 'GET', body, privateAccess = false} = {}) {
   const response = await fetch('/api/' + path,{method,body,headers,cache:'no-store'});
   if (!response.ok) {
     if (response.status === 401 && privateAccess) token = undefined;
-    const failure = new Error((await response.json()).error);
+    const body = await response.json();
+    const failure = new Error(body.error);
     failure.status = response.status;
+    failure.wait = body.wait;
     throw failure;
   }
   return response.json();
@@ -111,13 +113,18 @@ function renderCalendar(date) {
   $('calendar').style.setProperty('--weeks',weeks);
   $('calendar').replaceChildren(...cells);
 }
+// 쉬는 시간이 끝나는 시각(이 기기 시계 기준). 서버가 알려준 남은 초로 계산합니다.
+let studyReadyAt = 0;
+const studyWaitMinutes = () => Math.ceil(Math.max(0,studyReadyAt - Date.now())/60000);
 function renderStudy() {
   for (const lang of Object.keys(studyLangs)) {
     const remaining = data?.study?.[lang]?.remaining;
     const title = $(`study-${lang}`);
     const badge = title.querySelector('.left');
     badge.hidden = remaining === undefined;
-    badge.textContent = remaining ? `영상 ${remaining}번` : '✔ 오늘 끝!';
+    const wait = studyWaitMinutes();
+    badge.textContent = remaining === 0 ? '✔ 오늘 끝!' : wait ? `⏳ ${wait}분 뒤` : `영상 ${remaining}번`;
+    title.dataset.wait = String(remaining !== 0 && wait > 0);
     title.dataset.done = String(remaining === 0);
     title.setAttribute('aria-label',`오늘의 ${lang === 'ko' ? '한글' : '영어'} 영상 보기${remaining === undefined ? '' : remaining ? `, ${remaining}번 남음` : ', 오늘은 다 봤어요'}`);
   }
@@ -153,7 +160,7 @@ function renderHome() {
       person.id = `person-${member.id}`;
       person.style.setProperty('--bar',barColors[member.id]);
       const inner = element('span',undefined,'card-inner');
-      inner.append(element('span',`${topic(member.name)} 지금`,'person-title'),element('span',undefined,'room-box'),element('b'),element('small'),element('span','✉️','envelope'));
+      inner.append(element('span',`${topic(member.name)} 지금`,'person-title'),element('span',undefined,'room-box'),element('b'),element('span','✉️','envelope'));
       person.append(inner);
       $('people').append(person);
     }
@@ -163,8 +170,6 @@ function renderHome() {
       person.querySelector('.room-box').replaceChildren(roomScene(kind,member.id));
     }
     person.querySelector('b').textContent = `${activityIcons[kind]} ${member.status}`;
-    const next = nextFor(member.id,time);
-    person.querySelector('small').textContent = next ? `다음: ${next}` : '';
     const envelope = person.querySelector('.envelope');
     envelope.hidden = !member.unread;
     envelope.dataset.count = member.unread;
@@ -224,9 +229,25 @@ let weatherAt = 0;
 async function refreshWeather() {
   if (Date.now() - weatherAt < 10 * 60000) return;
   weatherAt = Date.now();
-  const box = $('weather');
   try {
     const today = await api('weather');
+    renderWeather(today);
+    try {localStorage.setItem('weather',JSON.stringify({at:Date.now(),today}));} catch {}
+  } catch {
+    weatherAt = Date.now() - 8 * 60000;
+    if (!$('weather').childElementCount) $('weather').hidden = true;
+  }
+}
+// 앱을 열자마자 이 기기가 마지막으로 받은 날씨(6시간 이내)를 먼저 보여줍니다.
+function showSavedWeather() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('weather') || 'null');
+    if (saved && Date.now() - saved.at < 6*3600000) renderWeather(saved.today);
+  } catch {}
+}
+function renderWeather(today) {
+  const box = $('weather');
+  {
     const art = element('span');
     art.innerHTML = `<svg viewBox="0 0 150 120" aria-hidden="true">${weatherArt[today.kind] || sunArt}</svg>`;
     box.replaceChildren(art.firstChild,element('b',`${today.label} ${today.max}° / 최저 ${today.min}°`),element('small',`지금 ${today.now}°`));
@@ -248,15 +269,14 @@ async function refreshWeather() {
       document.querySelector('.clock-card').append(list);
       markHours();
     }
-  } catch {
-    weatherAt = Date.now() - 8 * 60000;
-    if (!box.childElementCount) box.hidden = true;
   }
 }
 async function refresh() {
   refreshWeather();
-  try {data = await api('home');}
-  catch {data = undefined;}
+  try {
+    data = await api('home');
+    studyReadyAt = Date.now() + (data.study?.wait || 0)*1000;
+  } catch {data = undefined;}
   renderHome();
 }
 function navigate(next) {
@@ -435,24 +455,27 @@ let studyFinished = false;
 let videoPlayer;
 async function openStudy(lang) {
   if (data?.study?.[lang]?.remaining === 0) {showDone(); return;}
+  if (studyWaitMinutes()) {toast(`조금 쉬었다 볼까요? ${studyWaitMinutes()}분 뒤에 볼 수 있어요.`); return;}
   try {
-    const {video,remaining} = await api('study',{method:'POST',body:{lang}});
+    const {video,remaining,wait} = await api('study',{method:'POST',body:{lang}});
     studyFinished = remaining === 0;
+    studyReadyAt = Date.now() + (wait || 0)*1000;
     if (data?.study) data.study[lang].remaining = remaining;
     renderStudy();
-    $('video-toggle').textContent = '⏸ 멈춤';
+    $('video-toggle').textContent = '▶ 재생';
     $('video-dialog').showModal();
     videoPlayer = await kidPlayer($('video-stage'),{
       videoId:video,
       onState:state => {
         if (state === State.ENDED) $('video-dialog').close();
         else if (state === State.PLAYING) $('video-toggle').textContent = '⏸ 멈춤';
-        else if (state === State.PAUSED) $('video-toggle').textContent = '▶ 다시 보기';
+        else if (state !== State.BUFFERING) $('video-toggle').textContent = '▶ 재생';
       },
     });
     if (!$('video-dialog').open) closeVideo();
   } catch (error) {
     if (error.status === 403) {showDone(); refresh();}
+    else if (error.status === 429) {studyReadyAt = Date.now() + (error.wait || 0)*1000; renderStudy(); toast(error.message); $('video-dialog').close();}
     else {studyFinished = false; toast(error.message); $('video-dialog').close();}
   }
 }
@@ -462,6 +485,20 @@ function closeVideo() {
 }
 
 /* 신나는 동요: 캐릭터를 고르면 노래를 섞어서 틀고, 화면에는 썸네일과 우리 버튼만 보여요 */
+const skipSong = /반주|노래방|\bMR\b|\binst\b|instrumental|karaoke|sing ?along ?ver|backing/i;
+// 괄호 속 설명과 기호를 뺀 제목: 같은 노래의 다른 버전을 알아보는 데 씁니다.
+const songKey = title => title.toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】|<[^>]*>/g,'').replace(/(english|korean|영어|한국어|버전|ver\.?|version|full|short|official|mv|m\/v)/g,'').replace(/[^0-9a-z가-힣]/g,'');
+// 최근에 들은 노래(캐릭터별 40곡)를 기억해서 다음에 섞을 때 뒤쪽으로 보냅니다.
+function recentSongs(id) {try {return JSON.parse(localStorage.getItem(`songs-${id}`) || '[]');} catch {return [];}}
+function rememberSong(id, video) {
+  try {localStorage.setItem(`songs-${id}`,JSON.stringify([video,...recentSongs(id).filter(item => item !== video)].slice(0,40)));} catch {}
+}
+function freshOrder(id, ids) {
+  const recent = recentSongs(id);
+  const fresh = shuffle(ids.filter(item => !recent.includes(item)));
+  const heard = ids.filter(item => recent.includes(item)).sort((a,b) => recent.indexOf(b) - recent.indexOf(a));
+  return [...fresh,...heard];
+}
 let music;
 function openMusic() {
   if (!data?.music?.available) {
@@ -495,7 +532,7 @@ async function startMusic(source) {
   holder.append(stage,cover);
   const title = element('b','노래를 고르는 중…','now-title');
   const time = element('span',`🎵 ${musicMinutes}분 동안 들을 수 있어요`,'music-time');
-  const toggle = button('⏸',() => {
+  const toggle = button('▶',() => {
     if (!music?.player) return;
     if (music.player.getPlayerState() === State.PLAYING) music.player.pauseVideo();
     else music.player.playVideo();
@@ -516,11 +553,27 @@ async function startMusic(source) {
   view.append(holder,info);
   $('music-title').textContent = `🎵 ${source.name} 노래`;
   $('music-body').replaceChildren(view);
-  const session = music = {source, startedAt:0, lastSong:false, video:null, timer:null};
+  const session = music = {source, startedAt:0, lastSong:false, video:null, timer:null, heard:new Set(), skips:0, total:200};
   const showTrack = () => {
     const track = session.player?.getVideoData?.();
     if (!track?.video_id) return;
     if (session.lastSong && session.video && track.video_id !== session.video) {finishMusic(); return;}
+    if (track.video_id !== session.video && track.title) {
+      // 반주·MR 같은 버전 곡이나, 이번에 이미 들은 노래의 다른 버전이면 건너뜁니다.
+      const key = songKey(track.title).length > 1 ? songKey(track.title) : track.video_id;
+      const version = skipSong.test(track.title);
+      // 목록을 한 바퀴 다 들었으면 들은 기록을 비우고 다시 시작해요(반주·MR은 계속 건너뜀).
+      if (!version && session.heard.has(key) && session.skips >= session.total) session.heard.clear();
+      if ((version || session.heard.has(key)) && session.skips < session.total*2 + 2) {
+        session.skips++;
+        session.video = track.video_id;
+        session.player.nextVideo();
+        return;
+      }
+      session.skips = 0;
+      session.heard.add(key);
+      rememberSong(source.id,track.video_id);
+    }
     session.video = track.video_id;
     title.textContent = track.title || `${source.name} 노래`;
     cover.style.backgroundImage = `url("https://i.ytimg.com/vi/${encodeURIComponent(track.video_id)}/hqdefault.jpg")`;
@@ -542,7 +595,7 @@ async function startMusic(source) {
         toggle.textContent = '⏸';
         if (!session.startedAt) {session.startedAt = Date.now(); session.timer = setInterval(tick,5000); tick();}
         showTrack();
-      } else if (state === State.PAUSED) toggle.textContent = '▶';
+      } else if (state !== State.BUFFERING && state !== State.ENDED) toggle.textContent = '▶';
       else if (state === State.UNSTARTED) showTrack();
       else if (state === State.ENDED) {
         if (session.lastSong) finishMusic();
@@ -552,7 +605,8 @@ async function startMusic(source) {
     let ids = [...source.videos];
     for (const list of source.lists) ids.push(...await playlistIds(session.player,list));
     if (music !== session) return;
-    ids = shuffle([...new Set(ids)]).slice(0,200);
+    ids = freshOrder(source.id,[...new Set(ids)]).slice(0,200);
+    session.total = ids.length;
     if (!ids.length) throw new Error('노래 목록을 불러오지 못했어요.');
     cover.classList.add('hidden');
     session.player.loadPlaylist(ids,0);
@@ -611,46 +665,90 @@ function formatCreated(value) {
 async function showRoom(id) {
   const member = (data?.members || localMembers()).find(item => item.id === id);
   const page = navigate(`room:${id}`);
+  const layout = element('div',undefined,'room-layout');
+  const left = element('div',undefined,'room-left');
   const banner = element('div',undefined,'detail-card room-banner');
   const title = element('div');
   const status = element('p',member.status,'bubble');
   status.id = 'room-status';
   title.append(element('h1',`${member.name}의 방`),status);
   banner.append(roomScene(activityFor(id,member.status,seoulNow()),id),title);
-  const mailbox = card('📬 받은 편지');
-  const list = element('div','편지를 불러오는 중…','stack');
-  mailbox.append(list);
   const reply = card('🎙️ 편지 보내기');
   const to = whoPicker();
   to.disable(id);
   const recorder = voiceRecorder(() => to.value ? {from:id,to:to.value} : null);
-  cleanup = recorder.stop;
   reply.append(step('📮','받는 사람',to.node),recorder.node);
-  page.append(banner,mailbox,reply);
+  left.append(banner,reply);
+  const mailbox = card('📬 받은 편지','detail-card letters-panel');
+  const list = element('div','편지를 불러오는 중…','letter-grid');
+  const older = button('지난 편지 보기',() => {older.hidden = true; showLetters(true);},'secondary older');
+  older.hidden = true;
+  mailbox.append(list,older);
+  layout.append(left,mailbox);
+  page.append(layout);
+  // 편지는 하나의 오디오로 재생해서, 다른 편지를 누르면 앞 편지는 멈춰요.
+  const audio = new Audio();
+  let playing;
+  const setPlaying = tile => {
+    if (playing) playing.querySelector('.play').textContent = '▶';
+    playing = tile;
+    if (tile) tile.querySelector('.play').textContent = '⏸';
+  };
+  audio.addEventListener('ended',() => setPlaying(null));
+  audio.addEventListener('pause',() => setPlaying(null));
+  cleanup = () => {recorder.stop(); audio.pause(); audio.removeAttribute('src');};
+  let letters = [];
+  function letterTile(letter) {
+    const tile = element('div',undefined,`letter-tile${letter.read ? '' : ' unread'}`);
+    const who = element('div',undefined,'letter-who');
+    who.append(minimeSprite(letter.sender));
+    const info = element('div',undefined,'letter-info');
+    info.append(element('b',`${letter.read ? '' : '💌 '}${names[letter.sender]}`),element('small',formatCreated(letter.created)));
+    const play = button('▶',async () => {
+      if (playing === tile) {audio.pause(); return;}
+      audio.src = `/api/letters/${letter.id}/audio?member=${id}`;
+      try {
+        await audio.play();
+        setPlaying(tile);
+        if (!letter.read) {
+          letter.read = new Date().toISOString();
+          tile.classList.remove('unread');
+          info.querySelector('b').textContent = names[letter.sender];
+          api(`letters/${letter.id}/read?member=${id}`,{method:'POST'}).then(refresh).catch(error => toast(error.message));
+        }
+      } catch {toast('편지를 재생하지 못했어요.');}
+    },'big-button play');
+    play.setAttribute('aria-label',`${names[letter.sender]} 편지 듣기`);
+    const answer = button('↩ 답장',() => {to.set(letter.sender); reply.scrollIntoView({behavior:'smooth',block:'nearest'});},'secondary');
+    const star = button(letter.starred ? '⭐' : '☆',async () => {
+      try {
+        await api(`letters/${letter.id}/star?member=${id}`,{method:'POST',body:{starred:!letter.starred}});
+        letter.starred = letter.starred ? 0 : 1;
+        star.textContent = letter.starred ? '⭐' : '☆';
+        star.setAttribute('aria-pressed',String(!!letter.starred));
+        toast(letter.starred ? '이 편지는 지우지 않고 보관해요.' : '보관을 풀었어요.');
+      } catch (error) {toast(error.message);}
+    },'secondary star');
+    star.setAttribute('aria-label','편지 보관');
+    star.setAttribute('aria-pressed',String(!!letter.starred));
+    const actions = element('div',undefined,'letter-actions');
+    actions.append(play,answer,star);
+    tile.append(who,info,actions);
+    return tile;
+  }
+  function showLetters(all) {
+    const since = Date.now() - letterRecentDays*86400000;
+    const recent = letters.filter(letter => !letter.read || Date.parse(letter.created) >= since);
+    const shown = all ? letters : recent;
+    list.replaceChildren(...shown.map(letterTile));
+    if (!shown.length) list.append(element('p',letters.length ? `최근 ${letterRecentDays}일 동안 온 편지가 없어요.` : '아직 편지가 없어요.','empty'));
+    older.hidden = all || letters.length === recent.length;
+    older.textContent = `지난 편지 보기 (${letters.length - recent.length}통)`;
+  }
   try {
-    const letters = await api(`letters?member=${id}`);
-    list.replaceChildren();
-    if (!letters.length) list.append(element('p','아직 편지가 없어요.'));
-    for (const letter of letters) {
-      const item = element('div',undefined,'list-item');
-      const heading = element('strong',`${letter.read ? '✉️' : '💌 새 편지 ·'} ${names[letter.sender]} · ${formatCreated(letter.created)}`);
-      const player = element('audio');
-      player.controls = true;
-      player.preload = 'none';
-      player.src = `/api/letters/${letter.id}/audio?member=${id}`;
-      if (!letter.read) player.addEventListener('playing', async () => {
-        try {
-          await api(`letters/${letter.id}/read?member=${id}`,{method:'POST'});
-          heading.textContent = `✉️ ${names[letter.sender]} · ${formatCreated(letter.created)}`;
-          refresh();
-        } catch (error) {toast(error.message);}
-      },{once:true});
-      item.append(heading,player,button(`${names[letter.sender]}에게 답장`,() => {
-        to.set(letter.sender);
-        reply.scrollIntoView({behavior:'smooth'});
-      }));
-      list.append(item);
-    }
+    letters = await api(`letters?member=${id}`);
+    letters.sort((a,b) => (!a.read - !b.read) * -1 || Date.parse(b.created) - Date.parse(a.created));
+    showLetters(false);
   } catch (error) {list.textContent = error.message;}
 }
 
@@ -892,10 +990,14 @@ const measureClock = () => clockCard.style.setProperty('--ch',`${clockCard.clien
 if ('ResizeObserver' in window) new ResizeObserver(measureClock).observe(clockCard);
 window.addEventListener('resize',measureClock);
 measureClock();
+showSavedWeather();
 renderClock();
 renderHome();
 refresh();
 checkQuiet();
+// 화면 확대 막기: 두 손가락 확대와 아이패드 확대 동작을 막습니다(두 번 톡톡 확대는 CSS touch-action으로 막음).
+document.addEventListener('gesturestart',event => event.preventDefault());
+document.addEventListener('touchmove',event => {if (event.touches.length > 1) event.preventDefault();},{passive:false});
 setInterval(() => {renderClock(); markHours(); checkQuiet(); refresh();},15000);
 document.addEventListener('visibilitychange',() => {
   if (!document.hidden) {renderClock(); refresh();}
