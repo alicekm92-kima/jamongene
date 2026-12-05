@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process';
 import { copyFile, open as openFile, readdir, stat } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
-import { family, kids, moods, musicSources, seoulNow, statusFor, studyLimit, studyVideos } from './public/family.js';
+import { family, kids, letterKeepDays, moods, musicSources, seoulNow, statusFor, studyCooldownMinutes, studyLimit, studyVideos } from './public/family.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const data = resolve(process.env.DASHBOARD_DATA_DIR || join(root, 'data'));
@@ -24,8 +24,11 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS study(lang TEXT PRIMARY KEY, queue TEXT, pos INTEGER, last TEXT);
   CREATE TABLE IF NOT EXISTS moods(member TEXT PRIMARY KEY, mood TEXT, day TEXT);
   CREATE TABLE IF NOT EXISTS imports(source TEXT PRIMARY KEY, media TEXT, imported TEXT);
+  CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY, value TEXT);
   INSERT OR IGNORE INTO rules VALUES ('music','08:00','20:00',3),('call','09:00','19:00',2);
 `);
+// 보관(⭐) 표시 칸은 기존 데이터베이스에 없으면 추가합니다.
+if (!db.prepare('PRAGMA table_info(letters)').all().some(column => column.name === 'starred')) db.exec('ALTER TABLE letters ADD COLUMN starred INTEGER DEFAULT 0');
 const ids = new Set(family.map(member => member.id));
 const pin = process.env.DASHBOARD_PIN || '';
 const sessions = new Map();
@@ -104,11 +107,19 @@ function stateFor(kind, time) {
   const ready = kind === 'music' ? musicSources.length > 0 : !!callUrl;
   return {available:ready && inAllowedWindow(rule,time) && used < rule.limit_count, ready, remaining:Math.max(0,rule.limit_count-used)};
 }
+// 한글·영어 영상은 언어별로 하루 studyLimit번이고, 어느 쪽이든 하나를 틀면 둘 다 studyCooldownMinutes분 쉬어요.
+function studyWait() {
+  const last = Number(db.prepare("SELECT value FROM state WHERE key='study-last'").get()?.value || 0);
+  return Math.max(0,Math.ceil((last + studyCooldownMinutes*60000 - Date.now())/1000));
+}
 function studyState(time) {
-  return Object.fromEntries(Object.keys(studyVideos).map(lang => {
-    const used = db.prepare('SELECT count FROM usage WHERE day=? AND kind=?').get(time.date,`study-${lang}`)?.count || 0;
-    return [lang,{remaining:Math.max(0,studyLimit-used)}];
-  }));
+  return {
+    ...Object.fromEntries(Object.keys(studyVideos).map(lang => {
+      const used = db.prepare('SELECT count FROM usage WHERE day=? AND kind=?').get(time.date,`study-${lang}`)?.count || 0;
+      return [lang,{remaining:Math.max(0,studyLimit-used)}];
+    })),
+    wait:studyWait(),
+  };
 }
 // 영상 목록을 섞어 한 바퀴씩 재생합니다. 직전에 본 영상은 새 바퀴의 맨 끝으로 보내 연달아 나오지 않게 합니다.
 function nextStudyVideo(lang) {
@@ -183,8 +194,20 @@ const weatherCodes = [
 const weatherKind = code => code <= 1 ? 'sun' : code === 2 ? 'partly' : code <= 48 ? 'cloud' : code >= 95 ? 'storm' : [71,73,75,77,85,86].includes(code) ? 'snow' : 'rain';
 const weatherHours = [9,12,15,18,21];
 let weatherCache = {at:0, value:undefined};
+let weatherRequest;
+// 서버가 켜질 때와 30분마다 미리 받아 두고, 화면에는 저장된 날씨를 바로 줍니다.
 async function weather() {
-  if (weatherCache.value && Date.now()-weatherCache.at < 30*60000) return weatherCache.value;
+  if (weatherCache.value) {
+    if (Date.now()-weatherCache.at >= 30*60000) refreshWeather().catch(() => {});
+    if (Date.now()-weatherCache.at <= 6*3600000) return weatherCache.value;
+  }
+  return refreshWeather();
+}
+function refreshWeather() {
+  weatherRequest ??= fetchWeather().finally(() => {weatherRequest = undefined;});
+  return weatherRequest;
+}
+async function fetchWeather() {
   const query = new URLSearchParams({
     latitude:weatherPlace.latitude, longitude:weatherPlace.longitude, timezone:'Asia/Seoul', forecast_days:'1',
     current:'temperature_2m,weather_code', daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
@@ -246,10 +269,14 @@ const routes = async (req,res) => {
     db.exec('BEGIN IMMEDIATE');
     try {
       if (!studyState(current)[lang].remaining) throw error(403,'오늘은 공부를 다했어요.');
+      const wait = studyWait();
+      if (wait) throw Object.assign(error(429,`조금 쉬었다 볼까요? ${Math.ceil(wait/60)}분 뒤에 볼 수 있어요.`),{wait});
+      db.prepare("INSERT OR REPLACE INTO state VALUES ('study-last',?)").run(String(Date.now()));
       db.prepare('INSERT INTO usage VALUES (?,?,1) ON CONFLICT(day,kind) DO UPDATE SET count=count+1').run(current.date,`study-${lang}`);
       const video = nextStudyVideo(lang);
       db.exec('COMMIT');
-      return json(res,{video,remaining:studyState(current)[lang].remaining});
+      const state = studyState(current);
+      return json(res,{video,remaining:state[lang].remaining,wait:state.wait});
     } catch (failure) {
       db.exec('ROLLBACK');
       throw failure;
@@ -295,7 +322,7 @@ const routes = async (req,res) => {
     storeFile('letters',[id,sender,recipient,mime,nowISOString(),null],await read(req,12*1024*1024));
     return json(res,{id},201);
   }
-  const letter = /^\/api\/letters\/([a-f\d-]{36})\/(audio|read)$/.exec(pathname);
+  const letter = /^\/api\/letters\/([a-f\d-]{36})\/(audio|read|star)$/.exec(pathname);
   if (letter) {
     const [,, action] = letter;
     const row = db.prepare('SELECT * FROM letters WHERE id=? AND recipient=?').get(letter[1],searchParams.get('member'));
@@ -303,6 +330,12 @@ const routes = async (req,res) => {
     if ((method === 'GET' || method === 'HEAD') && action === 'audio') return sendFile(req,res,row.id,row.mime);
     if (method === 'POST' && action === 'read') {
       db.prepare('UPDATE letters SET read=COALESCE(read,?) WHERE id=?').run(nowISOString(),row.id);
+      return json(res,{ok:true});
+    }
+    if (method === 'POST' && action === 'star') {
+      const {starred} = await input(req);
+      requireInput(typeof starred === 'boolean','보관 여부를 확인해 주세요.');
+      db.prepare('UPDATE letters SET starred=? WHERE id=?').run(starred ? 1 : 0,row.id);
       return json(res,{ok:true});
     }
   }
@@ -475,6 +508,19 @@ async function importPhotos() {
     console.error('Photo inbox unavailable:',failure.message);
   } finally {importing = false;}
 }
+// 읽은 지 letterKeepDays일이 지난 편지는 하루에 한 번 지웁니다. 안 읽은 편지와 보관(⭐)한 편지는 남깁니다.
+function cleanLetters() {
+  const before = new Date(Date.now() - letterKeepDays*86400000).toISOString();
+  for (const {id} of db.prepare('SELECT id FROM letters WHERE read IS NOT NULL AND read < ? AND COALESCE(starred,0)=0').all(before)) {
+    db.prepare('DELETE FROM letters WHERE id=?').run(id);
+    try {unlinkSync(join(files,id));} catch {}
+  }
+}
+cleanLetters();
+setInterval(cleanLetters,6*3600000);
+refreshWeather().catch(() => {});
+setInterval(() => refreshWeather().catch(() => {}),30*60000);
+
 if (photoInbox) {
   importPhotos();
   setInterval(importPhotos,5*60000);
@@ -490,6 +536,6 @@ createServer(async (req,res) => {
     if (res.headersSent) return res.destroy();
     const status = failure.status || (failure instanceof SyntaxError ? 400 : 500);
     if (status === 500) console.error(failure);
-    json(res,{error:status === 500 ? '서버에서 문제가 발생했어요.' : failure.message},status);
+    json(res,{error:status === 500 ? '서버에서 문제가 발생했어요.' : failure.message, ...(failure.wait ? {wait:failure.wait} : {})},status);
   }
 }).listen(Number(process.env.PORT || 3000),process.env.HOST || '127.0.0.1',() => console.log(`Family dashboard listening (version ${version}).`));

@@ -38,6 +38,11 @@ export const english = [
 
 // 오늘의 글자 영상: 언어별로 하루 3번, 섞은 순서를 다음 날에도 이어서 재생합니다.
 export const studyLimit = 3;
+// 한글이든 영어든 영상을 하나 틀면 둘 다 이만큼(분) 쉬어요.
+export const studyCooldownMinutes = 10;
+// 방 화면에는 안 읽은 편지와 최근 며칠 편지만 보이고, 읽은 지 오래된 편지는 자동으로 지워요(⭐ 보관 제외).
+export const letterRecentDays = 3;
+export const letterKeepDays = 30;
 export const studyVideos = {
   ko: ['SEup-OklVTo', 'PN7iD8WRuHc', '8r0FpakQmcs'],
   en: ['aPFvYmiwubw', 'tTtpHQ0J9ew', 'I_3mbra4dHU', '-zXEAfGykGQ'],

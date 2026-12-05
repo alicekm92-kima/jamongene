@@ -351,3 +351,41 @@ input, select { min-height: 43px; max-width: 100%; padding: 6px 8px; border-radi
   #clock { font-size: clamp(2rem, min(6vw, calc((var(--ch, 400px) - 132px) * .62)), 4.8rem); }
   .weather svg { width: clamp(48px, calc((var(--ch, 400px) - 132px) * .8), 96px); }
 }
+
+/* 화면 확대 막기(두 번 톡톡 확대) */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+
+/* 가족 방: 아이패드 가로에서는 한 화면에 들어가게, 편지는 편지 칸 안에서만 스크롤 */
+.room-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; }
+.room-left { display: grid; grid-template-rows: auto 1fr; gap: 12px; min-height: 0; }
+.room-left .detail-card, .letters-panel { margin: 0; }
+.room-banner { padding: 10px 16px; }
+.room-banner .iso-room { width: 104px; height: 104px; }
+.room-banner h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+.letters-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+.letter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
+.letter-grid .empty { grid-column: 1 / -1; color: var(--muted); }
+.letter-tile { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "who info" "actions actions"; align-items: center; gap: 6px 10px; padding: 10px; border-radius: 18px; background: #f6f9fb; border: 2px solid transparent; }
+.letter-tile.unread { background: #fff3f5; border-color: #ffb3c1; }
+.letter-who { grid-area: who; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: #fff; }
+.letter-who svg { width: 30px; height: 45px; }
+.letter-info { grid-area: info; display: grid; min-width: 0; }
+.letter-info b { font-family: var(--cute); font-weight: 400; font-size: 1.1rem; }
+.letter-info small { color: var(--muted); font-size: .76rem; }
+.letter-actions { grid-area: actions; display: flex; gap: 6px; }
+.letter-actions .play { flex: 1; min-height: 46px; justify-content: center; padding: 6px 10px; font-size: 1.2rem; }
+.letter-actions .secondary { min-height: 46px; padding: 6px 10px; }
+.letter-actions .star { min-width: 46px; font-size: 1.1rem; }
+.older { justify-self: center; margin-top: 8px; }
+.room-layout .step { margin-bottom: 6px; }
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .room-layout { height: calc(100vh - 62px - 38px - 58px); height: calc(100dvh - 62px - 38px - 58px); }
+  .room-left .detail-card:last-child { overflow-y: auto; }
+}
+@media not all and (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .room-layout { grid-template-columns: 1fr; }
+  .letter-grid { max-height: none; overflow: visible; }
+}
+@media (max-width: 640px) {
+  .letter-grid { grid-template-columns: 1fr; }
+}
