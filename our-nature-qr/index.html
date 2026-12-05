@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#183c32">
+  <meta name="description" content="우리자연이랑 책 QR을 스캔하면 매칭된 영상과 음악을 재생하는 웹앱">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>우리자연 QR 플레이어</title>
+<style>
+:root { color-scheme:light; --bg:#f5f7f2; --paper:#fffefb; --ink:#183a31; --muted:#687a70; --main:#246d57; --main2:#195542; --soft:#e5efe7; --line:#dfe8df; --orange:#bf7857; --purple:#7660a3; }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.5}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.43;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #88ba9a;outline-offset:2px}
+.shell{max-width:1100px;padding:22px clamp(14px,4vw,34px) 42px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:25px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{height:49px;width:49px;background:#deece0;display:grid;place-items:center;border-radius:16px;font-size:26px}
+h1{font-size:clamp(23px,4vw,29px);line-height:1.2;letter-spacing:-1px;margin:0}
+.brand small{display:block;color:var(--muted);margin-top:4px;font-size:12px}
+.count{color:#456d59;border-radius:30px;background:#e5eee5;padding:9px 13px;font-size:12px;font-weight:750;white-space:nowrap}
+.hero{border-radius:22px;padding:26px clamp(19px,4vw,30px);background:linear-gradient(115deg,#194b3e 0%,#236c55 70%,#407f65 100%);color:#fff;overflow:hidden;position:relative}
+.hero:after{content:"♫";position:absolute;right:4%;bottom:-72px;opacity:.12;font-size:230px;transform:rotate(-14deg);pointer-events:none}
+.eyebrow{font-size:12px;font-weight:800;color:#bde0bb;letter-spacing:.08em}
+.hero h2{font-size:clamp(24px,4.6vw,36px);line-height:1.3;letter-spacing:-1.2px;margin:6px 0 8px;position:relative;z-index:1}
+.hero p{font-size:13px;color:#d7eee2;margin:0;position:relative;z-index:1}
+.grid{display:grid;grid-template-columns:1fr minmax(280px,.9fr);gap:18px;align-items:start;margin-top:18px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.7vw,23px);box-shadow:0 6px 24px rgba(16,54,37,.035)}
+.scan-section{position:relative}
+.scan-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:11px}
+h3{margin:0;font-size:17px;letter-spacing:-.45px}
+.ghost{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:white;color:var(--ink);font-size:12px;font-weight:750}
+.scan-form{display:flex;gap:8px;align-items:stretch}
+#scanInput{min-width:0;width:100%;border:2px solid #b4d5bc;border-radius:12px;background:#fff;padding:14px 13px;color:var(--ink);font-size:14px}
+#scanInput::placeholder{color:#93a099}
+.primary{border:0;border-radius:12px;padding:12px 17px;background:var(--main);color:white;white-space:nowrap;font-weight:800}
+.primary:hover{background:var(--main2)}
+.helper{font-size:12px;color:var(--muted);margin:12px 0 0}
+.status{display:flex;align-items:flex-start;gap:8px;margin-top:13px;padding:10px 12px;border-radius:11px;background:#edf5ec;font-size:12px;color:#316951;font-weight:650;min-height:39px}
+.status:before{content:"";height:8px;width:8px;border-radius:50%;flex:none;background:#43a275;margin-top:5px}
+.status[data-kind="error"]{background:#fff0e8;color:#9b4d30}
+.status[data-kind="error"]:before{background:#ce784c}
+.status[data-kind="playing"]{background:#e9f0fe;color:#385e97}
+.status[data-kind="playing"]:before{background:#4b81d0}
+.player{margin-top:18px}
+.player-title{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap;margin-bottom:13px}
+#nowTitle{font-size:21px;font-weight:850;letter-spacing:-.7px}
+#nowDesc{font-size:12px;color:var(--muted);margin-top:3px;word-break:break-all}
+.pill{font-size:11px;font-weight:800;border-radius:99px;background:#eaf1e6;color:#466b4f;padding:5px 9px;white-space:nowrap}
+.pill.music{background:#f4eaf9;color:#7a568a}
+#screen{display:grid;place-items:center;position:relative;aspect-ratio:16/9;width:100%;background:#142c24;border-radius:15px;overflow:hidden;color:#e6efe7}
+#screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#screen:fullscreen{border-radius:0}
+#empty{text-align:center;padding:20px 12px}
+#empty .pic{font-size:56px;line-height:1.1}
+#empty strong{display:block;font-size:clamp(15px,2.7vw,23px);margin:11px 0 5px}
+#empty span{font-size:12px;color:#abc8b6}
+#screen[data-media="music"]{background:linear-gradient(140deg,#302b52,#4b3a6e 75%,#564e83)}
+#screen[data-media="music"]:before{content:"♫  재생 중";position:absolute;z-index:2;top:12px;left:12px;pointer-events:none;background:rgba(26,22,52,.84);border:1px solid rgba(255,255,255,.24);padding:5px 9px;border-radius:99px;font-size:11px;color:white}
+#screen[data-media="music"] iframe{top:0;left:0}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.secondary{padding:10px 13px;border-radius:11px;background:#ebf2ed;border:1px solid #dce9df;color:#315b49;font-weight:750;font-size:12px}
+.secondary:hover{background:#e1efe4}
+.mini-note{font-size:11px;color:var(--muted);margin:11px 0 0;word-break:break-all}
+.library h3{margin-bottom:12px}
+.filters{display:flex;gap:7px;flex-wrap:wrap}
+.filter{border-radius:999px;border:1px solid var(--line);background:#fff;color:#54705e;padding:8px 11px;font-size:12px;font-weight:750}
+.filter[aria-pressed="true"]{background:#256d56;border-color:#256d56;color:#fff}
+.library-tools{display:flex;gap:8px;align-items:center;margin-top:13px}
+#filterSearch{background:white;border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;width:100%;font-size:13px}
+#listCount{color:var(--muted);font-size:12px;white-space:nowrap}
+#itemList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px;max-height:445px;overflow:auto;padding:2px 3px 4px 1px}
+.item{background:white;border:1px solid var(--line);border-radius:11px;text-align:left;padding:12px;display:flex;align-items:center;gap:9px;color:var(--ink);min-width:0}
+.item:hover{border-color:#9dc9ac;background:#f7fbf7}
+.item .emoji{font-size:21px;flex:none}
+.item span{min-width:0}
+.item strong{display:block;font-size:13px}
+.item small{display:block;font-size:10px;color:var(--muted)}
+.empty-list{grid-column:1/-1;color:var(--muted);font-size:13px;margin:12px 0}
+.recent{margin-top:18px}
+#recentItems{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.recent button{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px;color:var(--ink)}
+.footer{font-size:11px;color:#799084;line-height:1.75;margin-top:22px}
+@media(max-width:770px){.grid{grid-template-columns:1fr}.library{margin-top:0}#itemList{max-height:300px}}
+@media(max-width:460px){.scan-form{flex-direction:column}.scan-form .primary{min-height:45px}#itemList{grid-template-columns:repeat(2,minmax(0,1fr))}header{margin-bottom:17px}.hero{padding:22px 18px}.brand-mark{height:43px;width:43px}#nowTitle{font-size:19px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="brand-mark" aria-hidden="true">🌿</div><div><h1>우리자연 QR 플레이어</h1><small>책을 찍으면 영상도, 노래도 바로 연결</small></div></div>
+    <div class="count">총 181개 QR 등록</div>
+  </header>
+  <section class="hero" aria-label="안내">
+    <div class="eyebrow">우리자연이랑 · QR PLAY</div>
+    <h2>책 속 QR을 찍으면<br>바로 재생돼요</h2>
+    <p>블루투스 QR 리더기 연결 후 스캔하거나 번호를 눌러보세요.</p>
+  </section>
+  <div class="grid">
+    <div>
+      <section class="panel scan-section" aria-label="QR 입력">
+        <div class="scan-head"><h3>📷 QR 스캔</h3><button id="focusBtn" class="ghost" type="button">스캔 준비</button></div>
+        <form id="scanForm" class="scan-form" autocomplete="off">
+          <input id="scanInput" aria-label="QR 주소 입력" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url" enterkeyhint="go" placeholder="QR을 스캔하거나 주소를 붙여넣기" autofocus>
+          <button class="primary" type="submit">재생 ▶</button>
+        </form>
+        <p class="helper">NETUM C750 등 HID 키보드 모드 지원 · 스캔 뒤 Enter/Tab 또는 입력 완료 시 자동 인식</p>
+        <div id="status" class="status" role="status" aria-live="polite">스캔 준비 완료 · QR코드를 찍어주세요.</div>
+      </section>
+      <section class="panel player" aria-label="재생 화면">
+        <div class="player-title"><div><div id="nowTitle">책을 스캔해 주세요</div><div id="nowDesc">애니메이션·노래·보드음악·자연 콘텐츠를 재생할 수 있어요.</div></div><span id="mediaBadge" class="pill">대기 중</span></div>
+        <div id="screen"><div id="empty"><div class="pic">📚 🎵</div><strong>책으로 여는 작은 극장</strong><span>QR을 스캔하면 여기에 플레이어가 열려요.</span></div></div>
+        <div class="controls">
+          <button id="fullBtn" class="secondary" type="button" disabled>⛶ 크게 보기</button>
+          <button id="openBtn" class="secondary" type="button" disabled>↗ 새 창</button>
+          <button id="stopBtn" class="secondary" type="button" disabled>■ 정지</button>
+          <button id="copyBtn" class="secondary" type="button" disabled>링크 복사</button>
+        </div>
+        <p id="lastUrl" class="mini-note">대응표에 등록된 링크로만 연결합니다.</p>
+      </section>
+    </div>
+    <div>
+      <section class="panel library" aria-label="콘텐츠 둘러보기">
+        <h3>📖 등록된 콘텐츠</h3>
+        <div class="filters" id="filters" role="group" aria-label="콘텐츠 분류">
+          <button type="button" class="filter" data-cat="all" aria-pressed="true">전체 181</button>
+          <button type="button" class="filter" data-cat="animation" aria-pressed="false">🎬 애니 67</button>
+          <button type="button" class="filter" data-cat="song" aria-pressed="false">🎵 동요 54</button>
+          <button type="button" class="filter" data-cat="board" aria-pressed="false">🎶 보드음악 7</button>
+          <button type="button" class="filter" data-cat="nature" aria-pressed="false">🌳 자연 53</button>
+        </div>
+        <div class="library-tools"><input id="filterSearch" type="search" placeholder="번호 또는 이름 검색 (예: song02)" aria-label="등록 콘텐츠 검색"><span id="listCount">181개</span></div>
+        <div id="itemList" aria-label="등록 콘텐츠 목록"></div>
+      </section>
+      <section class="panel recent" id="recentSection" hidden>
+        <h3>🕒 최근 재생</h3><div id="recentItems"></div>
+      </section>
+    </div>
+  </div>
+  <footer class="footer">책 QR과 재생 주소는 앱에 1:1로 저장되어 있어, 아람북스 페이지를 다시 조회하지 않습니다. 단, 콘텐츠 재생에는 인터넷 연결이 필요합니다. 음악도 <code>play.mbus.tv</code> 플레이어 페이지로 제공되므로 동영상처럼 보이는 플레이어가 열릴 수 있습니다. 외부 플레이어가 앱 안에서 재생되지 않으면 ‘새 창’을 사용하세요. 스캔 중 키보드 입력이 플레이어로 들어가면 ‘스캔 준비’를 눌러 입력창을 다시 선택해 주세요. 콘텐츠의 이용 권리와 서비스 정책은 원 제공자에게 있습니다.</footer>
+</div>
+<script>
+"use strict";
+const MEDIA_MAP = {
+  "natureani01": "https://play.mbus.tv/173bd7fb3f19281a",
+  "natureani02": "https://play.mbus.tv/173bd7fbe48d7baf",
+  "natureani03": "https://play.mbus.tv/173bd7fb1070eaf0",
+  "natureani04": "https://play.mbus.tv/173bd7fbaa99b99f",
+  "natureani05": "https://play.mbus.tv/173bd7fb59cc1b0c",
+  "natureani06": "https://play.mbus.tv/173bd7fbcc13814c",
+  "natureani07": "https://play.mbus.tv/173bd7fbb0a7c28b",
+  "natureani08": "https://play.mbus.tv/173bd7fbdec818ed",
+  "natureani09": "https://play.mbus.tv/173bd7fbb4961ba5",
+  "natureani10": "https://play.mbus.tv/173bd7fb72eaa474",
+  "natureani14": "https://play.mbus.tv/173bd7fb791e1241",
+  "natureani15": "https://play.mbus.tv/173bd7fb316c73fb",
+  "natureani16": "https://play.mbus.tv/173bd7fa08463b45",
+  "natureani17": "https://play.mbus.tv/173bd7fa2efdbfe8",
+  "natureani18": "https://play.mbus.tv/173bd7fac2158501",
+  "natureani19": "https://play.mbus.tv/173bd7fac4c62173",
+  "natureani20": "https://play.mbus.tv/173bd7faa5892ded",
+  "natureani21": "https://play.mbus.tv/173bd7fa536444f8",
+  "natureani22": "https://play.mbus.tv/173bd7fa27320e53",
+  "natureani23": "https://play.mbus.tv/173bd7fab6046c5a",
+  "natureani24": "https://play.mbus.tv/173bd7fa29f9de94",
+  "natureani25": "https://play.mbus.tv/173bd7fa30921531",
+  "natureani26": "https://play.mbus.tv/173bd7fa4c41b412",
+  "natureani27": "https://play.mbus.tv/173bd7fad5dd88cc",
+  "natureani28": "https://play.mbus.tv/173bd7fabce3da94",
+  "natureani29": "https://play.mbus.tv/173bd7fa70c33289",
+  "natureani30": "https://play.mbus.tv/173bd7fa1e18664a",
+  "natureani32": "https://play.mbus.tv/173bd7fad6aa68a1",
+  "natureani33": "https://play.mbus.tv/173c6d91d33a934a",
+  "natureani34": "https://play.mbus.tv/173bd7fa9fb6d970",
+  "natureani35": "https://play.mbus.tv/173bd7fa956c5c51",
+  "natureani36": "https://play.mbus.tv/173bd7fab488826c",
+  "natureani37": "https://play.mbus.tv/173bd7fa445799c7",
+  "natureani38": "https://play.mbus.tv/173bd7fa3395df96",
+  "natureani39": "https://play.mbus.tv/173bd7fab3e9b286",
+  "natureani40": "https://play.mbus.tv/173bd7fa8db22c92",
+  "natureani41": "https://play.mbus.tv/173bd7fa33b5c1be",
+  "natureani42": "https://play.mbus.tv/173bd7fab148f145",
+  "natureani43": "https://play.mbus.tv/173bd7fa78d4ca8e",
+  "natureani44": "https://play.mbus.tv/173bd7fa449a35a4",
+  "natureani45": "https://play.mbus.tv/173bd7fa81ed7181",
+  "natureani46": "https://play.mbus.tv/173bd7fab35319b3",
+  "natureani47": "https://play.mbus.tv/173bd7fad8ce4a5c",
+  "natureani48": "https://play.mbus.tv/173bd7fa6dda8e88",
+  "natureani49": "https://play.mbus.tv/173bd7faebbd36be",
+  "natureani50": "https://play.mbus.tv/173bd7fac6907774",
+  "natureani51": "https://play.mbus.tv/173bd7fa147ee414",
+  "natureani52": "https://play.mbus.tv/173bd7f59efc0b24",
+  "natureani53": "https://play.mbus.tv/173bd7f5d7c8da81",
+  "natureani54": "https://play.mbus.tv/173bd7f584f16fae",
+  "natureani55": "https://play.mbus.tv/173bd7f55341c2c1",
+  "natureani56": "https://play.mbus.tv/173bd7f5fd1916dc",
+  "natureani57": "https://play.mbus.tv/173bd7f5ab4679bb",
+  "natureani58": "https://play.mbus.tv/173bd7f50fbb7f23",
+  "natureani59": "https://play.mbus.tv/173bd7f524460b8f",
+  "natureani60": "https://play.mbus.tv/173bd7f52e6a169b",
+  "natureani61": "https://play.mbus.tv/173bd7f508cfcc8a",
+  "natureani62": "https://play.mbus.tv/173bd7f52447364a",
+  "natureani63": "https://play.mbus.tv/173bd7f55f84b6cf",
+  "natureani64": "https://play.mbus.tv/173bd7f53de10564",
+  "natureani65": "https://play.mbus.tv/173bd7f5344e0d49",
+  "natureani66": "https://play.mbus.tv/173bd7f5055980dd",
+  "natureani67": "https://play.mbus.tv/173bd7f539266276",
+  "natureani68": "https://play.mbus.tv/173bd7f5b1e46351",
+  "natureani69": "https://play.mbus.tv/173bd7f58469ab4b",
+  "natureani70": "https://play.mbus.tv/173bd7f50882fb92",
+  "natureani71": "https://play.mbus.tv/173bd7f5709b1326",
+  "natureboard01": "https://play.mbus.tv/173c7cf672e5f5eb",
+  "natureboard02": "https://play.mbus.tv/173c7cf66c7ba7df",
+  "natureboard03": "https://play.mbus.tv/173c7cf60c7543f1",
+  "natureboard04": "https://play.mbus.tv/173c7cf6b44f92e0",
+  "natureboard05": "https://play.mbus.tv/173c7cf6b887f17b",
+  "natureboard06": "https://play.mbus.tv/173c7cf688f201ef",
+  "natureboard07": "https://play.mbus.tv/173c7cf676e9d684",
+  "naturesong01": "https://play.mbus.tv/173bd7f54b3b88cf",
+  "naturesong02": "https://play.mbus.tv/173bd7f5abd55ab5",
+  "naturesong03": "https://play.mbus.tv/173bd7f574f1ebb1",
+  "naturesong04": "https://play.mbus.tv/173bd7f5e672e570",
+  "naturesong05": "https://play.mbus.tv/173bd7f54226c4c4",
+  "naturesong06": "https://play.mbus.tv/173bd7f5581db741",
+  "naturesong07": "https://play.mbus.tv/173bd7f504dc08a0",
+  "naturesong08": "https://play.mbus.tv/173c817fef288605",
+  "naturesong09": "https://play.mbus.tv/173bd7f5b5b88c8a",
+  "naturesong10": "https://play.mbus.tv/173bd7f533f6d113",
+  "naturesong11": "https://play.mbus.tv/173c7cf68757419e",
+  "naturesong12": "https://play.mbus.tv/173c7cf6998325da",
+  "naturesong13": "https://play.mbus.tv/173bd7f5a18d10f5",
+  "naturesong14": "https://play.mbus.tv/173bd7f50f8810a9",
+  "naturesong15": "https://play.mbus.tv/173bd7f58a5168bb",
+  "naturesong16": "https://play.mbus.tv/173bd7f509eeb111",
+  "naturesong17": "https://play.mbus.tv/173bd7f565dcdb06",
+  "naturesong18": "https://play.mbus.tv/173bd7f56c2d0969",
+  "naturesong19": "https://play.mbus.tv/173bd7f5a3802908",
+  "naturesong20": "https://play.mbus.tv/173bd7f58f1b1e9e",
+  "naturesong21": "https://play.mbus.tv/173bd7f51a5858b1",
+  "naturesong22": "https://play.mbus.tv/173bd7f5199799ba",
+  "naturesong23": "https://play.mbus.tv/173bd7f54b0c3553",
+  "naturesong24": "https://play.mbus.tv/173bd7edc6606baf",
+  "naturesong25": "https://play.mbus.tv/173bd7eda1191871",
+  "naturesong26": "https://play.mbus.tv/173bd7edc82c1600",
+  "naturesong27": "https://play.mbus.tv/173bd7edab4d2a2d",
+  "naturesong28": "https://play.mbus.tv/173bd7ed39a0fbb4",
+  "naturesong29": "https://play.mbus.tv/173bd7edc017814d",
+  "naturesong30": "https://play.mbus.tv/173bd7ed335086c3",
+  "naturesong31": "https://play.mbus.tv/173c817ffb13c98f",
+  "naturesong32": "https://play.mbus.tv/173bd7edeeeba41e",
+  "naturesong33": "https://play.mbus.tv/173c6d919ae9b3a3",
+  "naturesong34": "https://play.mbus.tv/173bd7edd3b219b3",
+  "naturesong35": "https://play.mbus.tv/173bd7ed052c5866",
+  "naturesong36": "https://play.mbus.tv/173bd7ed87f1a1f3",
+  "naturesong37": "https://play.mbus.tv/173bd7edca64d876",
+  "naturesong38": "https://play.mbus.tv/173bd7ed4744e903",
+  "naturesong39": "https://play.mbus.tv/173bd7ed097a9008",
+  "naturesong40": "https://play.mbus.tv/173bd7ed52890709",
+  "naturesong41": "https://play.mbus.tv/173bd7ed399fcee1",
+  "naturesong42": "https://play.mbus.tv/173bd7ed49448a21",
+  "naturesong43": "https://play.mbus.tv/173bd7ed9061faf9",
+  "naturesong44": "https://play.mbus.tv/173bd7ed35d7115c",
+  "naturesong45": "https://play.mbus.tv/173bd7ed4aa5a5ea",
+  "naturesong46": "https://play.mbus.tv/173bd7ed4e00f077",
+  "naturesong47": "https://play.mbus.tv/173bd7edb264ba57",
+  "naturesong48": "https://play.mbus.tv/173bd7ed17ab5f27",
+  "naturesong49": "https://play.mbus.tv/173bd7ed272d8657",
+  "naturesong51": "https://play.mbus.tv/173bd7ec7eb81cf0",
+  "naturesong50": "https://play.mbus.tv/173bd7ed845a4b2f",
+  "naturesong52": "https://play.mbus.tv/173bd7ec460e6664",
+  "naturesong53": "https://play.mbus.tv/173bd7ecd6f10a45",
+  "naturesong54": "https://play.mbus.tv/173bd7ec6f77bdcd",
+  "nature01": "https://play.mbus.tv/173bd7ecd495a7ea",
+  "nature02": "https://play.mbus.tv/173bd7ec2fc2ea24",
+  "nature19": "https://play.mbus.tv/173bd7e780c01361",
+  "nature03": "https://play.mbus.tv/173bd7ecd6dd5f8c",
+  "nature05": "https://play.mbus.tv/173bd7e7e214ffb4",
+  "nature04": "https://play.mbus.tv/173bd7e7e3974144",
+  "nature07": "https://play.mbus.tv/173bd7e7a94109f6",
+  "nature26": "https://play.mbus.tv/173bd7e7234b6372",
+  "nature27": "https://play.mbus.tv/173bd7e75675564e",
+  "nature36": "https://play.mbus.tv/173bd7e7bb9d8c1e",
+  "nature08": "https://play.mbus.tv/173bd7e7c1c69dcb",
+  "nature10": "https://play.mbus.tv/173bd7e753ac8a86",
+  "nature11": "https://play.mbus.tv/173bd7e721d2ad76",
+  "nature20": "https://play.mbus.tv/173bd7e7275d9877",
+  "nature12": "https://play.mbus.tv/173bd7e798ab03a1",
+  "nature13": "https://play.mbus.tv/173bd7e7bb9939b0",
+  "nature15": "https://play.mbus.tv/173bd7e79a77a0ba",
+  "nature18": "https://play.mbus.tv/173bd7e77ee2e39b",
+  "nature14": "https://play.mbus.tv/173bd7e72412c287",
+  "nature16": "https://play.mbus.tv/173bd7e78318cb01",
+  "nature06": "https://play.mbus.tv/173bd7e7e7b61bdc",
+  "nature09": "https://play.mbus.tv/173bd7e7efe43c87",
+  "nature17": "https://play.mbus.tv/173bd7e7baa040d4",
+  "nature23": "https://play.mbus.tv/173bd7e772eaaa7a",
+  "nature22": "https://play.mbus.tv/173bd7e772e67c70",
+  "nature21": "https://play.mbus.tv/173bd7e78de7aa36",
+  "naturenew38": "https://play.mbus.tv/173c6a93ed31bf40",
+  "nature352": "https://play.mbus.tv/173bd7e77f7d3589",
+  "nature35": "https://play.mbus.tv/173bd7e7fd8a0568",
+  "nature32": "https://play.mbus.tv/173bd7e7dc1e66ab",
+  "nature29": "https://play.mbus.tv/173bd7e7d3ff8d42",
+  "nature25": "https://play.mbus.tv/173bd7e7abe0d5ae",
+  "nature28": "https://play.mbus.tv/173bd7e7c482c4ed",
+  "nature30": "https://play.mbus.tv/173bd7e7777cbb76",
+  "nature31": "https://play.mbus.tv/173bd7e700920add",
+  "nature33": "https://play.mbus.tv/173bd7e7feeaede3",
+  "nature34": "https://play.mbus.tv/173bd7e7aea3f6fc",
+  "nature412": "https://play.mbus.tv/173bd7e72b2841de",
+  "nature41": "https://play.mbus.tv/173bd7e735644cef",
+  "nature37": "https://play.mbus.tv/173bd7e72038b8b0",
+  "nature38": "https://play.mbus.tv/173bd7e762bdb7b4",
+  "nature39": "https://play.mbus.tv/173bd7e736381f66",
+  "nature40": "https://play.mbus.tv/173bd7e709b41f04",
+  "nature42": "https://play.mbus.tv/173bd7e7c1782811",
+  "nature43": "https://play.mbus.tv/173bd7e76855b77e",
+  "nature44": "https://play.mbus.tv/173bd7e7f6e9388a",
+  "nature442": "https://play.mbus.tv/173bd7e7878e8c0b",
+  "nature45": "https://play.mbus.tv/173bd7e7ebb05724",
+  "nature46": "https://play.mbus.tv/173bd7e71e4eccad",
+  "nature47": "https://play.mbus.tv/173bd7e7e5d013a5",
+  "nature48": "https://play.mbus.tv/173bd7e7ed4442b4",
+  "nature49": "https://play.mbus.tv/173bd7e78db33f03",
+  "nature50": "https://play.mbus.tv/173bd7e7bcc21101"
+};
+const META = {
+  animation: {label:'애니메이션', short:'애니',emoji:'🎬',kind:'video'},
+  song: {label:'자연 동요', short:'동요',emoji:'🎵',kind:'music'},
+  board: {label:'보드 음악', short:'보드',emoji:'🎶',kind:'music'},
+  nature: {label:'자연 콘텐츠', short:'자연',emoji:'🌳',kind:'video'}
+};
+const $ = id=>document.getElementById(id);
+const input=$('scanInput'), screen=$('screen'), status=$('status'), emptyScreen=$('empty');
+const library=Object.keys(MEDIA_MAP).map(key=>{
+  const category=key.startsWith('natureani')?'animation':key.startsWith('natureboard')?'board':key.startsWith('naturesong')?'song':'nature';
+  const match=key.match(/(\d+)$/); const num=match?String(Number(match[1])):'';
+  return {key,category,num,url:MEDIA_MAP[key],title:`${META[category].label} ${num}번`};
+});
+let current='',currentKey='',activeCat='all',inputTimer=0,scanKeys='',scanLast=0;
+let recent=[];
+try{ recent=JSON.parse(localStorage.getItem('nature-qr-recent-v2')||'[]').filter(k=>MEDIA_MAP[k]).slice(0,8); }catch{}
+const showStatus=(t,k='ready')=>{status.textContent=t;status.dataset.kind=k;};
+const focusScan=()=>{input.focus({preventScroll:true});input.select();};
+const cleanRaw=t=>String(t??'').trim().replace(/^[:：]\s*/,'').split(/[\r\n]/)[0].trim();
+function getKey(rawText){
+  const raw=cleanRaw(rawText);
+  // URL에서 파일명 추출: 링크에 query/hash가 붙어도 매칭
+  const direct=raw.match(/^(natureani|natureboard|naturesong|naturenew|nature)\d+(?:\.html)?\.?$/i);
+  if(direct) return direct[0].replace(/\.html\.?$/i,'').replace(/\.$/,'').toLowerCase();
+  let u;
+  try{u=new URL(raw);}catch{return null;}
+  if(!['http:','https:'].includes(u.protocol))return null;
+  if(!['arambook.net','www.arambook.net'].includes(u.hostname.toLowerCase()))return null;
+  let path;
+  try{path=decodeURIComponent(u.pathname);}catch{return null;}
+  const m=path.match(/^\/QR\/nature\/((?:natureani|natureboard|naturesong|naturenew|nature)\d+)(?:\.html)?\.?\/?$/i);
+  return m?m[1].toLowerCase():null;
+}
+function play(key){
+  if(!Object.hasOwn(MEDIA_MAP,key)){showStatus('등록되지 않은 QR이에요: '+key,'error');return false;}
+  const item=library.find(x=>x.key===key); const m=META[item.category];
+  current=MEDIA_MAP[key];currentKey=key;
+  // iframe을 교체하면 이전 영상/음악의 재생을 종료합니다.
+  const frame=document.createElement('iframe');
+  frame.src=current;frame.title=item.title+' 플레이어';
+  frame.setAttribute('allow','autoplay; fullscreen; picture-in-picture; encrypted-media');
+  frame.setAttribute('allowfullscreen','');
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  screen.replaceChildren(frame);
+  screen.dataset.media=m.kind;
+  $('nowTitle').textContent=m.emoji+' '+item.title;
+  $('nowDesc').textContent=key+' · '+(m.kind==='music'?'음악 재생':'영상/콘텐츠 재생');
+  $('mediaBadge').textContent=m.kind==='music'?'음악':'영상';
+  $('mediaBadge').className='pill'+(m.kind==='music'?' music':'');
+  $('lastUrl').textContent='재생 주소: '+current;
+  ['fullBtn','openBtn','stopBtn','copyBtn'].forEach(x=>$(x).disabled=false);
+  recent=[key,...recent.filter(k=>k!==key)].slice(0,8);
+  try{localStorage.setItem('nature-qr-recent-v2',JSON.stringify(recent));}catch{}
+  renderRecent();
+  showStatus(item.title+' 연결 완료 · 다른 QR도 스캔할 수 있어요.','playing');
+  input.value='';
+  // 플레이어를 클릭하지 않았다면 계속 스캔할 수 있도록 입력창을 활성화합니다.
+  focusScan();
+  return true;
+}
+function playRaw(raw){
+  const key=getKey(raw);
+  if(!key){showStatus('지원하지 않는 주소예요. 아람북스 우리자연이랑 QR을 스캔해 주세요.','error');return false;}
+  if(!Object.hasOwn(MEDIA_MAP,key)){showStatus('아직 매칭되지 않은 QR입니다: '+key,'error');return false;}
+  return play(key);
+}
+function readInput(){clearTimeout(inputTimer);if(!input.value.trim()){showStatus('QR 주소를 스캔하거나 붙여넣어 주세요.','error');return;}playRaw(input.value);}
+$('scanForm').addEventListener('submit',e=>{e.preventDefault();readInput();});
+$('focusBtn').addEventListener('click',()=>{focusScan();showStatus('스캔 준비 완료 · QR을 찍어주세요.');});
+input.addEventListener('keydown',e=>{if(e.key==='Tab'&&input.value.trim()){e.preventDefault();readInput();}});
+// Enter가 없는 스캐너도 입력 완료 뒤 자동 인식합니다.
+input.addEventListener('input',()=>{clearTimeout(inputTimer);inputTimer=setTimeout(()=>{const key=getKey(input.value);if(key&&Object.hasOwn(MEDIA_MAP,key))play(key);},550);});
+$('stopBtn').addEventListener('click',()=>{
+  screen.replaceChildren(emptyScreen);delete screen.dataset.media;
+  current='';currentKey='';$('nowTitle').textContent='재생을 멈췄어요';
+  $('nowDesc').textContent='다음 책의 QR을 스캔해 주세요.';
+  $('mediaBadge').textContent='대기 중';$('mediaBadge').className='pill';
+  $('lastUrl').textContent='대응표에 등록된 링크로만 연결합니다.';
+  ['fullBtn','openBtn','stopBtn','copyBtn'].forEach(x=>$(x).disabled=true);
+  showStatus('스캔 대기 중');focusScan();
+});
+$('fullBtn').addEventListener('click',async()=>{
+  try{if(screen.requestFullscreen)await screen.requestFullscreen();else if(current)window.open(current,'_blank','noopener,noreferrer');}
+  catch{showStatus('전체화면을 사용할 수 없어요. 새 창을 이용해 주세요.','error');}
+});
+$('openBtn').addEventListener('click',()=>{if(current)window.open(current,'_blank','noopener,noreferrer');});
+$('copyBtn').addEventListener('click',async()=>{
+  if(!current)return;
+  try{await navigator.clipboard.writeText(current);showStatus('재생 주소를 복사했어요.','playing');}
+  catch{showStatus('이 브라우저에서는 자동 복사가 제한돼요. 재생 주소를 길게 눌러 복사해 주세요.','error');}
+});
+function renderRecent(){
+  const recentSection=$('recentSection'), container=$('recentItems');
+  recentSection.hidden=recent.length===0;container.replaceChildren();
+  for(const key of recent){const x=library.find(a=>a.key===key);if(!x)continue;
+    const b=document.createElement('button');b.type='button';b.textContent=META[x.category].emoji+' '+x.title;
+    b.addEventListener('click',()=>play(key));container.appendChild(b);
+  }
+}
+function renderLibrary(){
+  const term=$('filterSearch').value.trim().toLowerCase();
+  const list=library.filter(x=>(activeCat==='all'||x.category===activeCat)&&(!term||x.key.includes(term)||x.title.includes(term)||x.num===term));
+  $('listCount').textContent=list.length+'개';const container=$('itemList');container.replaceChildren();
+  if(!list.length){const msg=document.createElement('p');msg.className='empty-list';msg.textContent='해당하는 콘텐츠가 없어요.';container.appendChild(msg);return;}
+  for(const x of list){const b=document.createElement('button');b.type='button';b.className='item';b.title=x.key+' 바로 재생';
+    const emoji=document.createElement('span');emoji.className='emoji';emoji.textContent=META[x.category].emoji;
+    const label=document.createElement('span');const strong=document.createElement('strong');strong.textContent=x.title;
+    const small=document.createElement('small');small.textContent=x.key;
+    label.append(strong,small);b.append(emoji,label);b.addEventListener('click',()=>play(x.key));container.appendChild(b);
+  }
+}
+$('filters').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-cat]');if(!b)return;activeCat=b.dataset.cat;
+  for(const btn of $('filters').querySelectorAll('button[data-cat]'))btn.setAttribute('aria-pressed',String(btn===b));
+  renderLibrary();
+});
+$('filterSearch').addEventListener('input',renderLibrary);
+// 입력란 바깥에서 스캐너가 빠르게 보내는 키보드 입력도 가능한 범위에서 수집합니다.
+// iframe 내부에 포커스가 들어간 경우는 브라우저 보안상 부모 페이지에서 감지할 수 없습니다.
+document.addEventListener('keydown',e=>{
+  if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.target===input||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.key==='Enter'&&scanKeys){const value=scanKeys;scanKeys='';if(getKey(value)){e.preventDefault();playRaw(value);}return;}
+  if(e.key.length!==1)return;
+  const now=Date.now();if(now-scanLast>220)scanKeys='';scanLast=now;scanKeys+=e.key;
+  if(scanKeys.length>700)scanKeys='';
+});
+renderLibrary();renderRecent();
+window.addEventListener('load',()=>{
+  const qr=new URLSearchParams(location.search).get('qr');
+  if(qr){playRaw(qr);}else{focusScan();}
+});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

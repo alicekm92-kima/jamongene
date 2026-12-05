@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "우리자연 QR 플레이어",
+  "short_name": "우리자연 QR",
+  "description": "아람북스 우리자연이랑 QR 영상·음악 재생",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f2",
+  "theme_color": "#183c32",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
