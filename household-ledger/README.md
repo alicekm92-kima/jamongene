@@ -8,6 +8,7 @@ Monthly household-ledger workflow. The active production scripts currently remai
 - `run_step2.py` — creates summaries after manual category review and sends the report email.
 - `scripts/` — current workflow implementation.
 - `tools/` — optional transaction matching and categorization utilities.
+- [`MAIL_READING.md`](MAIL_READING.md) — 명세서 메일 읽는 방식, 카드별 파서, 출력 엑셀 형식, 알려진 문제점.
 
 ## Setup and run
 
