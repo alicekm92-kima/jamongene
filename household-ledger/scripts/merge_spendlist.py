@@ -631,45 +631,63 @@ def save_통합(rows, path, card_colors):
 # ── MUNG: 신한카드 HTML 파싱 (암호 입력란이 있을 때만 입력) ───
 # ══════════════════════════════════════════════════════════════
 def parse_shinhan():
-    shinhan_path = find_file(MUNG_PATH, 'shcard*.html', '신한카드')
-    if not shinhan_path:
+    files = sorted(glob.glob(os.path.join(MUNG_PATH, 'shcard*.html')))
+    if not files:
+        print('⚠️  신한카드: shcard*.html 파일 없음 → 건너뜀')
         return None
-    with sync_playwright() as p:
-        browser = launch(p)
-        context = browser.new_context(ignore_https_errors=True)
-        page = context.new_page()
-        page.goto(f'file://{shinhan_path}')
-        page.wait_for_timeout(2000)
-        pw_input = page.query_selector('input[type="password"]')
-        if pw_input:
+    rows = []
+    for shinhan_path in files:
+        rows += parse_shinhan_file(shinhan_path)
+    return rows
+
+
+def parse_shinhan_file(shinhan_path):
+    """신한 명세서 첨부는 암호 없이 내역이 HTML에 그대로 들어 있다(euc-kr).
+    브라우저를 거치지 않고 파일을 직접 읽는다. 암호 입력란이 있는 형식일 때만 브라우저로 연다."""
+    raw = open(shinhan_path, 'rb').read()
+    soup = BeautifulSoup(raw, 'html.parser', from_encoding='euc-kr')
+    if soup.find('input', {'type': 'password'}):
+        with sync_playwright() as p:
+            browser = launch(p)
+            page = browser.new_context(ignore_https_errors=True).new_page()
+            page.goto(f'file://{shinhan_path}')
+            page.wait_for_timeout(2000)
             page.fill('input[type="password"]', PASSWORD_MUNG)
             page.click('input[type="submit"], button[type="submit"]')
             page.wait_for_timeout(2000)
-        html_content = page.content()
-        browser.close()
+            soup = BeautifulSoup(page.content(), 'html.parser')
+            browser.close()
 
-    soup = BeautifulSoup(html_content, 'html.parser')
     tables = soup.find_all('table')
     # '카드이용내역' 표 (이용일자 + 이용가맹점 헤더, 안쪽 표 없음). 못 찾으면 예전 위치(8번째)
     candidates = [t for t in tables
                   if '이용일자' in nospace(t.get_text()) and '이용가맹점' in nospace(t.get_text())
                   and not t.find('table')]
-    tbl = candidates[0] if candidates else tables[7]
+    tbl = candidates[0] if candidates else (tables[7] if len(tables) > 7 else None)
     rows = []
-    skip_keywords = ['이용일자', '원금', '총합계', '합계']
-    for row in tbl.find_all('tr'):
-        cells = [td.get_text(strip=True).replace('　', '').replace('\xa0', '')
-                 for td in row.find_all(['td', 'th'])]
-        if len(cells) < 3: continue
-        if any(kw in cells[0] for kw in skip_keywords): continue
-        if not (len(cells[0]) == 8 and cells[0].count('.') == 2): continue
-        installment = cells[4] if len(cells) > 4 else ''
-        pay_type = '할부' if installment and installment.strip() else '일시불'
-        amount = to_int(cells[5]) if len(cells) > 5 else 0   # 이번달 내실금액
-        if amount <= 0: continue
-        rows.append({'이용일자': normalize_date(cells[0]), '가맹점': cells[2],
-                     '금액(원)': amount, '구분': pay_type,
-                     '할부기간': installment, '사용카드': f'신한카드 {cells[1]}'})
+    if tbl is not None:
+        skip_keywords = ['이용일자', '원금', '총합계', '합계']
+        for row in tbl.find_all('tr'):
+            cells = [re.sub(r'\s+', '', td.get_text(strip=True))
+                     for td in row.find_all(['td', 'th'])]
+            if len(cells) < 3: continue
+            if any(kw in cells[0] for kw in skip_keywords): continue
+            if not re.fullmatch(r'\d{2}\.\d{2}\.\d{2}', cells[0]): continue
+            installment = cells[4] if len(cells) > 4 else ''
+            pay_type = '할부' if installment else '일시불'
+            amount = to_int(cells[5]) if len(cells) > 5 else 0   # 이번달 내실금액
+            if amount <= 0: continue
+            rows.append({'이용일자': normalize_date(cells[0]), '가맹점': cells[2],
+                         '금액(원)': amount, '구분': pay_type,
+                         '할부기간': installment, '사용카드': f'신한카드 {cells[1]}'})
+    print(f'  {os.path.basename(shinhan_path)}: {len(rows)}건 (표 {len(tables)}개, 이용내역 표 후보 {len(candidates)}개)')
+    if not rows:
+        # 진단용: 0건이면 원인을 볼 수 있게 표 내용 일부를 출력
+        title = soup.title.get_text(strip=True) if soup.title else ''
+        print(f'  ⚠️ 신한 0건 진단: 제목="{title}", 크기={len(raw)}바이트')
+        if tbl is not None:
+            for row in tbl.find_all('tr')[:6]:
+                print('    ', [td.get_text(strip=True)[:15] for td in row.find_all(['td', 'th'])][:7])
     return rows
 
 
