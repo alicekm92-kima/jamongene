@@ -12,6 +12,9 @@
   3) ±N일(기본 1일) 이내 + 같은 금액 1건 — 가장 가까운 날짜 우선
   4) [쿠팡] 추정 — 그날 남은 카드 행이 하나이고 남은 상품 합계가 카드금액의 70~130%면
      그날 상품 전부를 '(추정) …'으로 기록 (쿠폰·배송비·수량 차이 대응, --no-estimate 로 끄기)
+  5) [네이버] 배송비 추정 — 결제내역 목록 금액엔 배송비가 빠져 있으므로, 남은 카드 행에 대해
+     결제금액 + 배송비(기본 3,000/3,500/4,000원) = 카드금액인 결제를 같은 날에서만 찾아
+     후보가 하나일 때만 '(배송비 +3,000) …'으로 기록 (--ship-fees 로 금액 변경, --ship-fees '' 로 끄기)
   --placeholder '쿠팡(쿠페이)' : 이 문구만 적힌 메모는 빈 메모로 보고 채움
   네이버 전체취소(취소완료·결제취소 등)도 매칭하되 정상 결제보다 후순위. 취소 건과 매칭된 카드 행은
   삭제하고 '삭제_네이버취소' 시트에 보관 (부분취소는 결제가 남아 있으므로 일반 결제로 취급)
@@ -57,6 +60,7 @@ CANCEL_WORDS = ("취소", "환불", "반품")  # 네이버 상태값 (부분취�
 MAX_COMBO_POOL = 16
 ESTIMATE_RATIO = (0.7, 1.3)  # 추정 매칭: 같은 날 남은 쿠팡 상품 합계가 카드금액의 70~130%일 때  # 같은 날 쿠팡 상품이 이보다 많으면 조합 매칭 생략
 MEMO_SEP = " / "
+SHIP_FEES = (3000, 3500, 4000)  # 네이버 배송비 추정에 붙여 볼 금액
 
 
 # ---------- 값 파싱 ----------
@@ -352,7 +356,7 @@ def by_priority(pool, card):
     return sorted(pool, key=lambda it: (it["cancel"], abs((it["date"] - card["date"]).days)))
 
 
-def run_matching(table, items_by_kind, tol, placeholders=(), estimate=True):
+def run_matching(table, items_by_kind, tol, placeholders=(), estimate=True, ship_fees=SHIP_FEES):
     ph = {norm(p).lower() for p in placeholders}
     cards = []
     for row in table.rows:
@@ -429,6 +433,21 @@ def run_matching(table, items_by_kind, tol, placeholders=(), estimate=True):
                 assign(c, pool, f"추정(상품합계 {total:,})")
                 c["estimate"] = True
 
+    # 5) [네이버] 배송비 추정: 같은 날 목록 금액 + 배송비 = 카드금액, 후보가 하나일 때만
+    if ship_fees:
+        for c in pending:
+            if c["kind"] != "naver" or c["items"] or c["amount"] <= 0:
+                continue
+            cands = [(it, c["amount"] - it["amount"]) for it in items_by_kind["naver"]
+                     if not it["used"] and not it["cancel"] and c["amount"] - it["amount"] in ship_fees
+                     and it["date"] == c["date"]]
+            if len(cands) == 1:
+                it, fee = cands[0]
+                assign(c, [it], f"배송비 추정(+{fee:,})")
+                c["shipfee"] = fee
+            elif cands:
+                c["result"] = f"배송비 후보 모호({len(cands)}건)"
+
     # 메모 기록 (기존 메모는 유지) · 네이버 전체취소와 매칭된 행은 삭제 대상
     written = 0
     for c in cards:
@@ -448,6 +467,8 @@ def run_matching(table, items_by_kind, tol, placeholders=(), estimate=True):
         memo = MEMO_SEP.join(it["name"] for it in c["items"])
         if c.get("estimate"):
             memo = f"(추정) {memo}"
+        elif c.get("shipfee"):
+            memo = f"(배송비 +{c['shipfee']:,}) {memo}"
         table.set_memo(c["row"], f"[취소] {memo}" if c["amount"] < 0 else memo)
         written += 1
     return cards, written
@@ -528,6 +549,8 @@ def main():
     ap.add_argument("--placeholder", nargs="*", default=["쿠팡(쿠페이)"],
                     help="빈 메모로 취급할 자리표시 문구 (예: '쿠팡(쿠페이)')")
     ap.add_argument("--no-estimate", action="store_true", help="쿠팡 추정 매칭 끄기")
+    ap.add_argument("--ship-fees", default=",".join(map(str, SHIP_FEES)),
+                    help="네이버 배송비 추정에 붙여 볼 금액 (쉼표 구분, 빈 값이면 끔)")
     ap.add_argument("--review-days", type=int, default=1, help="검토 시트 후보 날짜 범위(±일)")
     args = ap.parse_args()
 
@@ -544,7 +567,8 @@ def main():
           f"{len(np_items)}건 (전체취소 {sum(it['cancel'] for it in np_items)}건 포함)")
 
     table = CardTable(src, args)
-    cards, written = run_matching(table, items_by_kind, args.tol, args.placeholder, not args.no_estimate)
+    cards, written = run_matching(table, items_by_kind, args.tol, args.placeholder, not args.no_estimate,
+                                  tuple(int(x) for x in args.ship_fees.split(",") if x.strip()))
     review = build_review(table, cards, np_items, args.review_days)
     table.add_sheet(REVIEW_SHEET, REVIEW_HEADER, review)
     deleted = table.delete_rows([c["row"] for c in cards if c.get("delete")], DELETED_SHEET)
