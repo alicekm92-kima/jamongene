@@ -958,60 +958,20 @@ print(f'카드만: {len(merged[merged["매칭상태"]=="카드만"])}건')
 print(f'BuBoo만: {len(merged[merged["매칭상태"]=="BuBoo만"])}건')
 
 # ── BuBoo날짜 처리 후, 엑셀 저장 전에 추가 ───────────────────
-# 전월 파일에서 할부 카테고리 자동 매핑
-prev_month_num = BASE_MONTH - 1 if BASE_MONTH > 1 else 12
-prev_year = BASE_YEAR if BASE_MONTH > 1 else BASE_YEAR - 1
-prev_month_str = f'{prev_month_num}월'
-prev_file = os.path.join(ROOT, prev_month_str, f'카드_BuBoo_통합_{prev_month_str}.xlsx')
+# 전월 파일에서 할부 카테고리 자동 매핑 (규칙: tools/carry_installment_category.py)
+import sys as _sys
+_sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools'))
+from carry_installment_category import find_prev_file, apply_to_dataframe
 
-if os.path.exists(prev_file):
-    prev_df = pd.read_excel(prev_file, sheet_name=0, header=0)
-    # 전월 파일이 구버전(금액(원))일 수 있으므로 rename
-    if '금액(원)' in prev_df.columns and '카드금액' not in prev_df.columns:
-        prev_df = prev_df.rename(columns={'금액(원)': '카드금액'})
-    # 필수 컬럼 없으면 건너뜀
-    if '카테고리' not in prev_df.columns or '카드금액' not in prev_df.columns:
-        print(f'전월 파일 컬럼 부족, 할부 매핑 건너뜀: {prev_df.columns.tolist()}')
-        prev_installment = pd.DataFrame(columns=['가맹점', '카드금액', '카테고리'])
-    else:
-        # 할부 + 카테고리 있는 것만
-        prev_installment = prev_df[
-            (prev_df['구분'] == '할부') &
-            prev_df['카테고리'].notna()
-        ][['가맹점', '카드금액', '카테고리']].drop_duplicates(subset=['가맹점', '카드금액'])
-
-    # 현재 파일에서 할부 + 카테고리 없는 행에 매핑
-    for idx, row in merged.iterrows():
-        if row.get('구분') != '할부':
-            continue
-        if pd.notna(row.get('카테고리')):
-            continue
-        # 1차: 가맹점 + 금액 정확 매칭
-        match = prev_installment[
-            (prev_installment['가맹점'] == row.get('가맹점')) &
-            (prev_installment['카드금액'] == row.get('카드금액'))
-        ]
-        # 2차: 가맹점명 일치 + 금액 차이 1000원 미만인 경우 매칭 (할부 원단위 차이 대응)
-        if match.empty:
-            name_match = prev_installment[
-                prev_installment['가맹점'] == row.get('가맹점')
-            ]
-            if not name_match.empty:
-                this_amt = row.get('카드금액', 0) or 0
-                prev_amt = name_match.iloc[0]['카드금액'] or 0
-                if abs(float(this_amt) - float(prev_amt)) < 1000:
-                    match = name_match
-                    print(f'할부 카테고리 가맹점명 매칭 (금액 불일치): {row.get("가맹점")} 전월={prev_amt} / 이번달={this_amt}')
-                else:
-                    print(f'할부 가맹점명 있으나 금액 차이 1000원 이상 → 매칭 건너뜀: {row.get("가맹점")} 전월={prev_amt} / 이번달={this_amt}')
-        if not match.empty:
-            merged.at[idx, '카테고리'] = match.iloc[0]['카테고리']
-            print(f'할부 카테고리 자동 매핑: {row.get("가맹점")} → {match.iloc[0]["카테고리"]}')
-
-    print(f'전월 파일 참조 완료: {prev_file}')
+prev_month_str = f'{BASE_MONTH - 1 if BASE_MONTH > 1 else 12}월'
+prev_folder = os.path.join(ROOT, prev_month_str)
+print(f'전월 할부 카테고리 찾기: {prev_folder}')
+prev_file = find_prev_file(prev_folder, prev_month_str)
+if prev_file:
+    n = apply_to_dataframe(merged, prev_file)
+    print(f'할부 카테고리 {n}건 입력 (전월 파일: {prev_file})')
 else:
-    print(f'전월 파일 없음 (건너뜀): {prev_file}')
-
+    print(f'전월 통합 파일 없음 (할부 카테고리 건너뜀): {prev_folder}')
 
 
 # 최종 엑셀 저장
