@@ -10,6 +10,7 @@
 cd /Users/hakyungkim/Documents/Dev/spendlist
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m playwright install chromium   # 명세서 복호화용 브라우저 (새 가상환경이면 필수)
 .venv/bin/python -m compileall run_step1.py run_step2.py scripts tools
 ```
 
@@ -81,6 +82,8 @@ PY
 5. 북마크바에서 **`네이버결제내역다운로드`**를 누른다.
 6. 팝업에 해당 연도, 시작 페이지(`1`), 끝 페이지(예: `20`)를 입력한다.
 
+> **연도가 바뀌는 달(1월 실행) 주의:** 네이버 수집기는 화면에 연도가 없는 결제에 팝업에 입력한 연도를 붙인다. 12월과 1월 결제가 섞이는 기간이면 한 번에 받지 말고, 12월분은 전년도(예: `2026`)로, 1월분은 올해(예: `2027`)로 나눠 받은 뒤 2-2에서 각각 필터링한다. 받은 CSV의 `결제일시`와 `일시 원문`을 비교해 연도가 맞는지 확인한다.
+
 로그인이나 추가인증은 사람이 직접 처리한다. 수집 중에는 페이지를 이동하거나 탭을 닫지 않는다.
 
 - 다운로드 위치: Chrome 기본 다운로드 폴더(`~/Downloads`).
@@ -97,9 +100,10 @@ PY
 ```bash
 cd /Users/hakyungkim/Documents/Dev/spendlist
 PY=.venv/bin/python
-mkdir -p ~/Documents/coupang_orders ~/Documents/naverpay_orders
+MONTH=11월   # 대상 월. 수집 CSV는 월별 하위폴더에 둔다(지난달 CSV가 매칭 후보에 섞이지 않게)
+mkdir -p ~/Documents/coupang_orders/$MONTH ~/Documents/naverpay_orders/$MONTH
 
-SRC=~/Downloads/쿠팡주문_20페이지_*.csv OUT=~/Documents/coupang_orders/쿠팡주문_2026-10-10_2026-11-20.csv START=2026-10-10 END=2026-11-20 $PY - <<'PY'
+SRC='~/Downloads/쿠팡주문_*페이지_*.csv' OUT=~/Documents/coupang_orders/$MONTH/쿠팡주문_2026-10-10_2026-11-20.csv START=2026-10-10 END=2026-11-20 $PY - <<'PY'
 import glob, os, pandas as pd
 src = max(glob.glob(os.path.expanduser(os.environ['SRC'])), key=os.path.getmtime)
 df = pd.read_csv(src, encoding='utf-8-sig')
@@ -107,17 +111,19 @@ date = pd.to_datetime(df['주문일'], errors='coerce').dt.date
 df.loc[(date >= pd.Timestamp(os.environ['START']).date()) & (date <= pd.Timestamp(os.environ['END']).date())].to_csv(os.path.expanduser(os.environ['OUT']), index=False, encoding='utf-8-sig')
 PY
 
-SRC=~/Downloads/네이버결제_2026_1-20페이지.csv OUT=~/Documents/naverpay_orders/네이버결제_2026-10-10_2026-11-20.csv START=2026-10-10 END=2026-11-20 $PY - <<'PY'
-import os, pandas as pd
-df = pd.read_csv(os.path.expanduser(os.environ['SRC']), encoding='utf-8-sig')
+SRC='~/Downloads/네이버결제_*페이지*.csv' OUT=~/Documents/naverpay_orders/$MONTH/네이버결제_2026-10-10_2026-11-20.csv START=2026-10-10 END=2026-11-20 $PY - <<'PY'
+import glob, os, pandas as pd
+src = max(glob.glob(os.path.expanduser(os.environ['SRC'])), key=os.path.getmtime)
+df = pd.read_csv(src, encoding='utf-8-sig')
 date = pd.to_datetime(df['결제일시'], errors='coerce').dt.date
 df.loc[(date >= pd.Timestamp(os.environ['START']).date()) & (date <= pd.Timestamp(os.environ['END']).date())].to_csv(os.path.expanduser(os.environ['OUT']), index=False, encoding='utf-8-sig')
 PY
 ```
 
-- 표준 입력 폴더: `~/Documents/coupang_orders/`, `~/Documents/naverpay_orders/`.
+- 표준 입력 폴더: `~/Documents/coupang_orders/{월}/`, `~/Documents/naverpay_orders/{월}/`. 상위 폴더에 CSV를 직접 두지 않는다.
+- 두 블록 모두 `~/Downloads`에서 가장 최근에 받은 파일을 쓴다. 다운로드 직후 실행하거나 `SRC`를 실제 파일명으로 지정한다.
 - 확인: 각 CSV의 행 수와 최소·최대 날짜가 요청 기간 안인지 확인한다. 빈 파일이면 수집 페이지 수 또는 로그인 상태를 먼저 확인한다.
-- 사람 작업: 필터 날짜, 다운로드 파일명, 페이지 수를 해당 월에 맞게 바꾼다. 두 Python 블록의 `SRC`는 실제 내려받은 파일명으로 바꾼다.
+- 사람 작업: 필터 날짜, 다운로드 파일명, 페이지 수를 해당 월에 맞게 바꾼다. 연도가 바뀌는 달은 네이버를 연도별로 나눠 받는다(2-1 참고).
 
 ## 3. 구매내역 매칭
 
@@ -128,10 +134,12 @@ cd /Users/hakyungkim/Documents/Dev/spendlist
 PY=.venv/bin/python
 MONTH=11월
 INPUT=~/Documents/가계부/$MONTH/카드_BuBoo_통합_$MONTH.xlsx
-$PY tools/match_spendlist.py "$INPUT" --inplace
+$PY tools/match_spendlist.py "$INPUT" --inplace \
+  --coupang ~/Documents/coupang_orders/$MONTH/'*.csv' \
+  --naver ~/Documents/naverpay_orders/$MONTH/'*.csv'
 ```
 
-- 입력: `카드_BuBoo_통합_{월}.xlsx`, `~/Documents/coupang_orders/*.csv`, `~/Documents/naverpay_orders/*.csv`.
+- 입력: `카드_BuBoo_통합_{월}.xlsx`, `~/Documents/coupang_orders/{월}/*.csv`, `~/Documents/naverpay_orders/{월}/*.csv` (경로를 명시해 지난달 CSV를 제외).
 - 출력: 원본 통합 파일 갱신, 백업 `*.xlsx.bak`, 리포트 `카드_BuBoo_통합_{월}_리포트.csv`, 필요 시 `검토_네이버포인트`·`삭제_네이버취소` 시트.
 - 확인: 실행 출력의 대상 카드 행·매칭·미매칭 수를 기록한다. 리포트에서 `미매칭`, `추정`, 사용되지 않은 구매내역, 네이버 취소를 확인한다. 추정 매칭은 상품합계가 카드금액의 70~130%인 경우이므로 사람이 확인한다.
 
@@ -166,6 +174,8 @@ $PY run_step2.py
 ## 6. 2026년 11월 실제 실행과 표준 절차의 차이
 
 실제 실행은 `run_step1.py` 전체가 아니라 `scripts/download_email_spendlist.py`와 `scripts/merge_spendlist.py`를 각각 실행했다. 구매 CSV는 기본 폴더가 아닌 `~/Documents/가계부/쿠팡네이버지출/`에 저장하고, 매칭 명령에 두 파일을 `--coupang`/`--naver`로 명시했다. 결과도 원본을 덮어쓰지 않고 `_구매매칭.xlsx`, `_구매매칭_자동분류.xlsx`로 별도 생성했다. 따라서 `run_step2.py`는 이번에 실행하지 않았다.
+
+> **11월분으로 `run_step2.py`를 돌리려면:** 원본 `카드_BuBoo_통합_11월.xlsx`에는 매칭·카테고리가 없다. 검토를 마친 `_구매매칭_자동분류.xlsx`를 원본 파일명으로 반영(원본은 백업)한 뒤 실행한다.
 
 이번 수집에서는 제가 북마클릿을 누르지 않고 로그인된 Chrome 탭에서 기간 필터를 적용하는 임시 수집으로 끝냈다. 이는 표준 절차가 아니며, 다음 달에는 2-1의 실제 북마클릿을 사용한다.
 
