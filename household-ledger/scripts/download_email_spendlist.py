@@ -1,4 +1,5 @@
 import imaplib
+import re
 import email
 from email.policy import default
 from email.header import decode_header
@@ -150,7 +151,24 @@ for msg in filtered:
         print(f'  저장: {save_path}')
         saved += 1
     if saved == 0:
-        print(f'  첨부파일 없음')
+        # 첨부 대신 링크로 오는 명세서: 링크를 .url 텍스트로 저장 → merge_spendlist.py가 열어서 읽음
+        #  - KB국민카드 전자문서명세서: https://edoc.kbcard.com/eDoc/...
+        #  - 롯데카드: 추적 링크 안의 https://www.lottecard.co.kr/app/LPMCDBA_V000.lc?p=...
+        link = None
+        m = re.search(r'https://edoc\.kbcard\.com/eDoc/[A-Za-z0-9/]+', body)
+        if m:
+            link, link_name = m.group(0), 'KB_edoc.url'
+        else:
+            m = re.search(r'https://www\.lottecard\.co\.kr/app/LPMCDBA_V000\.lc\?p=[0-9A-Fa-f]+', body)
+            if m:
+                link, link_name = m.group(0), 'lotte.url'
+        if link:
+            save_path = os.path.join(save_dir, link_name)
+            with open(save_path, 'w', encoding='utf-8') as f:
+                f.write(link)
+            print(f'  첨부 없음 → 명세서 링크 저장: {save_path}')
+        else:
+            print(f'  첨부파일·명세서 링크 없음')
 
 
 

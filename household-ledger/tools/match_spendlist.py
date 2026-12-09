@@ -30,7 +30,8 @@
   (기본 ~/Documents/coupang_orders, ~/Documents/naverpay_orders)의 CSV를 모두 사용합니다.
 
 결과
-  <원본>_매칭.xlsx(.csv) 와 <원본>_매칭리포트.csv (행별 결과 + 쓰이지 않은 쿠팡/네이버 내역)
+  <원본>_매칭.xlsx(.csv) 와 <결과파일>_리포트.csv (행별 결과 + 쓰이지 않은 쿠팡/네이버 내역)
+  (--inplace면 결과파일 = 원본이므로 <원본>_리포트.csv)
 """
 import argparse
 import csv
