@@ -13,7 +13,7 @@
   4) [쿠팡] 추정 — 그날 남은 카드 행이 하나이고 남은 상품 합계가 카드금액의 70~130%면
      그날 상품 전부를 '(추정) …'으로 기록 (쿠폰·배송비·수량 차이 대응, --no-estimate 로 끄기)
   5) [네이버] 배송비 추정 — 결제내역 목록 금액엔 배송비가 빠져 있으므로, 남은 카드 행에 대해
-     결제금액 + 배송비(기본 3,000/3,500/4,000원) = 카드금액인 결제를 같은 날(없으면 ±N일)에서 찾아
+     결제금액 + 배송비(기본 3,000/3,500/4,000원) = 카드금액인 결제를 같은 날에서만 찾아
      후보가 하나일 때만 '(배송비 +3,000) …'으로 기록 (--ship-fees 로 금액 변경, --ship-fees '' 로 끄기)
   --placeholder '쿠팡(쿠페이)' : 이 문구만 적힌 메모는 빈 메모로 보고 채움
   네이버 전체취소(취소완료·결제취소 등)도 매칭하되 정상 결제보다 후순위. 취소 건과 매칭된 카드 행은
@@ -433,16 +433,14 @@ def run_matching(table, items_by_kind, tol, placeholders=(), estimate=True, ship
                 assign(c, pool, f"추정(상품합계 {total:,})")
                 c["estimate"] = True
 
-    # 5) [네이버] 배송비 추정: 목록 금액 + 배송비 = 카드금액, 후보가 하나일 때만
+    # 5) [네이버] 배송비 추정: 같은 날 목록 금액 + 배송비 = 카드금액, 후보가 하나일 때만
     if ship_fees:
         for c in pending:
             if c["kind"] != "naver" or c["items"] or c["amount"] <= 0:
                 continue
             cands = [(it, c["amount"] - it["amount"]) for it in items_by_kind["naver"]
                      if not it["used"] and not it["cancel"] and c["amount"] - it["amount"] in ship_fees
-                     and abs((it["date"] - c["date"]).days) <= tol]
-            same_day = [x for x in cands if x[0]["date"] == c["date"]]
-            cands = same_day or cands
+                     and it["date"] == c["date"]]
             if len(cands) == 1:
                 it, fee = cands[0]
                 assign(c, [it], f"배송비 추정(+{fee:,})")
