@@ -79,12 +79,19 @@ def main():
     # Step 4: 메일 발송
     run('send_email.py', 'Step 4. 메일 발송')
 
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
+    except ImportError:
+        pass
+    recipient = os.environ.get('HOUSEHOLD_REPORT_RECIPIENT', '(.env 확인)')
+
     print(f"""
 {'='*50}
   가계부 정산 완료! 🎉 ({month})
 {'='*50}
 
-📧 메일 발송 완료: beenholic@gmail.com
+📧 메일 발송 완료: {recipient}
 """)
 
 if __name__ == '__main__':

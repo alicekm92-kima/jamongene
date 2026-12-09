@@ -171,6 +171,24 @@ $PY tools/carry_installment_category.py "$INPUT" --inplace --prev ~/Documents/�
 
 통합 파일을 저장한 후에만 실행한다. 실행 중 전월 잔액과 근무일수 등을 묻는다. 메일 발송이 포함되어 있으므로 내용 확인 후 실행한다.
 
+### 5-0. 사람이 수동분류한 파일 반영
+
+사람이 카테고리를 손본 파일을 따로 보내거나 다른 이름으로 저장했다면, 요약 전에 원본 이름으로 반영한다. 요약 스크립트와 다음 달 할부 카테고리·전월 참조는 원본 이름 `카드_BuBoo_통합_{월}.xlsx`를 읽기 때문이다.
+
+1. 가장 최근의 수동분류본을 고른다(Gmail 첨부면 수신 시각, 폴더면 수정 시각). 어느 파일인지 애매하면 사람에게 묻는다.
+2. `~/Documents/가계부/{월}/카드_BuBoo_통합_{월}_수동분류완.xlsx`로 저장한다.
+3. 원본을 `카드_BuBoo_통합_{월}_자동분류전.xlsx`로 백업한다(이미 있으면 덮어쓰지 않는다).
+4. 수동분류본을 원본 이름 `카드_BuBoo_통합_{월}.xlsx`로 복사한다. 스크립트는 고치지 않는다.
+5. `~/Documents/가계부/.current_month`가 대상 월(예: `11월`)인지 확인한다. 다음 달에 실행하면 기본값이 그 달로 잡힌다.
+
+### 5-1. 요약 확인 후 발송
+
+`run_step2.py`는 요약 직후 확인 없이 메일을 보낸다. 사람이 숫자를 먼저 보려면 `scripts/spend_summary_table.py`, `scripts/spend_summary_ind.py`를 차례로 실행해 결과를 보고하고, 사람이 "보내"라고 하면 `scripts/send_email.py`만 실행한다.
+
+- 근무일수: 휴직 등으로 0일 수 있다. 사람에게 받은 값을 넣는다(멍뭉 식비정산 = 8,500 × 근무일수).
+- 전월 잔액: `가계부_요약.xlsx`의 전월 시트에서 자동으로 읽는다. 사람이 합의해 조정한 값이 있으면 그 값을 쓴다(예: 2026-11 멍뭉 전월잔액 −790,000).
+- 받는 사람: `.env`의 `HOUSEHOLD_REPORT_RECIPIENT`(beenholic@gmail.com). 발송 전에 이 값이 맞는지 확인한다.
+
 ```bash
 cd /Users/hakyungkim/Documents/Dev/spendlist
 PY=.venv/bin/python
