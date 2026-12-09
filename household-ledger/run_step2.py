@@ -30,12 +30,12 @@ def get_month():
     print(f'[설정] .current_month 없음 → 이번달 사용: {month}')
     return month
 
-def run(script_name, label):
+def run(script_name, label, extra_args=()):
     script_path = os.path.join(SCRIPTS_DIR, script_name)
     print(f'\n{"="*50}')
     print(f'▶ {label}')
     print(f'{"="*50}')
-    result = subprocess.run([sys.executable, script_path])
+    result = subprocess.run([sys.executable, script_path, *extra_args])
     if result.returncode != 0:
         print(f'\n❌ {label} 실패 (종료코드 {result.returncode})')
         print('오류를 확인하고 다시 실행해주세요.')
@@ -77,21 +77,16 @@ def main():
     run('spend_summary_ind.py', 'Step 3. 개인별 용돈 상세 생성')
 
     # Step 4: 메일 발송
-    run('send_email.py', 'Step 4. 메일 발송')
-
-    try:
-        from dotenv import load_dotenv
-        load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
-    except ImportError:
-        pass
-    recipient = os.environ.get('HOUSEHOLD_REPORT_RECIPIENT', '(.env 확인)')
+    # 받는 사람: scripts/send_email.py 의 RECIPIENT. 이번만 바꾸려면 python run_step2.py --to 주소
+    to_args = sys.argv[sys.argv.index('--to'):sys.argv.index('--to') + 2] if '--to' in sys.argv else []
+    run('send_email.py', 'Step 4. 메일 발송', to_args)
 
     print(f"""
 {'='*50}
   가계부 정산 완료! 🎉 ({month})
 {'='*50}
 
-📧 메일 발송 완료: {recipient}
+📧 메일 발송 완료 (받는 사람은 위 Step 4 출력 참고)
 """)
 
 if __name__ == '__main__':

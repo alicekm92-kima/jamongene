@@ -187,7 +187,7 @@ $PY tools/carry_installment_category.py "$INPUT" --inplace --prev ~/Documents/�
 
 - 근무일수: 휴직 등으로 0일 수 있다. 사람에게 받은 값을 넣는다(멍뭉 식비정산 = 8,500 × 근무일수).
 - 전월 잔액: `가계부_요약.xlsx`의 전월 시트에서 자동으로 읽는다. 사람이 합의해 조정한 값이 있으면 그 값을 쓴다(예: 2026-11 멍뭉 전월잔액 −790,000).
-- 받는 사람: `.env`의 `HOUSEHOLD_REPORT_RECIPIENT`(beenholic@gmail.com). 발송 전에 이 값이 맞는지 확인한다.
+- 받는 사람: `scripts/send_email.py` 맨 위 `RECIPIENT`(기본 beenholic@gmail.com). 이번만 다른 주소로 보내려면 `scripts/send_email.py --to 주소`(또는 `run_step2.py --to 주소`). `.env`의 `HOUSEHOLD_REPORT_RECIPIENT`는 더 이상 쓰지 않는다.
 
 ```bash
 cd /Users/hakyungkim/Documents/Dev/spendlist

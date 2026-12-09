@@ -1,3 +1,4 @@
+import argparse
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.base import MIMEBase
@@ -11,9 +12,15 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 import os
 
 # ── 설정 ──────────────────────────────────────────────────────
+# 정산 메일 받는 사람. 바꾸려면 이 줄을 고치거나, 한 번만 다르게 보낼 땐 --to 주소
+RECIPIENT = 'beenholic@gmail.com'
+
+_ap = argparse.ArgumentParser(description='월간 가계부 정산 메일 발송')
+_ap.add_argument('--to', default=RECIPIENT, help=f'받는 사람 (기본 {RECIPIENT})')
+to_email = _ap.parse_args().to
+
 username = os.environ["HOUSEHOLD_EMAIL_USERNAME"]
 password = os.environ["HOUSEHOLD_EMAIL_APP_PASSWORD"]
-to_email = os.environ["HOUSEHOLD_REPORT_RECIPIENT"]
 
 ROOT = '/Users/hakyungkim/Documents/가계부'
 
