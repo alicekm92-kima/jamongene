@@ -30,9 +30,24 @@ prev_month_str = f'{prev_month_num}월' if prev_month_num > 0 else '12월'
 
 PREV_BALANCE = {'kima': 0, 'mung': 0}
 
-if os.path.exists(OUTPUT_PATH):
+# 1월이면 전월(12월) 시트를 작년 요약에서 찾음: 연말 정리 전엔 가계부_요약.xlsx, 정리 후엔 {작년}/가계부_요약.xlsx
+PREV_PATH = OUTPUT_PATH
+if prev_month_num <= 0:
+    _now = datetime.now()
+    _settle_year = _now.year - 1 if int(month.replace('월', '')) > _now.month else _now.year
+    _archived = os.path.join(ROOT, str(_settle_year - 1), '가계부_요약.xlsx')
+    _has_prev = False
+    if os.path.exists(OUTPUT_PATH):
+        _wb = load_workbook(OUTPUT_PATH, read_only=True)
+        _has_prev = prev_month_str in _wb.sheetnames
+        _wb.close()
+    if not _has_prev and os.path.exists(_archived):
+        PREV_PATH = _archived
+        print(f'전월 잔액: 작년 요약 파일에서 읽음 → {_archived}')
+
+if os.path.exists(PREV_PATH):
     try:
-        wb_prev = load_workbook(OUTPUT_PATH, read_only=True)
+        wb_prev = load_workbook(PREV_PATH, read_only=True)
         if prev_month_str in wb_prev.sheetnames:
             ws_prev = wb_prev[prev_month_str]
             # yd_headers = ['이용자','전월잔액','용돈지급','식비정산','입금정산','용돈지출','잔액']

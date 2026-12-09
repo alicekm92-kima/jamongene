@@ -136,8 +136,14 @@ def main():
         if not m:
             sys.exit('파일명에서 월을 찾지 못했습니다. --prev 로 전월 파일을 지정하세요.')
         pm = int(m.group(1)) - 1 or 12
-        folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(src))), f'{pm}월')
+        root = os.path.dirname(os.path.dirname(os.path.abspath(src)))
+        folder = os.path.join(root, f'{pm}월')
         prev_path = find_prev_file(folder, f'{pm}월')
+        if not prev_path and pm == 12:  # 연말 정리 후엔 가계부/{작년}/12월
+            years = sorted(glob.glob(os.path.join(root, '[0-9][0-9][0-9][0-9]', '12월')))
+            if years:
+                folder = years[-1]
+                prev_path = find_prev_file(folder, '12월')
         if not prev_path:
             sys.exit(f'전월 통합 파일이 없습니다: {folder}')
     print(f'전월 파일: {prev_path}')

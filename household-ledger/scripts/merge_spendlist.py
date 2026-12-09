@@ -31,7 +31,8 @@ if os.path.exists(_month_file):
         print(f'[설정] 월 파일 비어있음 → 이번달 사용: {month}')
 else:
     print(f'[설정] 월 파일 없음 → 이번달 사용: {month}')
-BASE_YEAR = datetime.now().year
+# 정산 연도: 1월에 12월분을 돌리면 작년 (연도 없는 MM/DD 날짜에 붙일 연도)
+BASE_YEAR = datetime.now().year - 1 if int(month.replace('월', '')) > datetime.now().month else datetime.now().year
 BASE_MONTH = int(month.replace('월', ''))
 
 users = ['kima', 'mung']
@@ -964,14 +965,21 @@ _sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath
 from carry_installment_category import find_prev_file, apply_to_dataframe
 
 prev_month_str = f'{BASE_MONTH - 1 if BASE_MONTH > 1 else 12}월'
-prev_folder = os.path.join(ROOT, prev_month_str)
-print(f'전월 할부 카테고리 찾기: {prev_folder}')
-prev_file = find_prev_file(prev_folder, prev_month_str)
+prev_file = None
+# 1월이면 작년 12월: 연말 정리 전엔 가계부/12월, 정리 후엔 가계부/{작년}/12월
+_prev_folders = [os.path.join(ROOT, prev_month_str)]
+if BASE_MONTH == 1:
+    _prev_folders.append(os.path.join(ROOT, str(BASE_YEAR - 1), prev_month_str))
+for prev_folder in _prev_folders:
+    print(f'전월 할부 카테고리 찾기: {prev_folder}')
+    prev_file = find_prev_file(prev_folder, prev_month_str)
+    if prev_file:
+        break
 if prev_file:
     n = apply_to_dataframe(merged, prev_file)
     print(f'할부 카테고리 {n}건 입력 (전월 파일: {prev_file})')
 else:
-    print(f'전월 통합 파일 없음 (할부 카테고리 건너뜀): {prev_folder}')
+    print(f'전월 통합 파일 없음 (할부 카테고리 건너뜀): {_prev_folders}')
 
 
 # 최종 엑셀 저장

@@ -107,6 +107,21 @@ if not filtered:
         month = prev_month
         print(f'월 폴더 변경: {prev_month}')
 
+# 작년 같은 달 자료가 남아 있으면 섞이거나 덮어써지므로 중단 (연말 정리: MONTHLY_RUNBOOK.md 8장)
+def _stale_files(folder, days=200):
+    if not os.path.isdir(folder):
+        return []
+    cutoff = datetime.now().timestamp() - days * 86400
+    return [os.path.join(r, f) for r, _, fs in os.walk(folder) for f in fs
+            if not f.startswith('.') and os.path.getmtime(os.path.join(r, f)) < cutoff]
+
+_stale = _stale_files(os.path.join(HTML_ROOT, month)) + _stale_files(os.path.join(BUBOO_ROOT, month))
+if _stale:
+    print(f'\n❌ {month} 폴더에 200일 넘은 파일이 있습니다 (작년 {month} 자료로 보임). 예: {_stale[0]}')
+    print('   연말 정리(지난해 폴더를 가계부/{연도}/ 로 옮기기)를 먼저 하세요. MONTHLY_RUNBOOK.md 8장 참고.')
+    mail.logout()
+    raise SystemExit(1)
+
 # 폴더 생성
 month_dir = os.path.join(HTML_ROOT, month)
 kima_dir = os.path.join(month_dir, 'kima')
