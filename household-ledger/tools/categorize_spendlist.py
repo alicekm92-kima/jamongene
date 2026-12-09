@@ -5,6 +5,8 @@
   mode     "포함"   : 가맹점에 단어가 들어 있으면 (공백·대소문자 무시)
            "일치"   : 가맹점 이름이 정확히 같으면 (공백·대소문자 무시)
   no_memo  True     : BuBoo메모가 비어 있을 때만 적용 (메모가 있으면 카테고리를 비워 둠)
+  금액     (하한, 상한): 카드금액(절댓값)이 하한 이상·상한 미만일 때만 적용, None은 제한 없음
+           예) 같은 가맹점을 5,000원 미만/이상으로 나누려면 규칙 두 줄을 연달아 둠
 
 기존 카테고리가 있는 행은 건드리지 않습니다 (--overwrite 로 덮어쓰기).
 match_spendlist.py 로 메모를 채운 다음에 실행하세요. (같은 폴더에 match_spendlist.py 필요)
@@ -20,9 +22,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from match_spendlist import CardTable, is_blank, norm
+from match_spendlist import CardTable, is_blank, norm, parse_amount
 
-# (mode, 단어들, 카테고리, 메모 없을 때만[, 기존 카테고리도 덮어쓰기])
+# (mode, 단어들, 카테고리, 메모 없을 때만[, 기존 카테고리도 덮어쓰기[, (금액 하한, 상한)]])
 RULES = [
     ("포함", ["주유"], "주유", False),
     ("일치", ["지에스 더 프레시 미래점", "지에스24 분당샛별마을점", "지에스25 분당샛별마을점", "투토"], "생필품", True),
@@ -47,19 +49,32 @@ RULES = [
     ("포함", ["퐁퐁플라워"], "아기", False),
     ("포함", ["우아한형제들"], "식비", False),  # 카드엔 '(주)우아한형제들-주식회사우아한형제들'
     ("포함", ["KT통신요금자동납부"], "공과금", False),
+    ("포함", ["보나비"], "용돈", False, False, (None, 5000)),  # (주)보나비: 5,000원 미만 용돈
+    ("포함", ["보나비"], "생필품", False, False, (5000, None)),  # 5,000원 이상 생필품
 ]
 
-_COMPILED = [(r[0], [norm(w).lower() for w in r[1]], r[2], r[3], r[4] if len(r) > 4 else False)
+_COMPILED = [(r[0], [norm(w).lower() for w in r[1]], r[2], r[3], r[4] if len(r) > 4 else False,
+              r[5] if len(r) > 5 else (None, None))
              for r in RULES]
 
 
-def find_rule(merchant: str):
+def _in_range(amount, rng):
+    lo, hi = rng
+    if lo is None and hi is None:
+        return True
+    if amount is None:
+        return False
+    a = abs(amount)
+    return (lo is None or a >= lo) and (hi is None or a < hi)
+
+
+def find_rule(merchant: str, amount=None):
     m = norm(merchant).lower()
     if not m:
         return None
-    for mode, keys, cat, no_memo, force in _COMPILED:
+    for mode, keys, cat, no_memo, force, rng in _COMPILED:
         hit = any(k in m for k in keys) if mode == "포함" else m in keys
-        if hit:
+        if hit and _in_range(amount, rng):
             return cat, no_memo, force
     return None
 
@@ -91,7 +106,7 @@ def main():
         merchant = table.get(row, "merchant")
         if is_blank(merchant):
             continue
-        rule = find_rule(merchant)
+        rule = find_rule(merchant, parse_amount(table.get(row, "amount")))
         if not rule:
             unmatched[str(merchant).strip()] += 1
             stats["규칙 없음"] += 1
