@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "source": "youtube-api",
-  "generatedAt": "2026-12-05T12:59:03.020Z",
+  "source": "youtube-api + playlist-import",
+  "generatedAt": "2026-12-10T13:56:40.056045+00:00",
   "videos": [
     {
       "id": "wsw3t0bKmgs",
@@ -10703,6 +10703,956 @@
       "channelId": "UC72HnjaHHYHLXCCG3uregEw",
       "allowShort": false,
       "publishedAt": "2021-03-13T03:00:07Z"
+    },
+    {
+      "id": "rItvGjy6xvE",
+      "title": "보기만 해도 아찔한 클라이밍 도전!ㅣ클라이밍 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261202 방송",
+      "seconds": 538,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-12-05T23:00:08Z"
+    },
+    {
+      "id": "RgIm-iax4ic",
+      "title": "벽을 타고 올라가는 국가대표의 비밀은?ㅣ클라이밍 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261125 방송",
+      "seconds": 520,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-11-28T23:00:09Z"
+    },
+    {
+      "id": "bMgB15a2fPc",
+      "title": "눈부심도 이겨내는 국가대표의 특급 훈련!ㅣ야구 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261118 방송",
+      "seconds": 485,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-11-21T23:00:10Z"
+    },
+    {
+      "id": "A8n4w_EHb9U",
+      "title": "야구 초보도 국가대표처럼 던질 수 있을까?ㅣ야구 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261111 방송",
+      "seconds": 566,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-11-14T23:00:11Z"
+    },
+    {
+      "id": "4LTUemg9fZA",
+      "title": "거대한 탁구채! 국가대표를 이길 수 있을까?ㅣ탁구 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261104 방송",
+      "seconds": 536,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-11-07T23:00:11Z"
+    },
+    {
+      "id": "RwR8SAf5BYk",
+      "title": "국가대표가 알려준 탁구공의 비밀은?ㅣ탁구 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261028 방송",
+      "seconds": 516,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-10-31T23:00:08Z"
+    },
+    {
+      "id": "r5Hb71dH1Ms",
+      "title": "두 눈을 가린 국가대표 vs 꾹,  승자는?ㅣ스포츠스태킹 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261021 방송",
+      "seconds": 516,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-10-24T23:00:07Z"
+    },
+    {
+      "id": "Dc-xJjeUjpM",
+      "title": "국가대표 맞아?! 역대급 어린 선수 등장!ㅣ스포츠스태킹 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261014 방송",
+      "seconds": 587,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-10-17T23:00:10Z"
+    },
+    {
+      "id": "Ost6xA2SpOw",
+      "title": "국가대표의 훈련을 받은 꾹! 셔틀콕이 쏟아진다?ㅣ배드민턴 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 261007 방송",
+      "seconds": 519,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-10-10T23:00:19Z"
+    },
+    {
+      "id": "edQqLfm5UzQ",
+      "title": "국가대표에게 배드민턴을 배우면?!🏸ㅣ배드민턴 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260909 방송",
+      "seconds": 495,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-09-12T23:00:06Z"
+    },
+    {
+      "id": "bpGOyWMCFaQ",
+      "title": "국가대표에게 배운 기술, 과연 통할까?ㅣ유도 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260902 방송",
+      "seconds": 467,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-09-06T01:00:06Z"
+    },
+    {
+      "id": "Mi7oXdMazIQ",
+      "title": "국가대표와 유도 대결! 누가 이길까?🥋ㅣ유도 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260826 방송",
+      "seconds": 526,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-08-29T23:00:06Z"
+    },
+    {
+      "id": "VnyaJ1BcmZ8",
+      "title": "머리에 콩주머니를 올리고 달린다?ㅣ마라톤 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260819 방송",
+      "seconds": 538,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-08-22T23:00:06Z"
+    },
+    {
+      "id": "gzeHpkbFETY",
+      "title": "달리는 방법이 따로 있다? 국가대표의 러닝 자세ㅣ마라톤 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260812 방송",
+      "seconds": 469,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-08-15T23:00:06Z"
+    },
+    {
+      "id": "RVCwEU9ZJBc",
+      "title": "배구공으로 볼링핀을 쓰러뜨려라!ㅣ배구 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260805 방송",
+      "seconds": 494,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-08-08T23:00:06Z"
+    },
+    {
+      "id": "YMJsYZ7DjME",
+      "title": "국가대표 스파이크 얼마나 셀까?🏐ㅣ배구 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260729 방송",
+      "seconds": 482,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-08-01T23:00:06Z"
+    },
+    {
+      "id": "c6zxyk-bv88",
+      "title": "티라노 골키퍼 등장?🦖 슈팅 미션 도전ㅣ축구 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260722 방송",
+      "seconds": 484,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-07-25T23:00:06Z"
+    },
+    {
+      "id": "5KFq5JQKTBc",
+      "title": "국가대표가 알려준 슈팅⚽ 비법?!ㅣ축구 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260715 방송",
+      "seconds": 529,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-07-18T23:00:06Z"
+    },
+    {
+      "id": "PBQtHBK-uJw",
+      "title": "국가대표한테 배웠더니 진짜 맞혔다?! 🍉ㅣ양궁 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260708 방송",
+      "seconds": 493,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-07-11T23:00:06Z"
+    },
+    {
+      "id": "UJwVpM_rQU4",
+      "title": "쏘기만 하면 텐텐텐! 국가대표는 진짜 다르다?ㅣ양궁 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260610 방송",
+      "seconds": 538,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-06-13T23:00:06Z"
+    },
+    {
+      "id": "sHWknpwPdj4",
+      "title": "단체 줄넘기에 도전한 꾹티비?ㅣ줄넘기 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260527 방송",
+      "seconds": 481,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-05-30T23:00:06Z"
+    },
+    {
+      "id": "lbXEWl4O53o",
+      "title": "줄넘기도 국가대표가 있다?ㅣ줄넘기 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260520 방송",
+      "seconds": 523,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-05-23T23:00:06Z"
+    },
+    {
+      "id": "aSmX5di8qGM",
+      "title": "진짜 펜싱 칼의 힘? 풍선벽을 뚫어라!ㅣ펜싱 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260513 방송",
+      "seconds": 575,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-05-16T23:00:06Z"
+    },
+    {
+      "id": "v0aNPOJ0uLc",
+      "title": "펜싱 칼은 진짜 뾰족할까? 국가대표의 펜싱 교실ㅣ펜싱 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260506 방송",
+      "seconds": 516,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-05-09T23:00:06Z"
+    },
+    {
+      "id": "wm0yaVQUJYg",
+      "title": "수영하다 쥐 나면 이렇게 하세요! 국대 꿀팁ㅣ수영 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260429 방송",
+      "seconds": 499,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-05-02T23:00:06Z"
+    },
+    {
+      "id": "tHLNTwdnwsA",
+      "title": "이거였네! 국가대표의 수영 꿀팁ㅣ수영 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260422 방송",
+      "seconds": 534,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-04-25T23:00:06Z"
+    },
+    {
+      "id": "5CmS6lAbOko",
+      "title": "얼음 위 달리기! 진짜 날아갈 뻔?ㅣ쇼트트랙 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260415 방송",
+      "seconds": 521,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-04-18T23:00:06Z"
+    },
+    {
+      "id": "wEviYmJVNgU",
+      "title": "국가대표가 알려주는 쇼트트랙의 진짜 비밀ㅣ쇼트트랙 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260408 방송",
+      "seconds": 572,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-04-11T23:00:06Z"
+    },
+    {
+      "id": "RDSsMWBNWN4",
+      "title": "송판 격파 몇 장까지 가능?ㅣ태권도 2편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260401 방송",
+      "seconds": 553,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-04-04T23:00:06Z"
+    },
+    {
+      "id": "oSEZU_0phRM",
+      "title": "국가대표만큼 발차기 잘하는 법ㅣ태권도 1편ㅣ꾹가대표ㅣTV유치원ㅣKBS 260325 방송",
+      "seconds": 544,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-03-28T23:00:06Z"
+    },
+    {
+      "id": "TYvKzALpbrs",
+      "title": "쌓인 눈을 한 번에 정리하는ㅣ정설차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 260114 방송",
+      "seconds": 538,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-01-17T01:00:07Z"
+    },
+    {
+      "id": "VXO8UA4e2Xk",
+      "title": "바퀴 달린 썰매로 신나는 카트라이더!ㅣ루지ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 260107 방송",
+      "seconds": 498,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-01-10T01:00:07Z"
+    },
+    {
+      "id": "ssNurYzXB1k",
+      "title": "초대형 청소기를 달고 다니는 자동차?ㅣ준설차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251231 방송",
+      "seconds": 545,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2026-01-03T01:00:07Z"
+    },
+    {
+      "id": "MZQ5vSh9veU",
+      "title": "기차를 타면 비행기를 만날 수 있다?ㅣ공항철도ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251224 방송",
+      "seconds": 569,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-12-27T01:00:07Z"
+    },
+    {
+      "id": "BaVgHm2FxWM",
+      "title": "무거운 모래를 한번에 와르르~ㅣ덤프트럭ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251217 방송",
+      "seconds": 533,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-12-20T01:00:07Z"
+    },
+    {
+      "id": "EcnQ7grQrgA",
+      "title": "요트 타고 세계여행을 한다?ㅣ요트ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251210 방송",
+      "seconds": 559,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-12-13T01:00:07Z"
+    },
+    {
+      "id": "3WBPeEHOGUM",
+      "title": "버스 위에 버스가 있는, 버스 아파트?ㅣ2층 버스ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251203 방송",
+      "seconds": 481,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-12-06T01:00:07Z"
+    },
+    {
+      "id": "ek2bxmTlYJo",
+      "title": "모기, 파리, 벌레를 잡는 자동차ㅣ방역차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251126 방송",
+      "seconds": 528,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-11-29T01:00:07Z"
+    },
+    {
+      "id": "9WtNHmZ6iWo",
+      "title": "움직이는 방송국?ㅣ중계차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251119 방송",
+      "seconds": 634,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-11-22T01:00:07Z"
+    },
+    {
+      "id": "mkQ8XFh2U1k",
+      "title": "우리 집이 움직여요!ㅣ캠핑카ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251112 방송",
+      "seconds": 585,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-11-15T01:00:07Z"
+    },
+    {
+      "id": "3Gv_xisN4IU",
+      "title": "울퉁불퉁한 도로를 꾹~ 꾹~ 눌러주는ㅣ롤러ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251105 방송",
+      "seconds": 506,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-11-08T01:00:07Z"
+    },
+    {
+      "id": "3JUqQ-ZNCY8",
+      "title": "기~다란 자동차? 멋진 곳으로 데려다줘요!ㅣ리무진ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251029 방송",
+      "seconds": 536,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-11-01T01:00:08Z"
+    },
+    {
+      "id": "gPNTqpJvJmA",
+      "title": "무거운 물건을 높이! 번쩍! 올리는ㅣ크레인ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251022 방송",
+      "seconds": 522,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-10-25T01:00:36Z"
+    },
+    {
+      "id": "iZXnQ-QI9B4",
+      "title": "뜨거운 쇳물을 기차가 옮긴다고?ㅣ토페도카, 쇳물 운반 기차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251016 방송",
+      "seconds": 564,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-10-18T01:00:07Z"
+    },
+    {
+      "id": "Kd7bLdhdBcg",
+      "title": "살아있는 물고기를 실어 나르는ㅣ활어차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 251001 방송",
+      "seconds": 554,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-10-04T01:00:07Z"
+    },
+    {
+      "id": "5-EIjOCm0fA",
+      "title": "커다란 바퀴로 흙길, 산길 다 달리는ㅣ산악 오토바이 ATVㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250924 방송",
+      "seconds": 492,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-09-27T01:00:07Z"
+    },
+    {
+      "id": "YGhHlx49uaA",
+      "title": "커다란 컨테이너를 싣고 달려요!ㅣ트레일러ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250917 방송",
+      "seconds": 549,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-09-20T01:00:08Z"
+    },
+    {
+      "id": "7HnLVCMloEE",
+      "title": "하늘에서 그림을 그리는 블랙이글스ㅣ초음속 비행기ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250910 방송",
+      "seconds": 577,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-09-13T01:00:07Z"
+    },
+    {
+      "id": "yqqYA3jD7Kc",
+      "title": "젖소의 우유🐄🥛를 배달해주는 자동차?ㅣ우유 탱크로리ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250903 방송",
+      "seconds": 548,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-09-06T01:00:07Z"
+    },
+    {
+      "id": "EG49CjEYWkg",
+      "title": "바다 위에서 물고기를 잡아요!ㅣ고기잡이배ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250827 방송",
+      "seconds": 527,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-08-30T01:00:07Z"
+    },
+    {
+      "id": "owKK1hkC6Ec",
+      "title": "깊은 바닷속을 탐험하는 잠수함의 비밀?ㅣ잠수함ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250820 방송",
+      "seconds": 505,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-08-23T01:00:07Z"
+    },
+    {
+      "id": "Vtlf14TWyf0",
+      "title": "기찻길에서 타는 롤러코스터?ㅣ레일바이크ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250813 방송",
+      "seconds": 530,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-08-16T01:00:07Z"
+    },
+    {
+      "id": "AvhzDH8r7CY",
+      "title": "바람을 타고 훨훨~ 날아요!ㅣ패러글라이더ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250723 방송",
+      "seconds": 537,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-07-26T01:00:07Z"
+    },
+    {
+      "id": "pfT0ExtNwsY",
+      "title": "바닷속이 투명하게 보이는 배가 있다?ㅣ카약ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250716 방송",
+      "seconds": 513,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-07-19T01:00:07Z"
+    },
+    {
+      "id": "Ue14Nts31qU",
+      "title": "차가운 아이스크림 어떻게 안 녹고 배달 될까?ㅣ냉동차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250709 방송",
+      "seconds": 576,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-07-12T01:00:06Z"
+    },
+    {
+      "id": "sA5V9XKGwCU",
+      "title": "기다란 두 팔로 번쩍! 짐을 옮겨요ㅣ지게차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250702 방송",
+      "seconds": 525,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-07-05T01:00:06Z"
+    },
+    {
+      "id": "QfquMl_kqPY",
+      "title": "산불도 끄고 사람도 구하는 만능 헬기ㅣ소방 헬리콥터ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250625 방송",
+      "seconds": 644,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-06-28T01:00:06Z"
+    },
+    {
+      "id": "WUk6Haszg9w",
+      "title": "손만 들면 어디든 데려다 줘요!ㅣ택시ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250618 방송",
+      "seconds": 511,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-06-21T01:00:06Z"
+    },
+    {
+      "id": "hEMYaS2zJi0",
+      "title": "커다란 도서관이 움직인다?!ㅣ변신 자동차 이동도서관ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250611 방송",
+      "seconds": 536,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-06-14T01:00:06Z"
+    },
+    {
+      "id": "aDAaKch-ZqU",
+      "title": "쌩쌩! 빠른 속도로 달려요🏎️🏁!ㅣ레이싱카ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250604 방송",
+      "seconds": 612,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-06-07T01:00:06Z"
+    },
+    {
+      "id": "SGqNxy-7NkA",
+      "title": "우리가 버린 쓰레기를 가져가요!ㅣ쓰레기수거차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250528 방송",
+      "seconds": 580,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-05-31T01:00:06Z"
+    },
+    {
+      "id": "nyU2BFmjo6I",
+      "title": "집게로 바다 쓰레기를 줍는 바다 청소배ㅣ청항선ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250521 방송",
+      "seconds": 533,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-05-24T01:00:06Z"
+    },
+    {
+      "id": "lexQDRyr8GE",
+      "title": "물 위를 달리는 신기한 버스?ㅣ수륙양용버스ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250514 방송",
+      "seconds": 553,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-05-17T01:00:06Z"
+    },
+    {
+      "id": "xb6bIed4JCM",
+      "title": "사자! 호랑이! 무서운 맹수를 가까이서 보는 자동차ㅣ사파리카ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250507방송",
+      "seconds": 516,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-05-10T01:00:06Z"
+    },
+    {
+      "id": "-E-6bIsMAsw",
+      "title": "풍선을 타고 하늘을 난다?ㅣ열기구ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250430방송",
+      "seconds": 578,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-05-03T01:00:06Z"
+    },
+    {
+      "id": "Q7rjY7u6nTg",
+      "title": "하루에 배송하는 택배만 500개?ㅣ택배차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250423방송",
+      "seconds": 521,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-04-26T01:00:06Z"
+    },
+    {
+      "id": "ROXw82t7DVk",
+      "title": "🚢커다란 배가 물에 뜨는 이유! 이것 때문?ㅣ유람선ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250416방송",
+      "seconds": 531,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-04-18T23:00:06Z"
+    },
+    {
+      "id": "nEIaq9IGZro",
+      "title": "자동차가 자동차를 탄다🚛?ㅣ카캐리어, 자동차 운반차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250409방송",
+      "seconds": 554,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-04-12T01:00:06Z"
+    },
+    {
+      "id": "8VBXyMIoolw",
+      "title": "하늘을 나는 작은 비행기🛩️ㅣ경비행기ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250402방송",
+      "seconds": 487,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-04-05T01:00:06Z"
+    },
+    {
+      "id": "q_B1HD1aQoU",
+      "title": "맛있는 음식을 빠르고 따뜻하게🛵!ㅣ배달 오토바이ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250326 방송",
+      "seconds": 532,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-03-29T01:00:06Z"
+    },
+    {
+      "id": "CxdvGwqM_Ig",
+      "title": "아픈 사람을 돕는 버스🚌가 있다?ㅣ헌혈 버스ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250319 방송",
+      "seconds": 545,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-03-22T01:00:07Z"
+    },
+    {
+      "id": "wAnb50t0ZtM",
+      "title": "🐎말도 자동차를 탄다?ㅣ마필운송차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250312 방송",
+      "seconds": 548,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-03-15T01:00:06Z"
+    },
+    {
+      "id": "gKJH7RScb6M",
+      "title": "하늘☁️ 위를 둥둥 떠 다니는ㅣ케이블카ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250305 방송",
+      "seconds": 561,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-03-08T01:00:06Z"
+    },
+    {
+      "id": "kVzVLGeX_vI",
+      "title": "스키⛷️를 신고 눈 위를 쌩쌩 달리는 스노모빌ㅣ스노모빌ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250226 방송",
+      "seconds": 557,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-03-01T01:00:06Z"
+    },
+    {
+      "id": "fUMqvabUb7k",
+      "title": "맛있는 돈가스를 튀겨요🤩 바퀴 달린 음식점ㅣ푸드트럭ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250219 방송",
+      "seconds": 555,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-02-22T01:00:06Z"
+    },
+    {
+      "id": "l7vKoIKzla0",
+      "title": "빙글빙글 돌아가는 레미콘! 통 안에 뭐가 들었을까?ㅣ레미콘, 트럭믹서ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250212 방송",
+      "seconds": 540,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-02-15T01:00:06Z"
+    },
+    {
+      "id": "_uhQZisD0Hs",
+      "title": "목욕🛁을 할 수 있는 자동차가 있다고?ㅣ이동목욕차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250205 방송",
+      "seconds": 565,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-02-08T01:00:06Z"
+    },
+    {
+      "id": "iX_NnC-X5js",
+      "title": "아이스링크장 얼음❄️을 반짝반짝하게ㅣ얼음 마법사 정빙차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250122 방송",
+      "seconds": 471,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-01-25T01:00:06Z"
+    },
+    {
+      "id": "4db7jSxU6Dk",
+      "title": "자동차를 번쩍 들어 올리는 힘 센 견인차🚨ㅣ견인차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250115 방송",
+      "seconds": 524,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-01-18T01:00:06Z"
+    },
+    {
+      "id": "1-cv0D6JZc8",
+      "title": "높은 빌딩도 단숨에 올라가는ㅣ고소작업차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250108 방송",
+      "seconds": 534,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-01-11T01:00:06Z"
+    },
+    {
+      "id": "PoUFwajoh0g",
+      "title": "칙칙폭폭🚂 우리나라에서 제일 빠른 기차 KTXㅣ기차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 250101 방송",
+      "seconds": 467,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2025-01-04T01:00:06Z"
+    },
+    {
+      "id": "B6ODHNosfwI",
+      "title": "어두컴컴한 터널을 청소🧼하는 자동차?ㅣ터널 청소차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 241225 방송",
+      "seconds": 496,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-12-28T01:00:06Z"
+    },
+    {
+      "id": "JOTHpsRd_Oc",
+      "title": "커다란 집게손으로 집어요!ㅣ집게차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 241218 방송",
+      "seconds": 490,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-12-21T01:00:06Z"
+    },
+    {
+      "id": "vzeV5l5dDo4",
+      "title": "킥보드를 훔쳐간 도둑을 잡아라🚔!ㅣ경찰차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 241211 방송",
+      "seconds": 471,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-12-14T01:00:06Z"
+    },
+    {
+      "id": "_duJtbHTlNE",
+      "title": "논밭 위 거대 마시멜로우의 정체는?ㅣ건초 곤포기ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 241204 방송",
+      "seconds": 481,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-12-07T01:00:06Z"
+    },
+    {
+      "id": "v1ETIUJdorY",
+      "title": "나무를 자르는 자동차가 있다고?ㅣ잡목제거차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 241127 방송",
+      "seconds": 447,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-11-30T01:00:06Z"
+    },
+    {
+      "id": "ze9j3K_j1C8",
+      "title": "힘 센 팔로 뚝딱뚝딱! 포크레인이 나타났다ㅣ굴착기ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 241120 방송",
+      "seconds": 481,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-11-23T01:00:06Z"
+    },
+    {
+      "id": "NzJ98OmTSgc",
+      "title": "우리가 먹는 쌀🌾을 수확하는 자동차?ㅣ콤바인ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 241113 방송",
+      "seconds": 449,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-11-16T01:00:06Z"
+    },
+    {
+      "id": "dpnpwF0nlKU",
+      "title": "하늘을 나는 배🚤☁️가 있다고?ㅣ공기부양정ㅣ호버크래프트ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 2401106 방송",
+      "seconds": 484,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-11-09T01:00:06Z"
+    },
+    {
+      "id": "OWnh7Exl5h0",
+      "title": "좁은 곳도 슝슝🚛♻️~ 골목까지 깨끗하게!ㅣ골목 청소차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 2401030 방송",
+      "seconds": 512,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-11-02T01:00:07Z"
+    },
+    {
+      "id": "uUEaa9UcxHM",
+      "title": "버스🚌💨는 바퀴가 6개라고?!ㅣ사람들을 실어주는 버스ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 2401023 방송",
+      "seconds": 509,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-10-26T01:00:06Z"
+    },
+    {
+      "id": "JvKMEjP3UCk",
+      "title": "☁️하늘을 나는 멋진 헬리콥터🚁!ㅣ하늘 위에서 바다를 지킨다ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 2401016 방송",
+      "seconds": 515,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-10-19T01:00:06Z"
+    },
+    {
+      "id": "MCuxz5pZ2u4",
+      "title": "🌊드넓은 바다를 지키는 경비 함정🛳ㅣ바다를 지키는 경찰!ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 2401009 방송",
+      "seconds": 542,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-10-12T01:00:06Z"
+    },
+    {
+      "id": "DSqqk8ZmujM",
+      "title": "삐뽀삐뽀🚑 모두 길을 비켜주세요ㅣ아픈 사람이 있어요!ㅣ구급차ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 2401002 방송",
+      "seconds": 472,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-10-04T23:00:31Z"
+    },
+    {
+      "id": "9xI3nLmB2zU",
+      "title": "애앵애앵🚒 불 끄는 소방차ㅣ건물에 불이 났어요!ㅣ꾹이랑 부릉부릉 씽씽ㅣ꾹TVㅣKBS 240925 방송",
+      "seconds": 590,
+      "cat": "kbs",
+      "lang": "ko",
+      "channelId": "UCdXB-xqrg37isIQwF0Z5-Dw",
+      "allowShort": false,
+      "publishedAt": "2024-09-27T23:00:26Z"
     }
   ]
 }

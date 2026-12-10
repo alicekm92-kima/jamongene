@@ -1,4 +1,4 @@
-const CATEGORIES=[['all','전체','▦','#e6ecdf'],['kongsuni','콩순이','🌸','#f6dfda'],['tayo','타요','🚌','#dceaf6'],['titipo','띠띠뽀','🚂','#deeee2'],['babybus','베이비버스','🐼','#f8ebc8'],['pororo','뽀로로','🐧','#e0eef3'],['numbers','넘버블럭스','🔢','#ede0ed'],['kbs','꾹이랑 부릉부릉','🚜','#f5e6d1'],
+const CATEGORIES=[['all','전체','▦','#e6ecdf'],['kongsuni','콩순이','🌸','#f6dfda'],['tayo','타요','🚌','#dceaf6'],['titipo','띠띠뽀','🚂','#deeee2'],['babybus','베이비버스','🐼','#f8ebc8'],['pororo','뽀로로','🐧','#e0eef3'],['numbers','넘버블럭스','🔢','#ede0ed'],['kbs','꾹TV','🚜','#f5e6d1'],
 ['supersimplesongs', '슈퍼 심플 송', '🎵', '#f8ebc8'],
 ['cocomelon', '코코멜론', '🍉', '#deeee2'],
 ['mothergooseclub', '마더구스 클럽', '🪿', '#e0eef3'],
