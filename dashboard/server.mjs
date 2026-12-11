@@ -282,6 +282,21 @@ const routes = async (req,res) => {
       throw failure;
     }
   }
+  // 공부 영상의 제목과 길이: 화면이 영상을 틀 때 알려주면 저장해 두고, 부모님 설정에서 보여줍니다.
+  if (method === 'POST' && pathname === '/api/study/info') {
+    const {video,title,duration} = await input(req);
+    requireInput(Object.values(studyVideos).flat().includes(video) && typeof title === 'string' && title.length <= 200 &&
+      Number.isFinite(duration) && duration > 0 && duration < 36000,'영상 정보를 확인해 주세요.');
+    const info = JSON.parse(db.prepare("SELECT value FROM state WHERE key='study-info'").get()?.value || '{}');
+    info[video] = {title:title.trim(), duration:Math.round(duration)};
+    db.prepare("INSERT OR REPLACE INTO state VALUES ('study-info',?)").run(JSON.stringify(info));
+    return json(res,{ok:true});
+  }
+  if (method === 'GET' && pathname === '/api/study/info') {
+    parent(req);
+    const info = JSON.parse(db.prepare("SELECT value FROM state WHERE key='study-info'").get()?.value || '{}');
+    return json(res,Object.fromEntries(Object.entries(studyVideos).map(([lang,list]) => [lang,list.map(video => ({video,...info[video]}))])));
+  }
   if (method === 'PUT' && pathname === '/api/mood') {
     const {member,mood} = await input(req);
     requireInput(kids.includes(member) && (mood === null || moods.some(([id]) => id === mood)),'기분을 다시 골라 주세요.');

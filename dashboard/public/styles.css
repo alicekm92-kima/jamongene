@@ -267,9 +267,12 @@ input, select { min-height: 43px; max-width: 100%; padding: 6px 8px; border-radi
 .hourly .now { background: #dff4ef; box-shadow: 0 2px 0 #a9ddd2; outline: 2px solid var(--mint-d); }
 
 /* 아이용 유튜브 플레이어 */
-.video-dialog { width: min(920px, 94vw); padding: 14px; border-radius: 26px; background: var(--navy); box-shadow: 0 8px 0 #1f3240; }
+.video-dialog { width: min(920px, 94vw, calc((100vh - 120px) * 16 / 9 + 28px)); width: min(920px, 94vw, calc((100dvh - 120px) * 16 / 9 + 28px)); max-height: none; padding: 14px; border-radius: 26px; background: var(--navy); box-shadow: 0 8px 0 #1f3240; }
 .yt-stage { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
-.yt-frame, .yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* 유튜브 플레이어를 세로로 3배 키우고 가운데 1/3만 보여줍니다. 영상(16:9)은 가로에 맞춰 가운데 그대로 보이고,
+   유튜브가 위쪽에 덮는 제목 띠(커튼)와 아래쪽 로고는 칸 밖으로 밀려나 영상을 가리지 않아요. */
+.yt-frame { position: absolute; left: 0; right: 0; top: -100%; height: 300%; }
+.yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .yt-shield { position: absolute; inset: 0; display: grid; grid-template-rows: 24% 1fr 26%; z-index: 2; }
 .yt-shield > div { pointer-events: auto; }
 .yt-shield.waiting .mid { pointer-events: none; }
