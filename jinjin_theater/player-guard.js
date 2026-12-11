@@ -10,10 +10,16 @@ function createCinemaFrame(id) {
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
   frame.setAttribute('allow', 'autoplay; encrypted-media');
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
-  const params = new URLSearchParams({enablejsapi:'1', playsinline:'1', controls:'0', fs:'0', rel:'0', disablekb:'1', origin:location.origin});
+  const params = new URLSearchParams({enablejsapi:'1', playsinline:'1', controls:'0', fs:'0', rel:'0', disablekb:'1', cc_load_policy:'0', origin:location.origin});
   frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(id) + '?' + params;
   document.querySelector('#playerWrap').replaceChildren(frame);
   return frame;
+}
+
+// YouTube가 캡션 모듈을 늦게 다시 붙이는 경우에도 기본 자막을 끈다.
+// 영상 자체에 이미 구워진 자막은 플레이어 API로 제어할 수 없으므로 그대로 둔다.
+function disableCaptions(target) {
+  try { target?.unloadModule?.('captions'); } catch {}
 }
 
 const cinemaToggle = document.querySelector('#cinemaToggle');
