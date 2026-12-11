@@ -466,9 +466,12 @@ async function openStudy(lang) {
     $('video-dialog').showModal();
     videoPlayer = await kidPlayer($('video-stage'),{
       videoId:video,
-      onState:state => {
+      onState:(state,player) => {
         if (state === State.ENDED) $('video-dialog').close();
-        else if (state === State.PLAYING) $('video-toggle').textContent = '⏸ 멈춤';
+        else if (state === State.PLAYING) {
+          $('video-toggle').textContent = '⏸ 멈춤';
+          reportStudyInfo(video,player);
+        }
         else if (state !== State.BUFFERING) $('video-toggle').textContent = '▶ 재생';
       },
     });
@@ -479,6 +482,17 @@ async function openStudy(lang) {
     else {studyFinished = false; toast(error.message); $('video-dialog').close();}
   }
 }
+// 처음 재생될 때 영상 제목과 길이를 서버에 알려서 부모님 설정에서 볼 수 있게 합니다.
+const reported = new Set();
+function reportStudyInfo(video, player) {
+  if (reported.has(video)) return;
+  const duration = player.getDuration?.();
+  const title = player.getVideoData?.()?.title || '';
+  if (!duration) return;
+  reported.add(video);
+  api('study/info',{method:'POST',body:{video,title,duration}}).catch(() => reported.delete(video));
+}
+const minutesText = seconds => `${Math.floor(seconds/60)}분 ${String(seconds%60).padStart(2,'0')}초`;
 function closeVideo() {
   videoPlayer?.cleanup();
   videoPlayer = undefined;
@@ -924,10 +938,26 @@ async function showSettings() {
         manage.append(row);
       }
     }
+    const study = card('오늘의 글자 영상');
+    study.append(element('p','영상을 한 번 틀면 제목과 길이가 여기에 기록돼요. 영상 목록은 public/family.js의 studyVideos에서 바꿉니다.'));
+    api('study/info',{privateAccess:true}).then(info => {
+      for (const [lang,list] of Object.entries(info)) {
+        study.append(element('h3',lang === 'ko' ? '한글' : '영어'));
+        list.forEach((item,index) => {
+          const row = element('div',undefined,'row list-item');
+          const link = element('a',`${index+1}. ${item.title || '아직 재생 기록 없음'}`);
+          link.href = `https://youtu.be/${item.video}`;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          row.append(link,element('b',item.duration ? minutesText(item.duration) : '길이 모름'));
+          study.append(row);
+        });
+      }
+    }).catch(error => study.append(element('p',error.message)));
     const about = card('대시보드 정보');
     about.append(element('p','버전 확인 중…'));
     api('version').then(({version}) => {about.querySelector('p').textContent = `화면 버전: ${version}`;}).catch(() => {});
-    page.append(rules,status,uploads,manage,about);
+    page.append(rules,status,uploads,manage,study,about);
   } catch (error) {
     if (view === 'settings') page.append(element('p',error.message));
   }

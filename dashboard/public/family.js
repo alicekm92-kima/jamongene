@@ -44,8 +44,8 @@ export const studyCooldownMinutes = 10;
 export const letterRecentDays = 3;
 export const letterKeepDays = 30;
 export const studyVideos = {
-  ko: ['SEup-OklVTo', 'PN7iD8WRuHc', '8r0FpakQmcs'],
-  en: ['aPFvYmiwubw', 'tTtpHQ0J9ew', 'I_3mbra4dHU', '-zXEAfGykGQ'],
+  ko: ['SEup-OklVTo', 'PN7iD8WRuHc', 'd6_7QR7PQqQ'],
+  en: ['aPFvYmiwubw', 'tTtpHQ0J9ew', 'I_3mbra4dHU', 'FyAmqS9Fz3E'],
 };
 
 export const kids = ['jinjin', 'jinhwi'];
