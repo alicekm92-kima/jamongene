@@ -45,7 +45,7 @@ const callUrl = (() => {
 const staticTypes = {
   '/':'text/html; charset=utf-8', '/index.html':'text/html; charset=utf-8',
   '/app.js':'text/javascript; charset=utf-8','/family.js':'text/javascript; charset=utf-8',
-  '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8','/player.js':'text/javascript; charset=utf-8',
+  '/minime.js':'text/javascript; charset=utf-8','/rooms.js':'text/javascript; charset=utf-8','/player.js':'text/javascript; charset=utf-8','/draw.js':'text/javascript; charset=utf-8',
   '/styles.css':'text/css; charset=utf-8','/sw.js':'text/javascript; charset=utf-8',
   '/characters/kongsuni.webp':'image/webp','/characters/tayo.webp':'image/webp','/characters/titipo.webp':'image/webp',
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
@@ -328,6 +328,17 @@ const routes = async (req,res) => {
       ? db.prepare('SELECT * FROM letters ORDER BY created DESC').all()
       : db.prepare('SELECT * FROM letters WHERE recipient=? ORDER BY created DESC').all(recipient);
     return json(res,letters);
+  }
+  // 그림 그리기: 아이가 저장한 그림(PNG)을 가족사진의 '그림' 앨범에 넣습니다.
+  if (method === 'POST' && pathname === '/api/drawings') {
+    requireInput(req.headers['content-type']?.split(';')[0] === 'image/png','그림 형식을 확인해 주세요.');
+    const bytes = await read(req,15*1024*1024);
+    requireInput(bytes.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])),'그림 형식을 확인해 주세요.');
+    const id = randomUUID();
+    const current = seoulNow();
+    const title = `그림 ${current.date.slice(5).replace('-','/')} ${String(current.hour).padStart(2,'0')}:${String(current.minute).padStart(2,'0')}`;
+    storeFile('media',[id,'그림',title,'image/png',current.date],bytes);
+    return json(res,{id,title},201);
   }
   if (method === 'POST' && pathname === '/api/letters') {
     const sender = searchParams.get('from'), recipient = searchParams.get('to');

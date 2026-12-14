@@ -2,6 +2,7 @@ import { family, english, korean, kids, letterRecentDays, moods, musicMinutes, m
 import { State, kidPlayer, playlistIds, shuffle } from './player.js';
 import { minimeSprite } from './minime.js';
 import { roomScene } from './rooms.js';
+import { setupDrawing } from './draw.js';
 
 const $ = id => document.getElementById(id);
 const weekdays = ['일','월','화','수','목','금','토'];
@@ -795,43 +796,80 @@ function previousWeek(date) {
   prior.setUTCDate(prior.getUTCDate()-7);
   return date >= prior.toISOString().slice(0,10) && date < monday.toISOString().slice(0,10);
 }
+// 가족사진: 앨범을 고르면 사진·동영상을 옆으로 슥슥 넘기면서 봅니다.
 async function showPhotos() {
   const page = navigate('photos');
-  const section = card('📷 가족사진');
-  const albums = element('div',undefined,'row');
-  const gallery = element('div','앨범을 불러오는 중…','row gallery');
-  const viewer = element('div');
-  section.append(albums,gallery,viewer);
+  const section = card('📷 가족 사진 추억','detail-card photos-card');
+  const albums = element('div',undefined,'album-tabs');
+  const track = element('div','앨범을 불러오는 중…','photo-track');
+  track.tabIndex = 0;
+  track.setAttribute('aria-label','사진 넘겨보기');
+  const counter = element('span','','photo-count');
+  const previous = button('◀',() => go(-1),'big-button calm photo-prev');
+  const next = button('▶',() => go(1),'big-button calm photo-next');
+  previous.setAttribute('aria-label','이전 사진');
+  next.setAttribute('aria-label','다음 사진');
+  const nav = element('div',undefined,'photo-nav');
+  nav.append(previous,counter,next);
+  section.append(albums,track,nav);
   page.append(section);
+  const index = () => Math.round(track.scrollLeft / Math.max(1,track.clientWidth));
+  function go(step) {track.scrollBy({left:step*track.clientWidth,behavior:'smooth'});}
+  function update() {
+    const slides = track.querySelectorAll('.photo-slide');
+    const current = index();
+    counter.textContent = slides.length ? `${current+1} / ${slides.length}` : '';
+    previous.disabled = current <= 0;
+    next.disabled = current >= slides.length-1;
+    slides.forEach((slide,position) => {
+      const video = slide.querySelector('video');
+      if (video && position !== current && !video.paused) video.pause();
+    });
+  }
+  let settle;
+  track.addEventListener('scroll',() => {clearTimeout(settle); settle = setTimeout(update,80);});
+  track.addEventListener('keydown',event => {
+    if (event.key === 'ArrowRight') {event.preventDefault(); go(1);}
+    if (event.key === 'ArrowLeft') {event.preventDefault(); go(-1);}
+  });
+  function paint(items) {
+    track.replaceChildren();
+    track.scrollLeft = 0;
+    if (!items.length) track.append(element('p','이 앨범에는 아직 사진이나 동영상이 없어요.','photo-empty'));
+    for (const item of items) {
+      const slide = element('figure',undefined,'photo-slide');
+      const source = '/api/media/' + item.id;
+      let media;
+      if (item.mime.startsWith('image/')) {
+        media = element('img');
+        Object.assign(media,{src:source,alt:item.title,loading:'lazy',decoding:'async'});
+      } else {
+        media = element('video');
+        Object.assign(media,{src:source,controls:true,playsInline:true,preload:'metadata'});
+      }
+      const caption = element('figcaption');
+      caption.append(element('b',item.title),element('small',item.captured));
+      slide.append(media,caption);
+      track.append(slide);
+    }
+    update();
+  }
   try {
     const media = await api('media');
-    const albumNames = [...new Set(media.map(item => item.album))];
-    function paint(items) {
-      viewer.replaceChildren();
-      gallery.replaceChildren();
-      if (!items.length) gallery.append(element('p','이 앨범에는 아직 사진이나 동영상이 없어요.'));
-      for (const item of items) {
-        const source = '/api/media/' + item.id;
-        const image = item.mime.startsWith('image/');
-        const tile = button(item.title,() => {
-          const node = element(image ? 'img' : 'video',undefined,'viewer');
-          if (image) node.alt = item.title;
-          else {node.controls = true; node.playsInline = true;}
-          node.src = source;
-          viewer.replaceChildren(element('h3',item.title),node);
-        });
-        if (image) {
-          const thumbnail = element('img');
-          Object.assign(thumbnail,{src:source,alt:'',loading:'lazy'});
-          tile.prepend(thumbnail);
-        } else tile.prepend(element('span','🎬'));
-        gallery.append(tile);
-      }
-    }
-    albums.append(button('지난주',() => paint(media.filter(item => previousWeek(item.captured)))));
-    for (const album of albumNames) albums.append(button(album,() => paint(media.filter(item => item.album === album))));
-    paint(media.filter(item => previousWeek(item.captured)));
-  } catch (error) {gallery.textContent = error.message;}
+    if (view !== 'photos') return;
+    const groups = [['지난주',media.filter(item => previousWeek(item.captured))],['전체',media],
+      ...[...new Set(media.map(item => item.album))].map(album => [album,media.filter(item => item.album === album)])];
+    const tabs = groups.filter(([name,items]) => items.length || name === '지난주').map(([name,items]) => {
+      const tab = button(`${name} ${items.length}`,() => {
+        for (const other of tabs) other.setAttribute('aria-pressed',String(other === tab));
+        paint(items);
+      },'album-tab');
+      return tab;
+    });
+    albums.append(...tabs);
+    const first = groups[0][1].length ? 0 : 1;
+    tabs[first]?.click();
+  } catch (error) {track.textContent = error.message;}
 }
 
 async function showActivity(kind) {
@@ -966,6 +1004,8 @@ async function showSettings() {
 
 $('home').onclick = goHome;
 $('photos').onclick = showPhotos;
+const openDrawing = setupDrawing({save:blob => api('drawings',{method:'POST',body:blob}),toast});
+$('draw').onclick = openDrawing;
 for (const kind of ['call','music']) $(kind).onclick = () => showActivity(kind);
 for (const lang of ['ko','en']) $(`study-${lang}`).onclick = () => openStudy(lang);
 $('post').onclick = openPost;
