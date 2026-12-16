@@ -6,6 +6,7 @@
 - 릴리스: `~/Applications/jamongene-family-os/releases/<sha>`, `current` 심볼릭 링크로 원자적 전환, 최근 5개 보관.
 - 서버: launchd `com.jamongene.family-os`, `127.0.0.1:39200`, 배포 후 `/api/health` 확인.
 - 식단 확인: launchd `com.jamongene.family-os-menu`, 매일 09:10.
+- 옷방 ESL: launchd `com.jamongene.family-os-closet`, 05:00·12:00(오늘), 20:00(내일). 내용이 바뀐 경우에만 전송.
 - 데이터: `~/Library/Application Support/JamongeneFamilyOS/data` (배포가 건드리지 않음).
 - 개인 설정: `~/.config/family-os/kidsnote.env`, `~/.config/family-os/family.json` (저장소 밖).
 - 선택 env 파일: `~/Library/Application Support/JamongeneFamilyOS/family-os.env`
@@ -22,8 +23,10 @@
    mkdir -p ~/Library/Logs/JamongeneFamilyOS "$HOME/Library/Application Support/JamongeneFamilyOS/data"
    cp family-os/deploy/com.jamongene.family-os.plist.template ~/Library/LaunchAgents/com.jamongene.family-os.plist
    cp family-os/deploy/com.jamongene.family-os-menu.plist.template ~/Library/LaunchAgents/com.jamongene.family-os-menu.plist
+   cp family-os/deploy/com.jamongene.family-os-closet.plist.template ~/Library/LaunchAgents/com.jamongene.family-os-closet.plist
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jamongene.family-os.plist
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jamongene.family-os-menu.plist
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jamongene.family-os-closet.plist
    curl -s http://127.0.0.1:39200/api/health
    ```
 4. **터널**: `~/.cloudflared/config.yml`의 마지막 `http_status:404` 규칙 **위**에 추가
@@ -52,3 +55,12 @@ ls -t ~/Applications/jamongene-family-os/releases
 ln -sfn releases/<이전 sha> ~/Applications/jamongene-family-os/current
 launchctl kickstart -k gui/$(id -u)/com.jamongene.family-os
 ```
+
+## 옷방 ESL 수동 실행
+
+```sh
+~/Applications/jamongene-family-os/bin/run-esl-closet.sh --dry-run   # HA 미리보기 이미지만 갱신(전송 안 함)
+~/Applications/jamongene-family-os/bin/run-esl-closet.sh --force     # 내용이 같아도 전송
+```
+`family.json`: `ha.url`, `ha.tokenFile`, `esl.closet.entity_id`(옷방날씨 라벨의 아무 ble_esl 엔티티), `weather.latitude/longitude`.
+주방 식기세척기 라벨은 코드에서 막혀 있어 지정해도 거부됩니다.
