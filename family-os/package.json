@@ -1,0 +1,11 @@
+{
+  "name": "family-os",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "seed": "node fixtures/seed.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

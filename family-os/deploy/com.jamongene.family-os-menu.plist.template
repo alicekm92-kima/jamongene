@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.jamongene.family-os-menu</string>
+  <key>ProgramArguments</key><array>
+    <string>/Users/hakyungkim/Applications/jamongene-family-os/bin/run-menu-monthly.sh</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/hakyungkim/Applications/jamongene-family-os</string>
+  <!-- Every day at 09:10 (KST). The job is idempotent: it alerts once per month and child. -->
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>10</integer></dict>
+  <key>StandardOutPath</key><string>/Users/hakyungkim/Library/Logs/JamongeneFamilyOS/menu.out.log</string>
+  <key>StandardErrorPath</key><string>/Users/hakyungkim/Library/Logs/JamongeneFamilyOS/menu.err.log</string>
+</dict></plist>
