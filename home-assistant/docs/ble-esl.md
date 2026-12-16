@@ -32,6 +32,24 @@ status turns `end`) and on HA start, with no delay and `debounce_override_ms: 0`
 | Date | right-aligned x=284, y=80, 26 px | `MM/DD` or `기록 없음` |
 | Weekday | right-aligned x=284, y=112, 22 px | `(월)`…`(일)` |
 
+## Dressing-room (옷방) weather screen
+
+`managed/packages/closet_weather_esl.yaml` defines `sensor.closet_weather`
+(REST, Open-Meteo, every 30 minutes, home-zone coordinates) and the automation
+`closet_weather_esl_refresh`. It uses the same fields and weather-code labels as
+the family dashboard (`dashboard/server.mjs`). The label is found at run time as
+the BLE ESL device whose name contains `옷방`; no device ID is committed.
+Triggers: sensor state/attribute change, 00:00:30 (date rollover), HA start.
+The layout assumes a 296×152 BWRY panel.
+
+| Element | Content |
+| --- | --- |
+| Header | `오늘 날씨` and `MM/DD (요일)`, rule at y=30 |
+| Now | weather icon (red when sunny) and current temperature, 48 px |
+| Summary | weather label, `최고`(red)/`최저`, `강수 N%` |
+| Hours | 9/12/15/18/21 시 with icon and temperature |
+| Fallback | `날씨 정보 없음` when the sensor has no forecast |
+
 ## Change rules
 
 1. Do not modify the live dishwasher automation or registered BLE label while

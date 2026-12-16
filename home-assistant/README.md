@@ -10,6 +10,8 @@ integration and current configuration shape available to Codex and Claude.
   generated caches and bundled font binaries.
 - `ui-managed/` — read-only snapshots of UI-owned configuration. Never deploy
   these files from Git.
+- `managed/packages/closet_weather_esl.yaml` — Git-owned dressing-room (옷방)
+  weather sensor and ESL refresh automation.
 - `managed/packages/dishwasher_esl.yaml` — Git-owned dishwasher ESL refresh
   automation. It preserves the existing automation ID and entities.
 - `docs/` — integration, entity, and display references.
