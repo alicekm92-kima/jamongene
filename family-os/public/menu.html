@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>식단 알레르기 확인</title>
+<style>
+  :root { --ink:#1d1d1f; --sub:#6e6e73; --line:#e5e5ea; --bg:#f5f5f7; --red:#c8102e; --redbg:#fde8eb; --amber:#9a5b00; --amberbg:#fff3d6; --green:#1a7f37; --greenbg:#e6f4ea; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.45 -apple-system, "Apple SD Gothic Neo", sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:2; background:#fff; border-bottom:1px solid var(--line); padding:12px 16px calc(10px); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0 auto 0 0; }
+  select, button { font:inherit; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:10px; padding:8px 12px; cursor:pointer; min-height:40px; }
+  .btn.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .summary { margin-top:8px; color:var(--sub); font-size:14px; }
+  .summary b { color:var(--ink); }
+  main { padding:12px 16px 80px; display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); max-width:1400px; margin:0 auto; }
+  .day { background:#fff; border-radius:14px; padding:12px 14px; border:1px solid var(--line); }
+  .day.hit { border-color:var(--red); }
+  .day h2 { font-size:16px; margin:0 0 6px; display:flex; gap:8px; align-items:baseline; }
+  .day h2 small { color:var(--sub); font-weight:400; }
+  .slot { display:grid; grid-template-columns:58px 1fr; gap:4px 8px; margin:4px 0; }
+  .slot > span { color:var(--sub); font-size:13px; padding-top:7px; }
+  .items { display:flex; flex-wrap:wrap; gap:6px; }
+  .item { border:1px solid var(--line); border-radius:999px; padding:6px 10px; background:#fff; cursor:pointer; font-size:15px; text-align:left; }
+  .item sup { color:var(--sub); font-size:10px; margin-left:2px; }
+  .item.contains { background:var(--redbg); border-color:var(--red); color:var(--red); font-weight:600; }
+  .item.possible { background:var(--amberbg); border-color:var(--amber); color:var(--amber); }
+  .item.risk { background:var(--red); border-color:var(--red); color:#fff; font-weight:700; }
+  .item.risk sup { color:#fff; }
+  .item.ok { background:var(--greenbg); border-color:var(--green); color:var(--green); text-decoration:line-through; }
+  .item .tag { font-size:11px; margin-left:4px; }
+  .warn { margin-top:6px; font-size:13px; padding:6px 8px; border-radius:8px; background:var(--amberbg); color:var(--amber); }
+  .closed { color:var(--sub); }
+  .empty { grid-column:1/-1; text-align:center; color:var(--sub); padding:40px 0; }
+  dialog { border:none; border-radius:16px; padding:18px; max-width:420px; width:calc(100% - 32px); }
+  dialog::backdrop { background:rgba(0,0,0,.35); }
+  dialog h3 { margin:0 0 4px; }
+  dialog p { margin:4px 0 12px; color:var(--sub); font-size:14px; }
+  dialog .choices { display:grid; gap:8px; }
+  dialog .choices .btn { text-align:left; padding:12px; }
+  #imgview { position:fixed; inset:0; z-index:5; background:#000d; display:none; overflow:auto; }
+  #imgview img { width:100%; max-width:1100px; display:block; margin:0 auto; background:#fff; }
+  #imgview .btn { position:fixed; top:12px; right:12px; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; display:none; z-index:9; }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1 id="title">식단 알레르기 확인</h1>
+    <select id="child" class="btn" aria-label="아이"></select>
+    <input id="month" class="btn" type="month" aria-label="월">
+    <button id="filter" class="btn on">걸린 날만</button>
+    <button id="showimg" class="btn">식단표 원본</button>
+  </div>
+  <div class="summary" id="summary"></div>
+</header>
+<main id="days"><div class="empty">불러오는 중…</div></main>
+
+<dialog id="dlg">
+  <h3 id="dlg-name"></h3>
+  <p id="dlg-why"></p>
+  <div class="choices">
+    <button class="btn" data-v="risk">⚠️ 위험 맞음 — 대체식 필요</button>
+    <button class="btn" data-v="ok">✅ 괜찮음 — 해당 없음</button>
+    <button class="btn" data-v="clear">↺ 내 표시 지우기</button>
+    <button class="btn" data-v="cancel">닫기</button>
+  </div>
+</dialog>
+<div id="imgview"><button class="btn" id="closeimg">닫기</button><img id="img" alt="월간 식단표 원본"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+const SLOTS = [['morning_snack', '오전간식'], ['lunch', '점심'], ['afternoon_snack', '오후간식']];
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let data = null, kids = [], onlyHits = true, current = null;
+
+const nextMonth = () => { const d = new Date(); if (d.getDate() >= 20) d.setMonth(d.getMonth() + 1, 1); return d.toISOString().slice(0, 7); };
+$('month').value = params.get('month') || nextMonth();
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { 'content-type': 'application/json' } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `오류 ${res.status}`);
+  return body;
+}
+function toast(text) { const t = $('toast'); t.textContent = text; t.style.display = 'block'; clearTimeout(t.timer); t.timer = setTimeout(() => t.style.display = 'none', 2500); }
+
+async function load() {
+  kids = (await api('/api/kids')).filter(k => k.allergies.length);
+  const want = Number(params.get('child')) || Number($('child').value) || kids.find(k => k.menu_alert)?.id || kids[0]?.id;
+  $('child').innerHTML = kids.map(k => `<option value="${k.id}" ${k.id === want ? 'selected' : ''}>${esc(k.name)}</option>`).join('');
+  try { data = await api(`/api/kids/menu?month=${$('month').value}`); }
+  catch (e) { data = null; $('days').innerHTML = `<div class="empty">${esc(e.message === '찾을 수 없어요.' ? '이 달 식단표를 아직 가져오지 않았어요.' : e.message)}</div>`; $('summary').textContent = ''; return; }
+  render();
+}
+
+function state(mark) {
+  if (!mark) return '';
+  if (mark.user_verdict) return mark.user_verdict;
+  return mark.auto_verdict ?? '';
+}
+
+function render() {
+  const child = Number($('child').value);
+  const kid = kids.find(k => k.id === child);
+  const [y, m] = data.month.split('-');
+  $('title').textContent = `${Number(m)}월 식단 · ${kid?.name ?? ''}`;
+  let flagged = 0, pending = 0, confirmed = 0, hitDays = 0;
+  const cards = data.days.map(d => {
+    const date = new Date(`${d.date}T00:00:00`);
+    let hit = !!d.warnings[child];
+    const slots = SLOTS.map(([key, label]) => {
+      const items = d.slots[key];
+      if (!items.length) return '';
+      return `<div class="slot"><span>${label}</span><div class="items">${items.map(i => {
+        const mark = i.marks[child]; const s = state(mark);
+        if (s === 'risk' || s === 'contains' || s === 'possible') hit = true;
+        if (mark?.auto_verdict || mark?.user_verdict === 'risk') flagged++;
+        if (mark?.auto_verdict && !mark.user_verdict) pending++;
+        if (mark?.user_verdict === 'risk') confirmed++;
+        const tag = s === 'risk' ? '확인함' : s === 'ok' ? '' : s === 'contains' ? '확인 전' : s === 'possible' ? '재료 확인' : '';
+        return `<button class="item ${s}" data-id="${i.id}">${esc(i.name)}${i.allergens.length ? `<sup>${i.allergens.join(',')}</sup>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}</button>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    if (hit) hitDays++;
+    if (onlyHits && !hit) return '';
+    return `<section class="day ${hit ? 'hit' : ''}"><h2>${date.getMonth() + 1}/${date.getDate()} (${WEEK[date.getDay()]})${d.closed ? ' <small>식단 없음</small>' : ''}</h2>
+      ${d.closed ? '' : slots || '<div class="closed">메뉴를 읽지 못했어요</div>'}
+      ${d.warnings[child] ? `<div class="warn">⚠️ ${esc(d.warnings[child])}</div>` : ''}
+      ${d.unreadable ? `<div class="warn">흐린 글자: ${esc(d.unreadable)}</div>` : ''}</section>`;
+  }).join('');
+  $('days').innerHTML = cards || `<div class="empty">${onlyHits ? '자동 확인에서 걸린 날이 없어요. 안전하다는 뜻은 아니니 전체 보기로 확인해 주세요.' : '메뉴가 없어요.'}</div>`;
+  $('summary').innerHTML = `걸린 날 <b>${hitDays}일</b> · 표시된 메뉴 <b>${flagged}개</b> · 확인 안 한 것 <b>${pending}개</b> · 위험 확정 <b>${confirmed}개</b>
+    <br>AI가 식단표 이미지를 읽은 결과라 틀릴 수 있어요. 원본과 대조하고, 놓친 메뉴는 눌러서 직접 표시해 주세요.`;
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+$('days').addEventListener('click', e => {
+  const btn = e.target.closest('.item'); if (!btn) return;
+  const child = Number($('child').value);
+  for (const d of data.days) for (const [k] of SLOTS) for (const i of d.slots[k]) if (i.id === Number(btn.dataset.id)) current = i;
+  const mark = current.marks[child];
+  $('dlg-name').textContent = current.name;
+  $('dlg-why').textContent = mark?.auto_verdict ? `자동 표시: ${mark.reasons.join(', ')}` : '자동 확인에서는 걸리지 않은 메뉴예요.';
+  $('dlg').showModal();
+});
+$('dlg').addEventListener('click', async e => {
+  const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return;
+  $('dlg').close();
+  if (v === 'cancel') return;
+  try {
+    await api(`/api/kids/menu/items/${current.id}/mark`, { method: 'PUT', body: JSON.stringify({ child_id: Number($('child').value), verdict: v === 'clear' ? null : v }) });
+    await load();
+  } catch (err) { toast(err.message); }
+});
+$('filter').onclick = () => { onlyHits = !onlyHits; $('filter').classList.toggle('on', onlyHits); $('filter').textContent = onlyHits ? '걸린 날만' : '전체 보기'; if (data) render(); };
+$('child').onchange = () => data && render();
+$('month').onchange = load;
+$('showimg').onclick = () => { $('img').src = `/api/kids/menu/image?month=${$('month').value}`; $('imgview').style.display = 'block'; };
+$('closeimg').onclick = () => { $('imgview').style.display = 'none'; };
+new EventSource('/api/stream').addEventListener('changed', e => { if (JSON.parse(e.data).topic === 'menu') load(); });
+load().catch(e => { $('days').innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family OS 화면 시안 (Phase 0)</title>
+<style>
+  :root { --ink:#1d2321; --muted:#6b7570; --line:#e3e6e2; --bg:#f6f5f1; --card:#fff;
+          --green:#2f7d5b; --amber:#c27c0e; --red:#c0392b; --blue:#2c6aa0; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px; background:#d9dcd7; color:var(--ink);
+         font-family:-apple-system,"Pretendard","Apple SD Gothic Neo",sans-serif; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .note { color:#47504c; font-size:14px; margin:0 0 24px; max-width:1180px; line-height:1.5; }
+  h2 { font-size:17px; margin:40px 0 12px; }
+
+  /* ---------- iPad ---------- */
+  .ipad { width:1180px; height:820px; background:var(--bg); border-radius:28px; border:14px solid #1b1b1b;
+          display:grid; grid-template-columns:88px 1fr; overflow:hidden; box-shadow:0 20px 50px #0003; }
+  nav { background:#22302a; color:#cfe0d6; display:flex; flex-direction:column; align-items:center; padding:18px 0; gap:6px; }
+  nav a { width:72px; padding:10px 0; border-radius:14px; text-align:center; font-size:12px; color:inherit; text-decoration:none; }
+  nav a b { display:block; font-size:22px; margin-bottom:2px; }
+  nav a.on { background:#3b5146; color:#fff; }
+  nav .spacer { flex:1; }
+  main { padding:18px 20px; display:grid; gap:14px;
+         grid-template-columns: 1.15fr 1fr 0.95fr; grid-template-rows: auto auto 1fr 1fr; }
+  .top { grid-column:1/-1; display:flex; align-items:center; gap:14px; }
+  .top .date { font-size:26px; font-weight:800; }
+  .top .wx { font-size:15px; color:var(--muted); }
+  .top .grow { flex:1; }
+  .timer { display:flex; gap:8px; }
+  .timer span { background:#fff3dc; border:2px solid var(--amber); border-radius:12px; padding:6px 12px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .timer span.add { background:#fff; border:2px dashed #b9b9b9; color:var(--muted); font-weight:600; }
+  .card { background:var(--card); border-radius:18px; padding:14px 16px; box-shadow:0 1px 0 var(--line); overflow:hidden; }
+  .card h3 { margin:0 0 10px; font-size:16px; display:flex; justify-content:space-between; align-items:center; }
+  .card h3 small { font-weight:500; color:var(--muted); font-size:12px; }
+  .alert { grid-column:1/-1; grid-row:2; background:#111; color:#fff; border-radius:16px; padding:12px 18px; display:flex; gap:16px; align-items:center; }
+  .alert b { font-size:20px; }
+  .alert .opt { margin-left:auto; display:flex; gap:8px; }
+  .chip { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+  .frz { background:#e3eefa; color:var(--blue); } .fri { background:#e5f3ec; color:var(--green); }
+  .warn { background:#fdecea; color:var(--red); } .soon { background:#fff3dc; color:var(--amber); }
+  .row { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .row:last-child { border-bottom:0; }
+  .row .n { flex:1; } .row .q { font-weight:800; font-variant-numeric:tabular-nums; }
+  .btns { display:flex; gap:6px; } .btns button { border:1px solid var(--line); background:#fafaf7; border-radius:10px; padding:5px 9px; font-size:13px; }
+  .sub { font-size:12px; color:var(--muted); margin:8px 0 2px; font-weight:700; letter-spacing:.02em; }
+  .buy { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .buy div { border:1px solid var(--line); border-radius:12px; padding:8px; font-size:13px; text-align:center; }
+  .buy div b { display:block; font-size:15px; }
+  .buy div i { font-style:normal; color:var(--muted); font-size:11px; }
+  .kids { grid-row:3/5; }
+  .alertsmall { font-size:13px; color:var(--muted); }
+
+  /* ---------- ESL ---------- */
+  .esls { display:flex; flex-wrap:wrap; gap:36px; align-items:flex-start; }
+  .esl-wrap { display:flex; flex-direction:column; gap:8px; }
+  .esl-wrap .cap { font-size:13px; color:#333; }
+  .esl-wrap .cap b { font-size:14px; }
+  .bezel { padding:14px; background:#e9e9e4; border-radius:10px; box-shadow:inset 0 0 0 2px #c9c9c3; }
+  .esl { position:relative; background:#fff; color:#000; overflow:hidden; transform-origin:top left;
+         font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  .x2 { zoom:2; }
+  .esl .inv { background:#000; color:#fff; }
+  .esl .red { color:#c00000; }
+  .esl .upd { position:absolute; right:6px; bottom:3px; font-size:11px; }
+  .esl hr { border:0; border-top:2px solid #000; margin:0; }
+</style>
+</head>
+<body>
+<h1>Family OS 화면 시안 — Phase 0</h1>
+<p class="note">레이아웃 방향을 확인하기 위한 정적 시안입니다. 데이터는 모두 가상입니다. iPad는 가로 1180×820(실기기 해상도는 확인 후 맞춤), ESL은 실제 픽셀 크기를 2배로 확대해 보여 줍니다(검정·흰색·빨강 3색, 4.2" BWR 가정). 옷방은 기기 모델을 확인하기 전이라 250×122로 가정했습니다.</p>
+
+<h2>1. 주방 iPad — 홈</h2>
+<div class="ipad">
+  <nav>
+    <a class="on"><b>🏠</b>홈</a><a><b>🧊</b>재고</a><a><b>🍲</b>식단</a><a><b>📥</b>입고</a><a><b>🛒</b>장보기</a><a><b>👨‍👩‍👧‍👦</b>가족</a>
+    <div class="spacer"></div><a><b>💡</b>스마트홈</a>
+  </nav>
+  <main>
+    <div class="top">
+      <div class="date">12월 16일 (수)</div>
+      <div class="wx">🌧 6° / 1° · 오후 비 70% · 내일 맑음 -3°/4°</div>
+      <div class="grow"></div>
+      <div class="timer"><span>⏱ 감자국 07:42</span><span>⏱ 밥 뜸 02:10</span><span class="add">＋ 타이머</span></div>
+    </div>
+
+    <div class="alert">
+      <b>내일 어린이집 점심: 동태국</b>
+      <span>진솔이 대체 국 챙기기 · 재고 후보: 소고기뭇국(냉동 3), 감자국(냉장 1)</span>
+      <span class="opt"><span class="chip warn">성분 확인 필요: 어묵볶음</span></span>
+    </div>
+
+    <section class="card kids">
+      <h3>아이들 먹을 것 <small>냉장고② ESL과 동일</small></h3>
+      <div class="sub">바로 데우기</div>
+      <div class="row"><span class="n">소고기뭇국</span><span class="chip frz">냉동</span><span class="q">3회분</span><span class="btns"><button>−1</button></span></div>
+      <div class="row"><span class="n">감자국 <span class="chip soon">먼저</span></span><span class="chip fri">냉장</span><span class="q">1회분</span><span class="btns"><button>−1</button></span></div>
+      <div class="row"><span class="n">흰죽 소분</span><span class="chip frz">냉동</span><span class="q">4회분</span><span class="btns"><button>−1</button></span></div>
+      <div class="row"><span class="n">시금치무침</span><span class="chip fri">냉장</span><span class="q">2회분</span><span class="btns"><button>−1</button></span></div>
+      <div class="sub">바로 조리하기</div>
+      <div class="row"><span class="n">구이용 소고기</span><span class="chip fri">냉장</span><span class="q">2회분</span><span class="btns"><button>−1</button></span></div>
+      <div class="row"><span class="n">닭고기 완자</span><span class="chip frz">냉동</span><span class="q">6개</span><span class="btns"><button>−1</button></span></div>
+      <div class="row"><span class="n">한우 떡갈비</span><span class="chip frz">냉동</span><span class="q">4개</span><span class="btns"><button>−1</button></span></div>
+      <div class="btns" style="margin-top:10px"><button>＋ 만들어 놨어요</button><button>🎤 말로 입력</button></div>
+    </section>
+
+    <section class="card">
+      <h3>먼저 먹어야 할 것 <small>표시 기한 / 예상</small></h3>
+      <div class="row"><span class="n">두부</span><span class="chip warn">기한 12/17</span><span class="q">1모</span></div>
+      <div class="row"><span class="n">감자국</span><span class="chip soon">조리 3일째</span><span class="q">1회분</span></div>
+      <div class="row"><span class="n">요거트</span><span class="chip soon">기한 12/19</span><span class="q">4개</span></div>
+      <div class="row"><span class="n">다진 돼지고기</span><span class="chip soon">냉동 41일 (예상)</span><span class="q">300g</span></div>
+    </section>
+
+    <section class="card">
+      <h3>보유 식재료 <small>냉장 18 · 냉동 23 · 실온 31</small></h3>
+      <div class="row"><span class="n">우유 170ml</span><span class="q">9개</span><span class="btns"><button>하나 먹음</button></span></div>
+      <div class="row"><span class="n">계란</span><span class="q">4개</span><span class="chip warn">부족</span></div>
+      <div class="row"><span class="n">아기 치즈</span><span class="q">12장</span></div>
+      <div class="row"><span class="n">양파</span><span class="q">있음</span><span class="btns"><button>부족</button><button>없음</button></span></div>
+    </section>
+
+    <section class="card">
+      <h3>장보기 <small>금 21:00 주문 리마인드 · 토 오전 배송 목표</small></h3>
+      <div class="row"><span class="n">계란 30구</span><span class="alertsmall">토요일 소진 예상</span><span class="q">1판</span></div>
+      <div class="row"><span class="n">두부</span><span class="alertsmall">직접 추가</span><span class="q">2모</span></div>
+      <div class="row"><span class="n">소고기 국거리</span><span class="alertsmall">뭇국 재고 부족 예정</span><span class="q">500g</span></div>
+      <div class="sub">단골 상품 바로 주문</div>
+      <div class="buy"><div><b>🥛 우유</b><i>쿠팡 · 18개</i></div><div><b>🥚 계란</b><i>쿠팡 · 30구</i></div><div><b>🧀 아기치즈</b><i>네이버 · 3팩</i></div></div>
+    </section>
+
+    <section class="card">
+      <h3>오늘 추천 메뉴 <small>보유 재료 기반</small></h3>
+      <div class="row"><span class="n">두부 달걀찜 (두부 먼저 소진)</span></div>
+      <div class="row"><span class="n">돼지고기 감자조림</span></div>
+      <div class="alertsmall" style="margin-top:6px">아이용 재료·알레르기는 직접 확인해 주세요</div>
+    </section>
+  </main>
+</div>
+
+<h2>2. 전자잉크 4종 (실제 픽셀 × 2)</h2>
+<div class="esls">
+
+  <!-- 냉장고 ① 내일 준비 -->
+  <div class="esl-wrap">
+    <div class="cap"><b>냉장고 ① 내일 준비</b> · 4.2" 400×300 · 12/18/21시</div>
+    <div class="bezel"><div class="esl x2" style="width:400px;height:300px">
+      <div class="inv" style="padding:6px 10px;font-size:26px;font-weight:800">⚠ 내일 생선국! 진솔이 국 준비</div>
+      <div style="display:flex;padding:6px 10px 4px;align-items:baseline;gap:10px">
+        <div style="font-size:24px;font-weight:800">12/17 (목)</div>
+        <div style="font-size:22px">☀ <b>4°</b> / <span class="red"><b>-3°</b></span></div>
+        <div style="margin-left:auto;font-size:16px">비 0%</div>
+      </div>
+      <div style="padding:0 10px 6px;font-size:17px">아이: 두꺼운 패딩·장갑·모자</div>
+      <hr>
+      <div style="padding:6px 10px;font-size:19px;line-height:1.35">
+        <b>진솔</b> 여벌 내복, 물티슈<br>
+        <b>진휘</b> 기저귀 1팩<br>
+        <span class="red"><b>대체 국:</b></span> 소고기뭇국(냉동) 해동
+      </div>
+      <div class="upd">갱신 21:00</div>
+    </div></div>
+  </div>
+
+  <!-- 냉장고 ② 아이 먹거리 -->
+  <div class="esl-wrap">
+    <div class="cap"><b>냉장고 ② 아이들 먹을 것</b> · 4.2" 400×300 · 재고 변경 시</div>
+    <div class="bezel"><div class="esl x2" style="width:400px;height:300px">
+      <div class="inv" style="padding:5px 10px;font-size:22px;font-weight:800">아이들 먹을 것</div>
+      <div style="padding:4px 10px 0;font-size:15px;font-weight:800">[바로 데우기]</div>
+      <div style="padding:0 10px;font-size:19px;line-height:1.3">
+        소고기뭇국 <b>3회</b> (냉동)<br>
+        감자국 <b>1회</b> (냉장)<br>
+        흰죽 <b>4회</b> (냉동) · 시금치 <b>2회</b>
+      </div>
+      <div style="padding:4px 10px 0;font-size:15px;font-weight:800">[바로 조리하기]</div>
+      <div style="padding:0 10px;font-size:19px;line-height:1.3">
+        구이용 소고기 <b>2회</b> (냉장)<br>
+        닭고기 완자 <b>6개</b> · 떡갈비 <b>4개</b>
+      </div>
+      <div class="red" style="position:absolute;left:10px;bottom:6px;font-size:20px;font-weight:800">▶ 감자국 먼저 먹기</div>
+      <div class="upd">갱신 18:42</div>
+    </div></div>
+  </div>
+
+  <!-- 현관 -->
+  <div class="esl-wrap">
+    <div class="cap"><b>현관 외출 점검</b> · 4.2" 400×300 · 06시, 등원 직전</div>
+    <div class="bezel"><div class="esl x2" style="width:400px;height:300px">
+      <div class="inv" style="height:88px;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900">진솔이 국 챙겨!</div>
+      <div style="display:flex;padding:8px 10px 2px;align-items:baseline;gap:10px">
+        <div style="font-size:22px;font-weight:800">12/17 (목)</div>
+        <div style="font-size:22px">☀ 4° / -3°</div>
+        <div style="margin-left:auto;font-size:18px;font-weight:800">우산 ✕</div>
+      </div>
+      <div style="padding:0 10px 6px;font-size:17px">패딩·장갑·모자 (등원 08시 -2°)</div>
+      <hr>
+      <div style="padding:6px 10px;font-size:20px;line-height:1.35">
+        <b>진솔</b> 국 보온병 · 여벌 내복<br>
+        <b>진휘</b> 기저귀 1팩<br>
+        <span class="red">하원: 할머니 (17:00)</span>
+      </div>
+      <div class="upd">갱신 07:50</div>
+    </div></div>
+  </div>
+
+  <!-- 옷방 -->
+  <div class="esl-wrap">
+    <div class="cap"><b>옷방 성인 날씨</b> · 기존 기기(250×122 가정) · 05시</div>
+    <div class="bezel"><div class="esl x2" style="width:250px;height:122px">
+      <div style="display:flex;padding:4px 6px 0;align-items:baseline;gap:6px">
+        <div style="font-size:15px;font-weight:800">12/17 목</div>
+        <div style="margin-left:auto;font-size:26px;font-weight:900">☀ 4°<span style="font-size:18px">/-3°</span></div>
+      </div>
+      <div style="padding:0 6px;font-size:13px">출근 08시 <b>-2°</b> · 퇴근 19시 <b>1°</b></div>
+      <hr style="margin:3px 0">
+      <div style="padding:0 6px;font-size:17px;font-weight:800">롱패딩 · 목도리</div>
+      <div style="padding:0 6px;font-size:13px">우산 필요 없음 · 미세먼지 보통</div>
+      <div class="upd" style="font-size:9px">05:00</div>
+    </div></div>
+  </div>
+</div>
+
+<h2>3. 실패·없음 표기 예 (냉장고 ①)</h2>
+<div class="esls">
+  <div class="esl-wrap">
+    <div class="cap">키즈노트 수집 실패 시 — "없음"과 다르게 표시</div>
+    <div class="bezel"><div class="esl x2" style="width:400px;height:300px">
+      <div style="display:flex;padding:8px 10px;align-items:baseline;gap:10px">
+        <div style="font-size:24px;font-weight:800">12/17 (목)</div>
+        <div style="font-size:22px">☀ 4° / -3°</div>
+      </div>
+      <hr>
+      <div style="padding:8px 10px;font-size:19px;line-height:1.4">
+        <b>진솔</b> 준비물 <u>확인 불가</u><br>
+        <b>진휘</b> 준비물 <u>확인 불가</u>
+      </div>
+      <div class="red" style="margin:6px 10px;border:3px solid #c00000;padding:6px 8px;font-size:18px;font-weight:800">! 키즈노트 확인 실패 (06:00)<br><span style="font-size:15px;font-weight:600">식단·준비물을 앱에서 직접 확인</span></div>
+      <div class="upd">갱신 12:00</div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

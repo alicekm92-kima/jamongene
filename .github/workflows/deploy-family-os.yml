@@ -1,0 +1,35 @@
+name: Deploy Family OS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'family-os/**'
+      - '.github/workflows/deploy-family-os.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: family-os-deployment
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # Runs only after a push to protected main, never on pull requests.
+    runs-on: [self-hosted]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test
+        working-directory: family-os
+        # Tests use fakes only: no Kidsnote, Codex, HA or network.
+        env:
+          FAMILY_OS_LLM: 'off'
+        run: /opt/homebrew/bin/node --test "tests/*.test.mjs"
+      - name: Install release and restart
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: zsh family-os/deploy/deploy-family-os.sh
