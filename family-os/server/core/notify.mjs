@@ -1,5 +1,5 @@
 // Push to a phone through Home Assistant's mobile_app notify service (HA REST, no HA changes).
-import { readFileSync } from 'node:fs';
+import { readHaToken } from './ha.mjs';
 
 export function createHaNotifier({ url, tokenFile, service, fetchImpl = fetch }) {
   if (!url || !tokenFile || !service) return null;
@@ -7,9 +7,7 @@ export function createHaNotifier({ url, tokenFile, service, fetchImpl = fetch })
   return {
     target: `notify.${service}`,
     async send({ title, message, link }) {
-      // The token file holds the bare token (optionally KEY=token); never log it.
-      const raw = readFileSync(tokenFile, 'utf8').trim();
-      const token = raw.includes('=') ? raw.slice(raw.indexOf('=') + 1).trim() : raw;
+      const token = readHaToken(tokenFile);
       const res = await fetchImpl(`${url.replace(/\/$/, '')}/api/services/notify/${service}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
