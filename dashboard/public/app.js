@@ -1065,6 +1065,9 @@ renderClock();
 renderHome();
 refresh();
 checkQuiet();
+// 길게 눌렀을 때 뜨는 메뉴(복사·이미지 저장 등)를 막습니다. 입력 칸에서는 그대로 둡니다.
+document.addEventListener('contextmenu',event => {if (!event.target.closest('input, textarea, select, [contenteditable]')) event.preventDefault();});
+document.addEventListener('selectstart',event => {if (!event.target.closest?.('input, textarea, select, [contenteditable]')) event.preventDefault();});
 // 화면 확대 막기: 두 손가락 확대와 아이패드 확대 동작을 막습니다(두 번 톡톡 확대는 CSS touch-action으로 막음).
 document.addEventListener('gesturestart',event => event.preventDefault());
 document.addEventListener('touchmove',event => {if (event.touches.length > 1) event.preventDefault();},{passive:false});
