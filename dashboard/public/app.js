@@ -370,14 +370,16 @@ function voiceRecorder(pair, onSent) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({audio:true});
       if (!active) {stream.getTracks().forEach(track => track.stop()); return;}
-      recorder = new MediaRecorder(stream);
+      // 어느 기기에서나 재생되도록 MP4(AAC)를 먼저 쓰고, 안 되면 WebM으로 녹음합니다.
+      const recordType = ['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(type => MediaRecorder.isTypeSupported?.(type));
+      recorder = new MediaRecorder(stream,{...(recordType ? {mimeType:recordType} : {}),audioBitsPerSecond:64000});
       const chunks = [];
       recorder.ondataavailable = event => {if (event.data.size) chunks.push(event.data);};
       recorder.onstop = () => {
         stream.getTracks().forEach(track => track.stop());
         clearTimeout(timer);
         if (!active) return;
-        recording = new Blob(chunks,{type:recorder.mimeType || chunks[0]?.type || 'audio/webm'});
+        recording = new Blob(chunks,{type:(recorder.mimeType || recordType || chunks[0]?.type || 'audio/mp4').split(';')[0]});
         if (url) URL.revokeObjectURL(url);
         url = URL.createObjectURL(recording);
         player.src = url;

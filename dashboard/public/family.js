@@ -83,7 +83,7 @@ export function nextFor(id, time) {
 export const musicMinutes = 10;
 export const musicSources = [
   {id:'kongsuni', image:'/characters/kongsuni.webp', name:'콩순이', emoji:'👧', color:'#ffdde4', lists:['OLAK5uy_ldOWSyy8zVCTOqHnehGHw94xoZZ5OK-H0'], videos:[]},
-  {id:'tayo', image:'/characters/tayo.webp', name:'타요', emoji:'🚌', color:'#d3ecfb', lists:['OLAK5uy_ntKVRgDCG9LjB8CEDqpnqbOkbOfxkdyC4'], videos:['jqvFoHFpMdc', 'Nb-LyFjQ-cU', 'zL3i8QgLd84', 'cX7hYULIWA8']},
+  {id:'tayo', image:'/characters/tayo.webp', name:'타요', emoji:'🚌', color:'#d3ecfb', lists:[], videos:['jqvFoHFpMdc', 'Nb-LyFjQ-cU', 'zL3i8QgLd84', 'cX7hYULIWA8', 'UOEw819eSIE', 'nPW8aH0IwN4', 'B8bhfOINRNg', '7p3niXO8Qqk', 'EdId-tWuTSI', 'Hvbw5EL3E54', 'SdCl94D0HEQ', 'jpRhK0-o2ww', 'pEv2QX2O6lU', 'D0pr_W9wu7A']},
   {id:'titipo', image:'/characters/titipo.webp', name:'띠띠뽀', emoji:'🚂', color:'#ffe9cf', lists:['OLAK5uy_nX7SgzMhicS1tUAO6ptA1eVwTMCCgHVfs'], videos:[]},
 ];
 
