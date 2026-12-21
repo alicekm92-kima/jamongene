@@ -7,10 +7,11 @@ import asyncio
 from collections.abc import Awaitable, Mapping
 from dataclasses import dataclass, field
 import logging
+import time
 from typing import TYPE_CHECKING, Any
 
 from bleak import BleakClient
-from blesession import DeviceError, SessionTrace, ble_session, stages
+from blesession import DeviceError, GattMismatch, SessionTrace, ble_session, stages
 from bluetooth_sensor_state_data import BluetoothData
 from sensor_state_data import BinarySensorDeviceClass, SensorLibrary
 
@@ -20,6 +21,38 @@ if TYPE_CHECKING:
     from PIL import Image
 
 _LOGGER = logging.getLogger(__name__)
+
+STALE_GATT_COOLDOWN_S = 300.0
+"""How long after clearing a tag's cached GATT services a GattMismatch is final again.
+
+The BLE stack (bleak / bleak_retry_connector) keeps the services it found on a
+tag's first connection and reuses them on every later connect. If that first
+discovery was incomplete, every write fails with "characteristic … is missing"
+although the tag exposes it (seen on a PSJ-266 whose BlueZ objects listed the
+notify characteristic). Clearing that cache once and retrying fixes it; within
+the cooldown a mismatch is taken as real (another model or firmware) and not
+retried, so a tag that truly lacks the profile does not loop.
+"""
+
+_stale_gatt_cleared: dict[str, float] = {}
+
+
+async def _clear_stale_gatt_cache(client: BleakClient, address: str) -> bool:
+    """Drop the cached services for `address` once per cooldown; True if cleared."""
+    now = time.monotonic()
+    last = _stale_gatt_cleared.get(address)
+    if last is not None and now - last < STALE_GATT_COOLDOWN_S:
+        return False
+    _stale_gatt_cleared[address] = now
+    clear = getattr(client, "clear_cache", None)
+    if clear is None:
+        return False
+    try:
+        return bool(await clear())
+    except Exception:  # noqa: BLE001 - a failed clear just leaves the error final
+        _LOGGER.debug("Could not clear cached GATT services for %s", address, exc_info=True)
+        return False
+
 
 CONNECT_ATTEMPTS = 2
 """Connection attempts inside one write attempt.
@@ -435,14 +468,29 @@ class EslProtocol(ABC):
         """
         trace = trace if trace is not None else self.new_trace()
         async with ble_session(ble_device, trace=trace, max_attempts=CONNECT_ATTEMPTS) as client:
-            return await self.write_session(
-                client,
-                ble_device.address,
-                preset,
-                prepared,
-                pacing_s=pacing_s,
-                trace=trace,
-            )
+            try:
+                return await self.write_session(
+                    client,
+                    ble_device.address,
+                    preset,
+                    prepared,
+                    pacing_s=pacing_s,
+                    trace=trace,
+                )
+            except GattMismatch as exc:
+                # A final mismatch may only be a stale services cache: clear it
+                # and let the attempt loop retry once (see STALE_GATT_COOLDOWN_S).
+                if exc.retryable or not await _clear_stale_gatt_cache(client, ble_device.address):
+                    raise
+                trace.note(gatt_cache_cleared=True)
+                _LOGGER.info(
+                    "Cleared cached GATT services for %s after: %s; retrying",
+                    ble_device.address,
+                    exc,
+                )
+                raise GattMismatch(
+                    f"{exc} (cached services cleared, retrying)", retryable=True
+                ) from exc
 
     async def write_image(
         self,

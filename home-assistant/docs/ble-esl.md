@@ -40,3 +40,13 @@ status turns `end`) and on HA start, with no delay and `debounce_override_ms: 0`
 3. Test a new payload against a non-production label first when one is
    available. Use `write_guarded` for automated updates.
 4. Do not commit label MAC addresses, credentials, `.storage` data, or fonts.
+
+## Stale GATT services cache
+
+The BLE stack keeps the services found on a tag's first connection and reuses
+them. If that discovery was incomplete, every write fails with
+`characteristic … is missing` although the tag exposes it (closet PSJ-266,
+2026-12). `esl_ble/base.py` now clears that cache once and retries when a
+write ends in a final `GattMismatch`; within 5 minutes a repeat is treated as
+a real profile mismatch. Manual fix on older code: `bluetoothctl remove <MAC>`
+for that tag only, then write again.
