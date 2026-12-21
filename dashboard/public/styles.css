@@ -438,3 +438,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 @media not all and (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   .photo-track { height: 62vh; }
 }
+
+/* 길게 눌러도 글자가 선택되거나, 그림 저장·복사 메뉴가 뜨지 않게 합니다(입력 칸은 제외). */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img, svg, canvas, a { -webkit-user-drag: none; }

@@ -78,11 +78,12 @@ export function nextFor(id, time) {
   return tomorrow ? `내일 ${hourLabel(tomorrow[0])} · ${tomorrow[1]}` : '';
 }
 
-// 신나는 동요: 캐릭터별 유튜브 노래. list는 재생목록(채널 전체는 UC를 UU로 바꾼 업로드 목록), videos는 노래 하나씩입니다.
+// 신나는 동요: 캐릭터별 유튜브 노래. lists는 앨범·재생목록(OLAK5uy_…, PL…), videos는 노래 하나씩입니다.
+// 유튜브 뮤직 아티스트 채널의 '전체 업로드'(UU…)는 플레이어가 열어 주지 않는 경우가 많아 쓰지 않습니다.
 export const musicMinutes = 10;
 export const musicSources = [
-  {id:'kongsuni', image:'/characters/kongsuni.webp', name:'콩순이', emoji:'👧', color:'#ffdde4', lists:['UUxGQfwFKkUK2x5AovFq1Bdg'], videos:[]},
-  {id:'tayo', image:'/characters/tayo.webp', name:'타요', emoji:'🚌', color:'#d3ecfb', lists:['OLAK5uy_ntKVRgDCG9LjB8CEDqpnqbOkbOfxkdyC4'], videos:['jqvFoHFpMdc', 'Nb-LyFjQ-cU', 'zL3i8QgLd84', 'cX7hYULIWA8']},
+  {id:'kongsuni', image:'/characters/kongsuni.webp', name:'콩순이', emoji:'👧', color:'#ffdde4', lists:['OLAK5uy_ldOWSyy8zVCTOqHnehGHw94xoZZ5OK-H0'], videos:[]},
+  {id:'tayo', image:'/characters/tayo.webp', name:'타요', emoji:'🚌', color:'#d3ecfb', lists:[], videos:['jqvFoHFpMdc', 'Nb-LyFjQ-cU', 'zL3i8QgLd84', 'cX7hYULIWA8', 'UOEw819eSIE', 'nPW8aH0IwN4', 'B8bhfOINRNg', '7p3niXO8Qqk', 'EdId-tWuTSI', 'Hvbw5EL3E54', 'SdCl94D0HEQ', 'jpRhK0-o2ww', 'pEv2QX2O6lU', 'D0pr_W9wu7A']},
   {id:'titipo', image:'/characters/titipo.webp', name:'띠띠뽀', emoji:'🚂', color:'#ffe9cf', lists:['OLAK5uy_nX7SgzMhicS1tUAO6ptA1eVwTMCCgHVfs'], videos:[]},
 ];
 

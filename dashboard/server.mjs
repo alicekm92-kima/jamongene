@@ -51,6 +51,16 @@ const staticTypes = {
   '/manifest.webmanifest':'application/manifest+json', '/icon.png':'image/png','/icon-512.png':'image/png','/meadow.webp':'image/webp',
 };
 const audio = new Set(['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/aac','audio/x-m4a']);
+// 녹음 파일의 실제 형식을 앞부분 바이트로 알아냅니다. 기기마다 형식 이름을 다르게 붙여도(예: video/webm) 저장할 수 있게 합니다.
+function recordingType(bytes) {
+  if (bytes.length < 12) return null;
+  if (bytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))) return 'audio/webm';
+  if (bytes.toString('latin1',4,8) === 'ftyp') return 'audio/mp4';
+  if (bytes.toString('latin1',0,4) === 'OggS') return 'audio/ogg';
+  if (bytes.toString('latin1',0,4) === 'RIFF') return 'audio/wav';
+  if (bytes.toString('latin1',0,3) === 'ID3' || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)) return 'audio/mpeg';
+  return null;
+}
 const albumMedia = new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);
 const assets = new Map();
 for (const [url, type] of Object.entries(staticTypes)) {
@@ -342,10 +352,16 @@ const routes = async (req,res) => {
   }
   if (method === 'POST' && pathname === '/api/letters') {
     const sender = searchParams.get('from'), recipient = searchParams.get('to');
-    const mime = req.headers['content-type']?.split(';')[0];
-    requireInput(ids.has(sender) && ids.has(recipient) && sender !== recipient && audio.has(mime),'편지 정보나 오디오 형식을 확인해 주세요.');
+    requireInput(ids.has(sender) && ids.has(recipient) && sender !== recipient,'보내는 사람과 받는 사람을 확인해 주세요.');
+    const label = req.headers['content-type']?.split(';')[0] || '';
+    const body = await read(req,12*1024*1024);
+    const mime = recordingType(body) || (audio.has(label) ? label : null);
+    if (!mime) {
+      console.error('Letter rejected:',{label,size:body.length,head:body.subarray(0,12).toString('hex')});
+      throw error(400,body.length < 12 ? '녹음이 너무 짧아요. 다시 녹음해 주세요.' : '이 기기의 녹음 형식을 저장하지 못했어요.');
+    }
     const id = randomUUID();
-    storeFile('letters',[id,sender,recipient,mime,nowISOString(),null],await read(req,12*1024*1024));
+    storeFile('letters',[id,sender,recipient,mime,nowISOString(),null,0],body);
     return json(res,{id},201);
   }
   const letter = /^\/api\/letters\/([a-f\d-]{36})\/(audio|read|star)$/.exec(pathname);

@@ -370,14 +370,16 @@ function voiceRecorder(pair, onSent) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({audio:true});
       if (!active) {stream.getTracks().forEach(track => track.stop()); return;}
-      recorder = new MediaRecorder(stream);
+      // 어느 기기에서나 재생되도록 MP4(AAC)를 먼저 쓰고, 안 되면 WebM으로 녹음합니다.
+      const recordType = ['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(type => MediaRecorder.isTypeSupported?.(type));
+      recorder = new MediaRecorder(stream,{...(recordType ? {mimeType:recordType} : {}),audioBitsPerSecond:64000});
       const chunks = [];
       recorder.ondataavailable = event => {if (event.data.size) chunks.push(event.data);};
       recorder.onstop = () => {
         stream.getTracks().forEach(track => track.stop());
         clearTimeout(timer);
         if (!active) return;
-        recording = new Blob(chunks,{type:recorder.mimeType || chunks[0]?.type || 'audio/webm'});
+        recording = new Blob(chunks,{type:(recorder.mimeType || recordType || chunks[0]?.type || 'audio/mp4').split(';')[0]});
         if (url) URL.revokeObjectURL(url);
         url = URL.createObjectURL(recording);
         player.src = url;
@@ -1065,6 +1067,9 @@ renderClock();
 renderHome();
 refresh();
 checkQuiet();
+// 길게 눌렀을 때 뜨는 메뉴(복사·이미지 저장 등)를 막습니다. 입력 칸에서는 그대로 둡니다.
+document.addEventListener('contextmenu',event => {if (!event.target.closest('input, textarea, select, [contenteditable]')) event.preventDefault();});
+document.addEventListener('selectstart',event => {if (!event.target.closest?.('input, textarea, select, [contenteditable]')) event.preventDefault();});
 // 화면 확대 막기: 두 손가락 확대와 아이패드 확대 동작을 막습니다(두 번 톡톡 확대는 CSS touch-action으로 막음).
 document.addEventListener('gesturestart',event => event.preventDefault());
 document.addEventListener('touchmove',event => {if (event.touches.length > 1) event.preventDefault();},{passive:false});
