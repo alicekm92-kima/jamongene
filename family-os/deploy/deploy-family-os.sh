@@ -34,6 +34,7 @@ fi
 # The launchd entry scripts live outside releases so the plists never need to change.
 install -m 755 "$release_dir/deploy/run-family-os.sh" "$deploy_root/bin/run-family-os.sh"
 install -m 755 "$release_dir/deploy/run-menu-monthly.sh" "$deploy_root/bin/run-menu-monthly.sh"
+install -m 755 "$release_dir/deploy/run-esl-closet.sh" "$deploy_root/bin/run-esl-closet.sh"
 
 next_link="$deploy_root/.current.next.$$"
 ln -s "releases/$release_id" "$next_link"
