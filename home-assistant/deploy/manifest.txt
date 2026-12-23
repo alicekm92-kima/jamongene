@@ -2,3 +2,4 @@
 # The directory is included by Home Assistant through
 # /config/github-managed/packages after the first deployment.
 packages/dishwasher_esl.yaml
+packages/closet_weather_esl.yaml
