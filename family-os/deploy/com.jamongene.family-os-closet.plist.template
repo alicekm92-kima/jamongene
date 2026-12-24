@@ -6,11 +6,11 @@
     <string>/Users/hakyungkim/Applications/jamongene-family-os/bin/run-esl-closet.sh</string>
   </array>
   <key>WorkingDirectory</key><string>/Users/hakyungkim/Applications/jamongene-family-os</string>
-  <!-- 05:00 and 12:00 show today, 20:00 shows tomorrow. The label is only written when the content changed. -->
+  <!-- 21:00 shows tomorrow; 03:00 and 08:00 re-check today. The label is only written when the content changed. -->
   <key>StartCalendarInterval</key><array>
-    <dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>0</integer></dict>
-    <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>0</integer></dict>
-    <dict><key>Hour</key><integer>20</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>8</integer><key>Minute</key><integer>0</integer></dict>
   </array>
   <key>StandardOutPath</key><string>/Users/hakyungkim/Library/Logs/JamongeneFamilyOS/closet.out.log</string>
   <key>StandardErrorPath</key><string>/Users/hakyungkim/Library/Logs/JamongeneFamilyOS/closet.err.log</string>

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Refresh the 옷방 ESL. launchd runs it at 05:00 (today) and 20:00 (tomorrow).
+// Refresh the 옷방 ESL. launchd runs it at 21:00 (tomorrow), 03:00 and 08:00 (today).
 // Usage: node scripts/esl-closet.mjs [--dry-run] [--force] [--now YYYY-MM-DDTHH:MM]
 import { join, resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';

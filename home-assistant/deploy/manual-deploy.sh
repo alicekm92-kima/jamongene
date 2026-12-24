@@ -64,6 +64,9 @@ set -eu
 tar -C "$REMOTE_LIVE" -cf "$REMOTE_ROLLBACK" . 2>/dev/null || true
 cp "$REMOTE_CONFIG" "$REMOTE_CONFIG_ROLLBACK"
 cp "$REMOTE_AUTOMATIONS" "$REMOTE_AUTOMATIONS_ROLLBACK"
+# Mirror the manifest: a package removed from Git is removed from HA too.
+# The previous contents are in $REMOTE_ROLLBACK if validation fails.
+rm -rf "$REMOTE_LIVE" && mkdir -p "$REMOTE_LIVE"
 cp -a "$REMOTE_STAGE"/. "$REMOTE_LIVE"/
 
 # This one-time root include leaves all UI-managed files in place. Git owns

@@ -34,21 +34,10 @@ status turns `end`) and on HA start, with no delay and `debounce_override_ms: 0`
 
 ## Dressing-room (옷방) weather screen
 
-`managed/packages/closet_weather_esl.yaml` defines `sensor.closet_weather`
-(REST, Open-Meteo, every 30 minutes, home-zone coordinates) and the automation
-`closet_weather_esl_refresh`. It uses the same fields and weather-code labels as
-the family dashboard (`dashboard/server.mjs`). The label is found at run time as
-the BLE ESL device whose name contains `옷방`; no device ID is committed.
-Triggers: sensor state/attribute change, 00:00:30 (date rollover), HA start.
-The layout assumes a 296×152 BWRY panel.
-
-| Element | Content |
-| --- | --- |
-| Header | `오늘 날씨` and `MM/DD (요일)`, rule at y=30 |
-| Now | weather icon (red when sunny) and current temperature, 48 px |
-| Summary | weather label, `최고`(red)/`최저`, `강수 N%` |
-| Hours | 9/12/15/18/21 시 with icon and temperature |
-| Fallback | `날씨 정보 없음` when the sensor has no forecast |
+Owned by Family OS, not Home Assistant: `family-os/server/esl/closet.mjs` builds
+the payload and `family-os/scripts/esl-closet.mjs` sends it through
+`ble_esl.write_guarded` at 21:00 (tomorrow), 03:00 and 08:00 (today), only when
+the content changed. Do not add an HA automation that writes to this label.
 
 ## Change rules
 

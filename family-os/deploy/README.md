@@ -6,7 +6,7 @@
 - 릴리스: `~/Applications/jamongene-family-os/releases/<sha>`, `current` 심볼릭 링크로 원자적 전환, 최근 5개 보관.
 - 서버: launchd `com.jamongene.family-os`, `127.0.0.1:39200`, 배포 후 `/api/health` 확인.
 - 식단 확인: launchd `com.jamongene.family-os-menu`, 매일 09:10.
-- 옷방 ESL: launchd `com.jamongene.family-os-closet`, 05:00·12:00(오늘), 20:00(내일). 내용이 바뀐 경우에만 전송.
+- 옷방 ESL: launchd `com.jamongene.family-os-closet`, 21:00(내일), 03:00·08:00(오늘 다시 확인). 내용이 바뀐 경우에만 전송.
 - 데이터: `~/Library/Application Support/JamongeneFamilyOS/data` (배포가 건드리지 않음).
 - 개인 설정: `~/.config/family-os/kidsnote.env`, `~/.config/family-os/family.json` (저장소 밖).
 - 선택 env 파일: `~/Library/Application Support/JamongeneFamilyOS/family-os.env`
