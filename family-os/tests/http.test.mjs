@@ -29,6 +29,16 @@ test('HTTP API: list, act, undo, errors', async t => {
   assert.equal(bad.status, 409);
   assert.match(bad.body.error, /남은 양/);
   assert.equal((await call('GET', '/api/nope')).status, 404);
+  // iPad inventory page and the routes it reads.
+  const page = await fetch(base + '/');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /<title>재고<\/title>/);
+  const overview = (await call('GET', '/api/inventory/overview')).body;
+  assert.equal(overview.find(o => o.name === '계란').low, true);
+  assert.ok(Array.isArray((await call('GET', '/api/inventory/due')).body));
+  const recent = (await call('GET', '/api/transactions/recent?limit=5')).body;
+  assert.equal(recent.length, 5);
+  assert.equal(recent[0].kind, 'undo');
   const foreign = await fetch(base + '/api/ingredients', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
   assert.equal(foreign.status, 403);
   // Through the tunnel without Cloudflare Access: refused, pages included.
