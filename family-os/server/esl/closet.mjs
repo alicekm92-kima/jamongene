@@ -76,15 +76,21 @@ const fit = (text, sizes, room) => sizes.find(sz => textWidth(text, sz) <= room)
 export function closetPayload(m, updated) {
   const red = 'red';
   const bottom = fit(`${m.umbrella.text}   ${m.dust.text}`, [15, 14, 13, 12], 280);
+  // Temperatures lead; the outfit is a one-line hint under the rule.
   return [
-    { type: 'text', value: m.date, x: 8, y: 4, size: 22, font: 'NotoSansKR-Bold.ttf' },
-    { type: 'text', value: m.sky + (m.swing ? ' · 일교차 큼' : ''), x: 8, y: 32, size: 15 },
-    { type: 'icon', value: m.icon, x: 176, y: 4, size: 34 },
-    { type: 'text', value: `${m.max}°`, x: 288, y: 0, size: 32, anchor: 'rt', font: 'NotoSansKR-Bold.ttf', color: m.max >= 30 ? red : 'black' },
-    { type: 'text', value: `최저 ${m.min}°`, x: 288, y: 36, size: 15, anchor: 'rt', color: m.min <= -10 ? red : 'black' },
-    { type: 'text', value: m.commute, x: 8, y: 56, size: fit(m.commute, [15, 14, 13], 280) },
-    { type: 'line', x_start: 6, y_start: 79, x_end: 290, y_end: 79, fill: 'black', width: 2 },
-    { type: 'text', value: m.outfit, x: 8, y: 84, size: fit(m.outfit, [28, 26, 24, 22, 20, 18], 280), font: 'NotoSansKR-Bold.ttf' },
+    { type: 'text', value: m.date, x: 8, y: 4, size: 18, font: 'NotoSansKR-Bold.ttf' },
+    { type: 'icon', value: m.icon, x: 6, y: 30, size: 22 },
+    { type: 'text', value: m.sky + (m.swing ? ' · 일교차 큼' : ''), x: 32, y: 32, size: 15 },
+    {
+      type: 'rich_text', x: 288, y: 28, size: 30, align: 'right', spans: [
+        { text: `${m.max}°`, size: 50, font: 'NotoSansKR-Bold.ttf', color: m.max >= 30 ? red : 'black' },
+        { text: ' / ', size: 22 },
+        { text: `${m.min}°`, size: 30, color: m.min <= -10 ? red : 'black' },
+      ],
+    },
+    { type: 'text', value: m.commute, x: 8, y: 58, size: fit(m.commute, [17, 16, 15], 280) },
+    { type: 'line', x_start: 6, y_start: 83, x_end: 290, y_end: 83, fill: 'black', width: 2 },
+    { type: 'text', value: m.outfit, x: 8, y: 90, size: fit(m.outfit, [20, 18, 16], 280), font: 'NotoSansKR-Bold.ttf' },
     { type: 'text', value: m.umbrella.text, x: 8, y: 122, size: bottom, color: m.umbrella.alert ? red : 'black' },
     { type: 'text', value: m.dust.text, x: 288, y: 122, size: bottom, anchor: 'rt', color: m.dust.alert ? red : 'black' },
     { type: 'text', value: updated, x: 288, y: 140, size: 10, anchor: 'rt' },
