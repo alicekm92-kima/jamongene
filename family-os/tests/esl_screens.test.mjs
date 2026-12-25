@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../server/db/index.mjs';
 import { textWidth } from '../server/esl/closet.mjs';
-import { doorPayload, kidsPayload, menuModel, prepPayload, SCREEN_SIZE } from '../server/esl/screens.mjs';
+import { doorPayload, KIDS_OUTFIT, kidsOutfitFor, kidsPayload, menuModel, prepPayload, SCREEN_SIZE } from '../server/esl/screens.mjs';
 import { createEslScreens, runScreen } from '../server/esl/screens_job.mjs';
 import { assertEslTarget } from '../server/esl/target.mjs';
 
@@ -81,6 +81,21 @@ test('the three 4.2" screens fit 400×300 with long content', () => {
   const kids = kidsPayload(food, '18:42');
   assert.equal(kids.find(e => e.value === '감자국').color, 'red', 'eat-first item stands out');
   assert.ok(kids.some(e => /먼저 먹기/.test(e.value ?? '')));
+});
+
+test('kids outfit table: kids items, warmer than adults, every line fits both screens', () => {
+  assert.equal(kidsOutfitFor(-12), '내복 · 롱패딩 · 모자 · 장갑 · 목도리');
+  assert.equal(kidsOutfitFor(-9), '내복 · 롱패딩 · 모자 · 장갑');
+  assert.equal(kidsOutfitFor(3), '내복 · 패딩');
+  assert.equal(kidsOutfitFor(30), '반팔 · 반바지 · 햇빛 모자');
+  const menu = { status: 'off', text: '어린이집 쉬는 날' };
+  for (const feels of [...KIDS_OUTFIT.map(([t]) => t), 30]) {
+    const w = weather({ max: feels + 12, min: feels, at: () => ({ temp: feels, feels }) });
+    assertFits(prepPayload({ day: '2026-12-19', weather: w, menu }, '21:00'));
+    assertFits(doorPayload({ day: '2026-12-19', today: '2026-12-19', weather: w, menu }, '07:30'));
+  }
+  const spring = JSON.stringify(prepPayload({ day: '2026-04-11', weather: weather({ max: 21, min: 8, at: () => ({ temp: 10, feels: 10 }) }), menu }, '21:00'));
+  assert.match(spring, /겉옷 챙기기/, 'a 13° day swing adds a layer to pack');
 });
 
 test('weather failure is shown as a failure', () => {

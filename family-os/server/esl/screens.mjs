@@ -5,7 +5,7 @@
 // Builders are pure: data in, imagespec payload out. The last element is always the update time,
 // so the job can compare content without it. "No flag" is never shown as safe, and a failed
 // lookup is shown as a failure, not as "nothing".
-import { dustFor, outfitFor, skyFor, textWidth, umbrellaFor } from './closet.mjs';
+import { dustFor, skyFor, textWidth, umbrellaFor } from './closet.mjs';
 
 export const SCREEN_SIZE = { width: 400, height: 300 };
 const W = SCREEN_SIZE.width;
@@ -32,6 +32,26 @@ const footer = updated => T(`갱신 ${updated}`, R, 286, 11, { anchor: 'rt' });
 
 // ---------- models ----------
 
+/**
+ * Kids' clothes by "feels like" °C. Kids go in and out of daycare and nap there, so this runs
+ * about one layer warmer than the adult table and names kids' items (내복, 모자, 여벌).
+ */
+export const KIDS_OUTFIT = [
+  [-10, '내복 · 롱패딩 · 모자 · 장갑 · 목도리'],
+  [-5, '내복 · 롱패딩 · 모자 · 장갑'],
+  [0, '내복 · 두꺼운 패딩 · 모자'],
+  [4, '내복 · 패딩'],
+  [8, '기모 맨투맨 · 경량패딩'],
+  [12, '맨투맨 · 경량패딩 또는 조끼'],
+  [16, '긴팔 · 얇은 점퍼'],
+  [20, '긴팔 · 가디건'],
+  [24, '긴팔이나 반팔 · 얇은 겉옷'],
+  [27, '반팔 · 얇은 긴바지'],
+];
+export function kidsOutfitFor(feels) {
+  return (KIDS_OUTFIT.find(([limit]) => feels <= limit) ?? [null, '반팔 · 반바지 · 햇빛 모자'])[1];
+}
+
 /** Weather for the kids' day: drop-off and pick-up temperatures, clothes by the colder "feels like". */
 export function kidsWeather(w) {
   if (!w) return null;
@@ -40,7 +60,9 @@ export function kidsWeather(w) {
   const feels = Math.min(...[am.feels, pm.feels].filter(v => v != null));
   return {
     sky, icon, max: r(w.max), min: r(w.min), am: am.temp, pm: pm.temp,
-    outfit: outfitFor(Number.isFinite(feels) ? feels : w.min),
+    outfit: kidsOutfitFor(Number.isFinite(feels) ? feels : w.min),
+    // A big gap between morning and afternoon: pack a layer to take off or put back on.
+    layer: w.max - w.min >= 10 && Number.isFinite(feels) && feels > 0,
     umbrella: umbrellaFor(w.pop, w.codes), dust: dustFor(w.pm10, w.pm25),
   };
 }
@@ -131,8 +153,11 @@ function menuBlock(menu, y, payload, { door = false } = {}) {
 function weatherBlock(wx, y, payload, { off, big = false }) {
   if (!wx) return checkBox('! 날씨 확인 실패', '휴대폰 날씨를 확인하세요', y, payload);
   const times = off ? `아침 ${DROP_OFF}시 ${deg(wx.am)} · 저녁 ${PICK_UP}시 ${deg(wx.pm)}` : `등원 ${DROP_OFF}시 ${deg(wx.am)} · 하원 ${PICK_UP}시 ${deg(wx.pm)}`;
-  const outfit = `아이: ${wx.outfit}`;
-  const os = fit(outfit, big ? [30, 28, 26, 24, 22] : [26, 24, 22, 20], W - 20);
+  const sizes = big ? [30, 28, 26, 24, 22, 20, 18] : [26, 24, 22, 20, 18];
+  const clothes = `${wx.outfit}${wx.layer ? ' · 겉옷 챙기기' : ''}`;
+  // Drop the "아이:" prefix rather than shrink a long line below 20px.
+  const outfit = textWidth(`아이: ${clothes}`, 20) <= W - 20 ? `아이: ${clothes}` : clothes;
+  const os = fit(outfit, sizes, W - 20);
   payload.push(T(outfit, 10, y, os, { font: BOLD }));
   y += os + 10;
   payload.push(T(times, 10, y, fit(times, [19, 18, 17, 16], W - 20)));
