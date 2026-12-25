@@ -63,4 +63,5 @@ launchctl kickstart -k gui/$(id -u)/com.jamongene.family-os
 ~/Applications/jamongene-family-os/bin/run-esl-closet.sh --force     # 내용이 같아도 전송
 ```
 `family.json`: `ha.url`, `ha.tokenFile`, `esl.closet.entity_id`(옷방날씨 라벨의 아무 ble_esl 엔티티), `weather.latitude/longitude`.
+4.2" 라벨 3대는 `esl.fridge_prep` · `esl.fridge_kids` · `esl.door`의 `entity_id`로 지정하고, 서버(com.jamongene.family-os)가 갱신합니다.
 주방 식기세척기 라벨은 코드에서 막혀 있어 지정해도 거부됩니다.

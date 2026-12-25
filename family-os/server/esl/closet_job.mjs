@@ -1,16 +1,11 @@
 // Refresh the 옷방 ESL: fetch the forecast, build the screen, and send it through HA's
 // ble_esl.write_guarded — only when the content changed, to save the label's battery.
 import { createHash } from 'node:crypto';
+import { assertEslTarget } from './target.mjs';
 import { closetDay, closetFailurePayload, closetModel, closetPayload } from './closet.mjs';
 
 const KEY = 'esl.closet';
-// The kitchen dishwasher label is a separate, live HA automation. Never write to it from here.
-const PROTECTED = [/jubang/i, /373918104e61/i, /dishwasher/i];
-
-export function assertClosetTarget(entityId) {
-  if (!/^[a-z_]+\.[a-z0-9_]+$/.test(entityId ?? '')) throw new Error('옷방 ESL entity_id 설정이 없어요(esl.closet.entity_id).');
-  if (PROTECTED.some(p => p.test(entityId))) throw new Error(`${entityId}는 주방 식기세척기 라벨이라 쓸 수 없어요.`);
-}
+export const assertClosetTarget = entityId => assertEslTarget(entityId, '옷방 ESL', 'esl.closet.entity_id');
 
 const loadState = db => JSON.parse(db.prepare('SELECT value FROM system_settings WHERE key = ?').get(KEY)?.value ?? '{}');
 const saveState = (db, v) => db.prepare('INSERT INTO system_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')

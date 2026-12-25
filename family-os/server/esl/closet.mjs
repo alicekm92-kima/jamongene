@@ -11,6 +11,8 @@ const SKY = [
   [[61, 63, 65, 66, 67, 80, 81, 82], '비', 'mdi:weather-pouring'], [[71, 73, 75, 77, 85, 86], '눈', 'mdi:weather-snowy'],
   [[95, 96, 99], '뇌우', 'mdi:weather-lightning'],
 ];
+/** [label, mdi icon] for a WMO weather code. */
+export const skyFor = code => { const f = SKY.find(([codes]) => codes.includes(code)); return f ? [f[1], f[2]] : ['날씨', 'mdi:weather-partly-cloudy']; };
 const SNOW = new Set([71, 73, 75, 77, 85, 86]);
 
 /** Outfit by the colder of the two commute "feels like" temperatures (Korean 기온별 옷차림 table). */
