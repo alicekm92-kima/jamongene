@@ -60,7 +60,7 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, now =
   return {
     now, today, tomorrow,
     weather: wxToday && { code: wxToday.code, max: wxToday.max, min: wxToday.min, pop: wxToday.pop, pm10: wxToday.pm10, pm25: wxToday.pm25,
-      now_temp: wxToday.at(hour)?.temp ?? null },
+      now_temp: wxToday.at(hour)?.temp ?? null, now_code: wxToday.at(hour)?.code ?? null, hour },
     timers: { screen: listTimers(db, now), google: g.timers, google_status: g.status, google_error: g.error ?? null },
     agenda,
     kids: kidsFood(db, today),

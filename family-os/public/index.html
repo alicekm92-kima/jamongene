@@ -24,12 +24,50 @@
   nav button { width:70px; border:0; background:transparent; color:inherit; font-size:12px; padding:8px 0; border-radius:14px; }
   nav button b { display:block; font-size:20px; }
   .page { min-width:0; padding:calc(12px + env(safe-area-inset-top)) 18px 18px; display:grid; gap:14px;
-          grid-template-columns:1.25fr 1fr 1fr; grid-template-rows:auto 1fr; height:100vh; }
-  .top { grid-column:1/-1; display:flex; align-items:baseline; gap:18px; flex-wrap:wrap; }
-  .clock { font-size:44px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-1px; }
-  .date { font-size:22px; font-weight:700; }
-  .wx { font-size:16px; color:var(--muted); }
-  .wx b { color:var(--ink); }
+          grid-template-columns:1.25fr 1fr 1fr; grid-template-rows:1fr; height:100vh; }
+  /* clock + weather hero: the background shows the sky right now */
+  .hero { position:relative; overflow:hidden; flex:none; border-radius:22px; padding:16px 20px 14px; min-height:210px; color:#fff;
+          background:linear-gradient(165deg, var(--s1, #5d7d93), var(--s2, #8ea6b6)); text-shadow:0 1px 4px #0005; }
+  .hero > * { position:relative; }
+  .hero .sky { position:absolute; inset:0; pointer-events:none; }
+  .clock { font-size:96px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-4px; line-height:.95; }
+  .date { font-size:24px; font-weight:700; margin-top:4px; }
+  .wx-now { font-size:26px; font-weight:800; margin-top:12px; display:flex; align-items:center; gap:8px; }
+  .wx-now .ic { font-size:30px; text-shadow:none; }
+  .wx-more { font-size:16px; font-weight:600; opacity:.95; margin-top:2px; }
+  .wx-more .bad { background:#c0392bdd; padding:0 7px; border-radius:999px; text-shadow:none; }
+  .k-clear  { --s1:#2f86d6; --s2:#79c3f2; }
+  .k-partly { --s1:#3f86c4; --s2:#9cc6e2; }
+  .k-cloudy { --s1:#66747f; --s2:#9aa6ae; }
+  .k-fog    { --s1:#7f878d; --s2:#b3b8bb; }
+  .k-rain   { --s1:#34465a; --s2:#5c7187; }
+  .k-storm  { --s1:#232a38; --s2:#46506a; }
+  .k-snow   { --s1:#7189a3; --s2:#b9c8d8; }
+  .hero.night { --s1:#101a33; --s2:#2c3f6b; }
+  .hero.night.k-cloudy, .hero.night.k-fog { --s1:#262c36; --s2:#4a525e; }
+  .hero.night.k-rain, .hero.night.k-storm { --s1:#161c27; --s2:#323c4d; }
+  .hero.k-clear:not(.night), .hero.k-partly:not(.night) { color:#0f2f4c; text-shadow:0 1px 6px #ffffff88; }
+  .sun { position:absolute; right:-70px; top:-70px; width:200px; height:200px; border-radius:50%;
+         background:radial-gradient(circle, #fff6c4 0 26%, #ffd65a 27% 36%, #ffd65a66 37%, transparent 66%); animation:glow 6s ease-in-out infinite; }
+  @keyframes glow { 50% { transform:scale(1.07); } }
+  .moon { position:absolute; right:28px; top:12px; width:38px; height:38px; border-radius:50%; box-shadow:11px 5px 0 0 #f4efd6; }
+  .star { position:absolute; width:3px; height:3px; border-radius:50%; background:#fff; opacity:.75; }
+  .cloud { position:absolute; height:38px; width:130px; border-radius:999px; background:#fff; animation:drift 40s linear infinite alternate; }
+  .cloud::before, .cloud::after { content:''; position:absolute; background:inherit; border-radius:50%; }
+  .cloud::before { width:60px; height:60px; left:18px; top:-30px; }
+  .cloud::after { width:44px; height:44px; left:62px; top:-20px; }
+  .hero:not(.k-partly) .cloud { background:#ffffff; opacity:.22; }
+  @keyframes drift { to { transform:translateX(-40px); } }
+  .rain, .snow { position:absolute; inset:0; -webkit-mask-image:linear-gradient(to left, #000 30%, #0006 100%); mask-image:linear-gradient(to left, #000 30%, #0006 100%); }
+  .rain { transform:skewX(-12deg); }
+  .drop { position:absolute; top:-24px; width:2px; height:20px; border-radius:1px; background:linear-gradient(#fff0, #ffffffcc); animation:fall .75s linear infinite; }
+  @keyframes fall { to { transform:translateY(270px); } }
+  .flake { position:absolute; top:-10px; width:6px; height:6px; border-radius:50%; background:#fff; opacity:.85; animation:flake 6s linear infinite; }
+  @keyframes flake { 50% { transform:translate(10px, 130px); } 100% { transform:translate(-4px, 270px); } }
+  .fogband { position:absolute; left:-10%; right:-10%; height:18px; border-radius:999px; background:#ffffff38; filter:blur(8px); animation:drift 20s ease-in-out infinite alternate; }
+  .bolt { position:absolute; right:22px; bottom:18px; font-size:46px; text-shadow:none; animation:flash 4s steps(1) infinite; }
+  @keyframes flash { 0%, 92% { opacity:0; } 93%, 97% { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .hero * { animation:none !important; } }
   .col { display:flex; flex-direction:column; gap:14px; min-height:0; overflow:auto; }
   .card { background:var(--card); border-radius:18px; padding:12px 16px; box-shadow:0 1px 0 var(--line); }
   .card h3 { margin:0 0 8px; font-size:15px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -94,6 +132,7 @@
     .page { grid-template-columns:1fr; height:auto; padding-bottom:110px; }
     .quick { grid-template-columns:repeat(3, 1fr); }
     .timer .t { font-size:54px; } .timer.big .t { font-size:64px; }
+    .clock { font-size:80px; }
   }
 </style>
 </head>
@@ -106,13 +145,13 @@
   <button id="soundBtn" title="소리"><b>🔇</b>소리 켜기</button>
 </nav>
 <div class="page">
-  <div class="top">
-    <div class="clock" id="clock">--:--</div>
-    <div class="date" id="date"></div>
-    <div class="wx" id="wx"></div>
-  </div>
-
   <div class="col">
+    <section class="hero" id="hero">
+      <div class="sky" id="sky" aria-hidden="true"></div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+      <div id="wx"></div>
+    </section>
     <section class="card">
       <h3>타이머 <small id="gstatus" class="status"></small></h3>
       <div class="timers" id="timers"></div>
@@ -249,6 +288,41 @@ $('#cStart').onclick = () => {
 };
 
 // ---------- other panels ----------
+const KIND = c => c == null ? null : c === 0 ? 'clear' : c <= 2 ? 'partly' : c === 3 ? 'cloudy' : c <= 48 ? 'fog'
+  : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 86 ? 'snow' : 'storm';
+const scatter = (n, f) => Array.from({ length: n }, (_, i) => f((i * 37 + 11) % 100, ((i * 53) % 100) / 100, i)).join('');
+const SKY = {
+  clear: n => n ? '<div class="moon"></div>' + [[30, 22], [12, 64], [40, 80], [22, 44], [6, 30]].map(([r, t]) => `<i class="star" style="right:${r}%;top:${t}%"></i>`).join('') : '<div class="sun"></div>',
+  partly: n => SKY.clear(n) + '<div class="cloud" style="right:-30px;top:96px;opacity:.85"></div>',
+  cloudy: () => '<div class="cloud" style="right:-30px;top:40px;transform:scale(1.5)"></div><div class="cloud" style="right:90px;top:130px"></div>',
+  fog: () => [30, 70, 110, 150].map((t, i) => `<div class="fogband" style="top:${t}px;animation-delay:-${i * 5}s"></div>`).join(''),
+  rain: () => '<div class="cloud" style="right:-20px;top:30px;transform:scale(1.6)"></div><div class="rain">' +
+    scatter(42, (x, d) => `<i class="drop" style="left:${x}%;animation-delay:-${(d * .75).toFixed(2)}s"></i>`) + '</div>',
+  storm: () => SKY.rain() + '<div class="bolt">⚡</div>',
+  snow: () => '<div class="cloud" style="right:-20px;top:30px;transform:scale(1.6)"></div><div class="snow">' +
+    scatter(30, (x, d, i) => `<i class="flake" style="left:${x}%;animation-delay:-${(d * 6).toFixed(2)}s;${i % 3 ? 'width:4px;height:4px' : ''}"></i>`) + '</div>',
+};
+let skyKey = '';
+function drawWeather(w) {
+  const hero = $('#hero');
+  const code = w ? (w.now_code ?? w.code) : null;
+  const kind = KIND(code) ?? 'cloudy';
+  const night = w?.hour != null ? (w.hour < 6 || w.hour >= 19) : false;
+  const key = `${kind}|${night}`;
+  if (key !== skyKey) {          // redraw the scene only when it changes, so animations don't restart every refresh
+    skyKey = key;
+    hero.className = `hero k-${kind}${night ? ' night' : ''}`;
+    $('#sky').innerHTML = w ? SKY[kind](night) : '';
+  }
+  if (!w) { $('#wx').innerHTML = '<div class="wx-more">날씨 정보를 못 받았어요</div>'; return; }
+  const [, label, icon] = WX.find(([c]) => c.includes(code)) || [[], '날씨', '🌈'];
+  const dust = Math.max(w.pm10 != null ? (w.pm10 > 150 ? 3 : w.pm10 > 80 ? 2 : w.pm10 > 30 ? 1 : 0) : -1, w.pm25 != null ? (w.pm25 > 75 ? 3 : w.pm25 > 35 ? 2 : w.pm25 > 15 ? 1 : 0) : -1);
+  const dustTxt = dust >= 0 ? ` · 미세먼지 <span class="${dust >= 2 ? 'bad' : ''}">${['좋음', '보통', '나쁨', '매우 나쁨'][dust]}</span>` : '';
+  const shownIcon = night && kind === 'clear' ? '🌙' : icon;
+  $('#wx').innerHTML = `<div class="wx-now"><span class="ic">${shownIcon}</span>${label}${w.now_temp != null ? ` ${Math.round(w.now_temp)}°` : ''}</div>` +
+    `<div class="wx-more">최고 ${Math.round(w.max)}° · 최저 ${Math.round(w.min)}° · 비 ${w.pop ?? '?'}%${dustTxt}</div>`;
+}
+
 function drawTop() {
   const now = serverNow();
   $('#clock').textContent = hm(now);
@@ -256,13 +330,7 @@ function drawTop() {
 }
 
 function drawStatic() {
-  const w = data.weather;
-  if (w) {
-    const [, label, icon] = WX.find(([c]) => c.includes(w.code)) || [[], '날씨', '🌈'];
-    const dust = Math.max(w.pm10 != null ? (w.pm10 > 150 ? 3 : w.pm10 > 80 ? 2 : w.pm10 > 30 ? 1 : 0) : -1, w.pm25 != null ? (w.pm25 > 75 ? 3 : w.pm25 > 35 ? 2 : w.pm25 > 15 ? 1 : 0) : -1);
-    $('#wx').innerHTML = `${icon} ${label}${w.now_temp != null ? ` <b>${Math.round(w.now_temp)}°</b>` : ''} · 최고 ${Math.round(w.max)}° 최저 ${Math.round(w.min)}° · 비 ${w.pop ?? '?'}%` +
-      (dust >= 0 ? ` · 미세먼지 ${['좋음', '보통', '나쁨', '매우 나쁨'][dust]}` : '');
-  } else $('#wx').textContent = '';
+  drawWeather(data.weather);
 
   const g = data.timers;
   const gs = { ok: '', off: '구글 타이머 연결 전', starting: '', no_entities: '구글 타이머 센서 없음', error: '구글 타이머 확인 실패' }[g.google_status] ?? '';
