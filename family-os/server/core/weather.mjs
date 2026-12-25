@@ -32,7 +32,7 @@ export async function fetchDayWeather({ latitude, longitude, day, fetchImpl = fe
     min: f.daily.temperature_2m_min[0],
     pop: Math.max(0, ...daytime(f.hourly.precipitation_probability, f.hourly.time)),
     codes: daytime(f.hourly.weather_code, f.hourly.time),
-    at: h => ({ temp: hour(f.hourly.temperature_2m, h), feels: hour(f.hourly.apparent_temperature, h) }),
+    at: h => ({ temp: hour(f.hourly.temperature_2m, h), feels: hour(f.hourly.apparent_temperature, h), code: hour(f.hourly.weather_code, h) }),
     pm10: air ? maxOrNull(daytime(air.pm10, air.time)) : null,
     pm25: air ? maxOrNull(daytime(air.pm2_5, air.time)) : null,
   };

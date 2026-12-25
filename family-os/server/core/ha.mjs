@@ -21,8 +21,13 @@ export function createHa({ url, tokenFile, fetchImpl = fetch }) {
       return text ? JSON.parse(text) : null;
     },
     async state(entityId) {
-      const res = await fetchImpl(`${base}/api/states/${entityId}`, { headers: headers() });
+      const res = await fetchImpl(`${base}/api/states/${entityId}`, { headers: headers(), signal: AbortSignal.timeout(10_000) });
       if (!res.ok) throw new Error(`HA 상태 조회 실패(${res.status})`);
+      return res.json();
+    },
+    async states() {
+      const res = await fetchImpl(`${base}/api/states`, { headers: headers(), signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`HA 상태 목록 조회 실패(${res.status})`);
       return res.json();
     },
     async image(entityId) {

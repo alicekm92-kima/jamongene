@@ -30,9 +30,17 @@ test('HTTP API: list, act, undo, errors', async t => {
   assert.match(bad.body.error, /남은 양/);
   assert.equal((await call('GET', '/api/nope')).status, 404);
   // iPad inventory page and the routes it reads.
-  const page = await fetch(base + '/');
+  const page = await fetch(base + '/inventory.html');
   assert.equal(page.status, 200);
   assert.match(await page.text(), /<title>재고<\/title>/);
+  // Kitchen home: works with no HA, no calendars and no weather configured.
+  const home = (await call('GET', '/api/home')).body;
+  assert.equal(home.timers.google_status, 'off');
+  assert.equal(home.agenda, null);
+  assert.ok(home.kids.ready.length);
+  const timer = (await call('POST', '/api/timers', { label: '라면', seconds: 180 })).body;
+  assert.equal((await call('GET', '/api/home')).body.timers.screen[0].label, '라면');
+  assert.equal((await call('POST', `/api/timers/${timer.id}/end`)).body.status, 'cancelled');
   const overview = (await call('GET', '/api/inventory/overview')).body;
   assert.equal(overview.find(o => o.name === '계란').low, true);
   assert.ok(Array.isArray((await call('GET', '/api/inventory/due')).body));

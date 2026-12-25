@@ -12,10 +12,14 @@ import { mapTitles, saveUserMapping } from './pantry/mapping.mjs';
 import { getMonth, importMonth, isMonth, listKids, markItem } from './kids/menu.mjs';
 import { createKidsnote } from './kids/kidsnote.mjs';
 import { loadConfig } from './core/config.mjs';
+import { createHa } from './core/ha.mjs';
+import { endTimer, startTimer, createGoogleTimers } from './home/timers.mjs';
+import { createCalendars } from './home/calendar.mjs';
+import { createWeatherCache, homeSnapshot } from './home/home.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function createApp({ db, llm, kidsnote = null, dataDir = null }) {
+export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null }) {
   const clients = new Set();
   const changed = topic => {
     for (const res of clients) res.write(`event: changed\ndata: ${JSON.stringify({ topic, at: Date.now() })}\n\n`);
@@ -24,6 +28,9 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null }) {
   const routes = [
     ['GET', '/api/health', () => ({ ok: true, schema: db.prepare('PRAGMA user_version').get().user_version })],
 
+    ['GET', '/api/home', () => homeSnapshot({ db, googleTimers, calendars, weather })],
+    ['POST', '/api/timers', ({ body, actor }) => write('timers', () => startTimer(db, { ...body, actor }))],
+    ['POST', '/api/timers/:id/end', ({ params }) => write('timers', () => endTimer(db, params.id))],
     ['GET', '/api/ingredients', ({ query }) => listIngredients(db, { q: query.get('q') || undefined })],
     ['POST', '/api/ingredients', ({ body }) => write('ingredients', () => createIngredient(db, body))],
     ['PATCH', '/api/ingredients/:id', ({ params, body }) => write('ingredients', () => updateIngredient(db, params.id, body))],
@@ -93,7 +100,7 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null }) {
   }
   const notFound = () => { throw new UserError(404, '찾을 수 없어요.'); };
 
-  return async function handle(req, res) {
+  async function handle(req, res) {
     const url = new URL(req.url, 'http://family-os.local');
     try {
       // Requests through the Cloudflare tunnel must have passed Cloudflare Access.
@@ -135,7 +142,9 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null }) {
       console.error(failure);
       send(res, 500, { error: '서버에서 문제가 생겼어요.' });
     }
-  };
+  }
+  handle.changed = changed;
+  return handle;
 }
 
 async function readJson(req) {
@@ -173,7 +182,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const db = openDb(join(dataDir, 'family-os.sqlite'));
   const config = loadConfig();
-  const app = createApp({ db, llm: createLlm(db), kidsnote: createKidsnote(), dataDir, config });
+  const ha = createHa(config.ha ?? {});
+  let app;
+  const googleTimers = createGoogleTimers({ ha, entities: config.home?.google_timer_entities ?? null,
+    intervalMs: config.home?.google_timer_poll_ms ?? 2000, onChange: () => app?.changed('timers') });
+  const calendars = createCalendars({ calendars: config.calendars ?? [] });
+  const weather = createWeatherCache(config.weather ?? {});
+  app = createApp({ db, llm: createLlm(db), kidsnote: createKidsnote(), dataDir, googleTimers, calendars, weather });
+  googleTimers.start();
   // Not HOST: zsh sets HOST to the machine name, which would expose the server on the LAN.
   const host = process.env.FAMILY_OS_HOST || '127.0.0.1';
   const port = Number(process.env.FAMILY_OS_PORT || process.env.PORT || 39200);
