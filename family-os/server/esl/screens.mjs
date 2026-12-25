@@ -17,7 +17,7 @@ const DROP_OFF = 8, PICK_UP = 17;
 const r = n => Math.round(n);
 const deg = t => (t == null ? '-' : `${r(t)}°`);
 export const md = day => { const d = new Date(`${day}T00:00:00Z`); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WEEK[d.getUTCDay()]})`; };
-export const isWeekend = day => [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
+export const isSunday = day => new Date(`${day}T00:00:00Z`).getUTCDay() === 0;
 
 const fit = (text, sizes, room) => sizes.find(sz => textWidth(text, sz) <= room) ?? sizes.at(-1);
 /** Cut text with … so it fits `room` px at `size`. */
@@ -73,23 +73,51 @@ const SOUP = /국|탕|찌개|죽|스프/;
  * The daycare menu for one day, for the children who want alerts (kids.menu_alert).
  * status: off (weekend/closed) | unknown (no menu or unreadable) | flagged | none (no flag — not "safe").
  */
-export function menuModel({ day, menuKids, alertKids, kidsFood }) {
-  if (isWeekend(day)) return { status: 'off', text: '어린이집 쉬는 날' };
+export function menuModel({ day, menuKids, alertKids, kidsFood, open }) {
+  // open: whether the daycare runs that day (from the menu sheet); without it only Sunday is off.
+  if (open === false || (open == null && isSunday(day))) return { status: 'off', text: '어린이집 쉬는 날' };
   const wanted = menuKids.filter(k => alertKids.some(a => a.id === k.child_id));
   if (!alertKids.length) return { status: 'none', kids: [] };
   if (!wanted.length) return { status: 'unknown', kids: alertKids.map(k => ({ child: k.name, allergy: k.allergy })), text: '식단표 없음' };
   if (wanted.every(k => k.closed)) return { status: 'off', text: '어린이집 쉬는 날' };
   const kids = wanted.filter(k => !k.closed).map(k => {
-    const allergy = alertKids.find(a => a.id === k.child_id)?.allergy ?? '알레르기';
-    if (k.unreadable) return { child: k.child, allergy, unknown: true, flagged: [] };
+    const a = alertKids.find(x => x.id === k.child_id);
+    const allergy = a?.allergy ?? '알레르기', child = a?.name ?? k.child;
+    if (k.unreadable) return { child, allergy, unknown: true, flagged: [] };
     const flagged = k.items.filter(i => i.verdict);
-    return { child: k.child, allergy, flagged, soup: flagged.some(i => i.slot === 'lunch' && SOUP.test(i.name)) };
+    return { child, allergy, flagged, soup: flagged.some(i => i.slot === 'lunch' && SOUP.test(i.name)) };
   });
   const status = kids.some(k => k.flagged.length) ? 'flagged' : kids.some(k => k.unknown) ? 'unknown' : 'none';
   // A soup the kids can take instead: ready soups at home, fridge first (no thawing).
-  const alt = (kidsFood?.ready ?? []).filter(i => SOUP.test(i.name))
-    .sort((a, b) => (a.location === '냉장' ? 0 : 1) - (b.location === '냉장' ? 0 : 1))[0];
-  return { status, kids, alt: alt ? { name: alt.name, how: alt.location === '냉동' ? '해동' : '데우기', location: alt.location } : null };
+  return { status, kids, alt: soupAlt(kidsFood) };
+}
+
+/**
+ * One row per upcoming daycare day: the lunch, the alert child's flagged items, birthday party.
+ * days: [{ day, menuKids, events, noSheet }]. status: flagged | none | unknown.
+ */
+export function upcomingRows({ days, alertKids, kidsFood }) {
+  const kid = alertKids[0];
+  const alt = soupAlt(kidsFood);
+  return days.map(({ day, menuKids, events = [], noSheet }) => {
+    const birthday = events.find(e => e.kind === 'birthday') ?? null;
+    const other = events.filter(e => e.kind === 'event').map(e => e.title);
+    const base = { day, birthday: !!birthday, events: other };
+    if (noSheet) return { ...base, status: 'unknown', text: '식단표 아직 없음' };
+    const k = (kid && menuKids.find(m => m.child_id === kid.id)) ?? menuKids[0];
+    if (!k) return { ...base, status: 'unknown', text: '식단표 없음' };
+    if (k.unreadable) return { ...base, status: 'unknown', text: '식단 판독 불가 · 확인' };
+    const lunch = k.items.filter(i => i.slot === 'lunch').map(i => i.name);
+    const flagged = kid ? k.items.filter(i => i.verdict) : [];
+    const soup = flagged.some(i => i.slot === 'lunch' && SOUP.test(i.name));
+    return { ...base, status: flagged.length ? 'flagged' : 'none', lunch, flagged, child: kid?.name, allergy: kid?.allergy,
+      alt: soup ? alt : null };
+  });
+}
+function soupAlt(kidsFood) {
+  const a = (kidsFood?.ready ?? []).filter(i => SOUP.test(i.name))
+    .sort((x, y) => (x.location === '냉장' ? 0 : 1) - (y.location === '냉장' ? 0 : 1))[0];
+  return a ? { name: a.name, how: a.location === '냉동' ? '해동' : '데우기', location: a.location } : null;
 }
 
 // ---------- shared pieces ----------
@@ -171,31 +199,106 @@ function weatherBlock(wx, y, payload, { off, big = false }) {
 
 // ---------- screens ----------
 
-/** 냉장고 ①: tomorrow. */
-export function prepPayload({ day, weather, menu }, updated) {
+/** Compact weather for the top of 냉장고 ①: clothes, then times · umbrella · dust. Returns y below. */
+function weatherCompact(wx, y, payload) {
+  if (!wx) { payload.push(T('! 날씨 확인 실패 · 휴대폰 날씨 확인', 10, y + 4, 20, { color: 'red', font: BOLD })); return y + 34; }
+  const clothes = `${wx.outfit}${wx.layer ? ' · 겉옷 챙기기' : ''}`;
+  const outfit = textWidth(`아이: ${clothes}`, 20) <= W - 20 ? `아이: ${clothes}` : clothes;
+  const os = fit(outfit, [24, 22, 20, 18], W - 20);
+  payload.push(T(outfit, 10, y, os, { font: BOLD }));
+  y += os + 7;
+  const um = wx.umbrella, du = wx.dust;
+  const left = `${DROP_OFF}시 ${deg(wx.am)} · ${PICK_UP}시 ${deg(wx.pm)}`;
+  const right = `${um.alert ? um.text : um.text.replace('우산 필요 없음', '우산 불필요')} · ${du.text.replace('미세먼지 ', '먼지 ')}`;
+  const ss = fit(`${left}   ${right}`, [17, 16, 15, 14], W - 20);
+  payload.push(T(left, 10, y, ss));
+  payload.push(T(right, R, y, ss, { anchor: 'rt', color: um.alert || du.alert ? 'red' : 'black', font: um.alert || du.alert ? BOLD : undefined }));
+  return y + ss + 6;
+}
+
+const ROW_H = 46;
+/** One upcoming-day row (46 px): date + flags on the first line, the lunch on the second. */
+function dayRow(row, y, payload) {
+  const flagged = row.status === 'flagged', unknown = row.status === 'unknown';
+  const fg = flagged ? 'white' : unknown ? 'red' : 'black';
+  if (flagged) payload.push({ type: 'rectangle', x_start: 6, y_start: y, x_end: W - 6, y_end: y + ROW_H - 4, fill: 'red', outline: 'red', width: 1 });
+  if (unknown) payload.push({ type: 'rectangle', x_start: 6, y_start: y, x_end: W - 6, y_end: y + ROW_H - 4, fill: 'white', outline: 'red', width: 2 });
+  const date = md(row.day);
+  payload.push(T(date, 12, y + 2, 17, { color: fg, font: BOLD }));
+  let right = R - 4;
+  if (row.birthday) {
+    const t = '생일파티';
+    payload.push(T(t, right, y + 2, 17, { anchor: 'rt', color: flagged ? 'white' : 'red', font: BOLD }));
+    right -= textWidth(t, 17) + 22;
+    payload.push({ type: 'icon', value: 'mdi:cake-variant', x: right, y: y + 1, size: 20, color: flagged ? 'white' : 'red' });
+    right -= 6;
+  } else if (row.events.length && !flagged) {   // a flagged menu needs the room more than an event note
+    const t = clip(row.events.join(' · '), 15, 130);
+    payload.push(T(t, right, y + 4, 15, { anchor: 'rt', color: fg }));
+    right -= textWidth(t, 15) + 8;
+  }
+  const x2 = 12 + textWidth(date, 17) + 10;
+  if (flagged) {
+    const t = `⚠ ${row.child} ${row.allergy}: ${row.flagged.map(i => (i.slot === 'lunch' ? '' : `${i.slot_label} `) + i.name).join(' · ')}`;
+    payload.push(T(clip(t, 16, right - x2), x2, y + 3, 16, { color: 'white', font: BOLD }));
+  } else if (unknown) {
+    payload.push(T(clip(row.text, 16, right - x2), x2, y + 3, 16, { color: 'red', font: BOLD }));
+  }
+  if (!unknown) {
+    const lunch = row.alt ? `대체 국: ${row.alt.name} ${row.alt.how} · ${row.lunch.join(' · ')}` : row.lunch.join(' · ');
+    payload.push(T(clip(lunch || '점심 메뉴 없음', 15, W - 28), 12, y + 23, 15, { color: fg }));
+  }
+  return y + ROW_H;
+}
+
+/**
+ * 냉장고 ①: tomorrow's clothes and weather, the next three daycare days' menus (even when
+ * tomorrow is a day off), and the next birthday party — always shown when the sheet has one.
+ */
+export function prepPayload({ day, weather, rows, birthday = null, birthdayKnown = true, waitingMonth = null }, updated) {
   const p = [];
   const wx = kidsWeather(weather);
   header(`내일 ${md(day)}`, wx, p);
-  let y = menuBlock(menu, 52, p);
-  y = menu.status === 'off' ? y + 4 : Math.max(y + 4, 150);
+  let y = weatherCompact(wx, 50, p);
   p.push({ type: 'line', x_start: 6, y_start: y, x_end: W - 6, y_end: y, fill: 'black', width: 1 });
-  weatherBlock(wx, y + 8, p, { off: menu.status === 'off' });
+  y += 5;
+  if (!rows.length) {
+    p.push(T('다가오는 등원일 식단표 없음', 10, y + 6, 20, { color: 'red', font: BOLD }));
+    y += 40;
+  }
+  for (const row of rows.slice(0, 3)) y = dayRow(row, y, p);
+  const shown = rows.slice(0, 3).some(r => r.birthday);
+  if (birthday && !shown) {
+    p.push({ type: 'icon', value: 'mdi:cake-variant', x: 10, y: 258, size: 22, color: 'red' });
+    p.push(T(`다음 생일파티 ${md(birthday.date)}`, 38, 259, 19, { color: 'red', font: BOLD }));
+  } else if (!birthday && !birthdayKnown) {
+    p.push(T('행사표 없음 · 생일파티 날짜 확인 필요', 10, 262, 15, { color: 'red' }));
+  } else if (!birthday && waitingMonth) {
+    p.push({ type: 'icon', value: 'mdi:cake-variant', x: 10, y: 260, size: 18 });
+    p.push(T(`다음 생일파티: ${waitingMonth} 행사표 나오면 표시`, 34, 261, 15));
+  }
   p.push(footer(updated));
   return p;
 }
 
 /** 현관: the day you are leaving for (today before noon, tomorrow after). */
-export function doorPayload({ day, today, weather, menu }, updated) {
+export function doorPayload({ day, today, weather, menu, birthday = false }, updated) {
   const p = [];
   const wx = kidsWeather(weather);
   header(day === today ? `${md(day)} 외출` : `내일 ${md(day)} 외출`, wx, p);
   let y = 52;
-  if (wx?.umbrella.alert) {
+  const party = birthday && menu.status !== 'off';
+  if (party) {
+    // The birthday party takes the top row; the umbrella stays (in red) in the weather block.
+    p.push({ type: 'icon', value: 'mdi:cake-variant', x: 10, y: y + 2, size: 30, color: 'red' });
+    p.push(T(`${day === today ? '오늘' : '내일'} 생일파티`, 48, y, 30, { color: 'red', font: BOLD }));
+    y += 46;
+  } else if (wx?.umbrella.alert) {
     p.push(T(`☂ ${wx.umbrella.text}`, 10, y, 32, { font: BOLD, color: 'red' }));
     y += 46;
   }
   y = menuBlock(menu, y, p, { door: true });
-  y = menu.status === 'off' ? y + 4 : Math.max(y + 4, wx?.umbrella.alert ? 170 : 150);
+  y = menu.status === 'off' ? y + 4 : Math.max(y + 4, party || wx?.umbrella.alert ? 170 : 150);
   p.push({ type: 'line', x_start: 6, y_start: y, x_end: W - 6, y_end: y, fill: 'black', width: 1 });
   weatherBlock(wx, y + 8, p, { off: menu.status === 'off', big: true });
   p.push(footer(updated));

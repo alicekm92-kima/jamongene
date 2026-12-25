@@ -5,9 +5,10 @@ import { createHash } from 'node:crypto';
 import { addDays } from '../core/time.mjs';
 import { kidsMenuDay } from '../home/home.mjs';
 import { listKids } from '../kids/menu.mjs';
+import { eventsBetween, hasEventSheet, nextBirthday } from '../kids/events.mjs';
 import { ALLERGIES } from '../kids/risk.mjs';
 import { kidsFood } from '../pantry/prepared.mjs';
-import { doorPayload, kidsPayload, menuModel, prepPayload } from './screens.mjs';
+import { doorPayload, kidsPayload, menuModel, prepPayload, upcomingRows } from './screens.mjs';
 import { assertEslTarget } from './target.mjs';
 
 export const SCREENS = {
@@ -16,7 +17,7 @@ export const SCREENS = {
   door: { label: '현관 외출 점검', times: ['05:30', '07:30', '12:00', '20:00'] },
 };
 // Which data changes affect which screen.
-const TOPICS = { inventory: ['fridge_kids'], prepared: ['fridge_kids', 'fridge_prep'], ingredients: ['fridge_kids'], menu: ['fridge_prep', 'door'] };
+const TOPICS = { inventory: ['fridge_kids'], prepared: ['fridge_kids', 'fridge_prep'], ingredients: ['fridge_kids'], menu: ['fridge_prep', 'door'], events: ['fridge_prep', 'door'] };
 
 const stateKey = name => `esl.${name}`;
 const loadState = (db, name) => JSON.parse(db.prepare('SELECT value FROM system_settings WHERE key = ?').get(stateKey(name))?.value ?? '{}');
@@ -26,9 +27,42 @@ const saveState = (db, name, v) => db.prepare('INSERT INTO system_settings (key,
 export const seoulNow = (ms = Date.now()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })
   .format(new Date(ms)).replace(' ', 'T');
 
+// "김진솔" → "진솔": the family calls the kids by their given names.
+const given = name => (/^[가-힣]{3}$/.test(name) ? name.slice(1) : name);
 function alertKids(db) {
   return listKids(db).filter(k => k.menu_alert && k.allergies.length)
-    .map(k => ({ id: k.id, name: k.name, allergy: k.allergies.map(a => ALLERGIES[a]?.label ?? a).join('·') }));
+    .map(k => ({ id: k.id, name: given(k.name), allergy: k.allergies.map(a => ALLERGIES[a]?.label ?? a).join('·') }));
+}
+const centers = db => [...new Set(listKids(db).map(k => k.center_id).filter(Boolean))];
+const hasMenuSheet = (db, month) => !!db.prepare('SELECT 1 FROM menu_months WHERE month = ?').get(month);
+const dow = day => new Date(`${day}T00:00:00Z`).getUTCDay();
+// Fixed-date public holidays: closed even before that month's sheets are posted (lunar ones come from the sheets).
+const FIXED_HOLIDAYS = new Set(['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25']);
+
+/**
+ * The next `n` days the daycare runs, from `from`: a day with menu items on the sheet that is not
+ * closed and not a closure on the event sheet. Sundays never; without a menu sheet for the month,
+ * weekdays are listed as "no sheet yet" (Saturdays are not guessed).
+ */
+export function upcomingDaycareDays(db, from, n = 3, maxDays = 21) {
+  const out = [];
+  for (let i = 0; i < maxDays && out.length < n; i++) {
+    const day = addDays(from, i);
+    if (dow(day) === 0) continue;
+    if (!hasMenuSheet(db, day.slice(0, 7)) && FIXED_HOLIDAYS.has(day.slice(5))) continue;
+    const events = centers(db).flatMap(c => eventsBetween(db, c, day, day));
+    const menuKids = kidsMenuDay(db, day);
+    if (menuKids.length) {
+      // The menu sheet decides: meals planned means the daycare is open, whatever the event sheet
+      // calls the day (e.g. a teacher-vacation week); its note is shown as an event instead.
+      if (menuKids.every(k => k.closed)) continue;
+      if (menuKids.every(k => !k.items.length && !k.unreadable)) continue;
+      out.push({ day, menuKids, events: events.map(e => (e.kind === 'closed' ? { ...e, kind: 'event' } : e)) });
+    } else if (!hasMenuSheet(db, day.slice(0, 7)) && dow(day) !== 6 && !events.some(e => e.kind === 'closed')) {
+      out.push({ day, menuKids: [], events, noSheet: true });
+    }
+  }
+  return out;
 }
 
 /** Build one screen's payload. getWeather(day) resolves to the forecast or null. */
@@ -37,11 +71,27 @@ export async function buildScreen(db, name, { nowSeoul, getWeather }) {
   const updated = nowSeoul.slice(11, 16);
   const food = kidsFood(db, today);
   if (name === 'fridge_kids') return { day: today, payload: kidsPayload(food, updated) };
-  const day = name === 'fridge_prep' ? addDays(today, 1) : hour < 12 ? today : addDays(today, 1);
+  const kids = alertKids(db);
+  if (name === 'fridge_prep') {
+    const day = addDays(today, 1);
+    const weather = await getWeather(day).catch(() => null);
+    const days = upcomingDaycareDays(db, day, 3);
+    const rows = upcomingRows({ days, alertKids: kids, kidsFood: food });
+    const cs = centers(db);
+    const birthday = cs.map(c => nextBirthday(db, c, day)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+    const birthdayKnown = cs.some(c => hasEventSheet(db, c, day.slice(0, 7)));
+    const next = addDays(`${day.slice(0, 7)}-01`, 32).slice(0, 7);
+    const waitingMonth = !birthday && !cs.some(c => hasEventSheet(db, c, next)) ? `${Number(next.slice(5))}월` : null;
+    const payload = prepPayload({ day, weather, rows, birthday, birthdayKnown, waitingMonth }, updated);
+    return { day, payload, weather_ok: !!weather, menu: rows.map(r => `${r.day}:${r.status}`).join(','), birthday: birthday?.date ?? null };
+  }
+  const day = hour < 12 ? today : addDays(today, 1);
   const weather = await getWeather(day).catch(() => null);
-  const menu = menuModel({ day, menuKids: kidsMenuDay(db, day), alertKids: alertKids(db), kidsFood: food });
-  const payload = name === 'fridge_prep' ? prepPayload({ day, weather, menu }, updated) : doorPayload({ day, today, weather, menu }, updated);
-  return { day, payload, weather_ok: !!weather, menu: menu.status };
+  const open = upcomingDaycareDays(db, day, 1, 1).length > 0;
+  const menu = menuModel({ day, menuKids: kidsMenuDay(db, day), alertKids: kids, kidsFood: food, open });
+  const birthday = centers(db).some(c => eventsBetween(db, c, day, day).some(e => e.kind === 'birthday'));
+  const payload = doorPayload({ day, today, weather, menu, birthday }, updated);
+  return { day, payload, weather_ok: !!weather, menu: menu.status, birthday };
 }
 
 /**
