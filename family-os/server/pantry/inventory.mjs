@@ -52,11 +52,12 @@ export function createLot(db, input) {
       input.expiry_date ?? null, estimateUseBy(base, prepared, location, input.made_on),
       input.made_on ?? null, input.source ?? 'manual', input.source_ref ?? null);
 
-    insertTx(db, {
+    const txId = insertTx(db, {
       lot_id: lotId, kind: 'add', qty_delta: qtyDelta, status_to: status, location_to: location,
       spot_to: input.spot ?? null, batch_id: input.batch_id, actor: input.actor, note: input.note,
     });
-    return refresh(db, lotId);
+    // transaction_id lets the UI offer "취소" right after adding.
+    return { ...refresh(db, lotId), transaction_id: txId };
   });
 }
 
@@ -223,4 +224,51 @@ export function history(db, lotId) {
   return db.prepare(`
     SELECT t.*, EXISTS (SELECT 1 FROM inventory_transactions u WHERE u.reverses_id = t.id) AS undone
     FROM inventory_transactions t WHERE t.lot_id = ? ORDER BY t.id DESC`).all(lotId);
+}
+
+/**
+ * Per-ingredient stock for the iPad: open lots summed, compared with min_stock.
+ * low = below min_stock, or a status lot marked 부족/없음. Ingredients with no open lot
+ * but a min_stock are listed as empty (qty 0) so they are not silently forgotten.
+ */
+export function stockOverview(db) {
+  const rows = db.prepare(`
+    SELECT i.id, i.name, i.category, i.measure, i.unit_label, i.storage, i.audience, i.min_stock,
+           SUM(l.qty) AS qty, COUNT(l.id) AS lots,
+           GROUP_CONCAT(DISTINCT l.status) AS statuses, GROUP_CONCAT(DISTINCT l.location) AS locations
+    FROM ingredients i
+    LEFT JOIN inventory_lots l ON l.ingredient_id = i.id AND l.closed_at IS NULL
+    WHERE i.archived_at IS NULL
+    GROUP BY i.id ORDER BY i.category, i.name`).all();
+  return rows.filter(r => r.lots > 0 || r.min_stock != null).map(r => {
+    const numeric = NUMERIC.has(r.measure);
+    const statuses = r.statuses ? r.statuses.split(',') : [];
+    const qty = numeric ? round(r.qty ?? 0) : null;
+    const status = numeric ? null : (r.lots ? (statuses.includes('있음') ? '있음' : statuses.includes(LOW) ? LOW : '없음') : '없음');
+    const low = numeric
+      ? (r.lots === 0 || (r.min_stock != null && qty < r.min_stock) || statuses.includes(LOW))
+      : status !== '있음';
+    return { ...r, qty, status, statuses: undefined, locations: r.locations ? r.locations.split(',') : [], low };
+  });
+}
+
+/** Open lots whose date is near (표시 기한 or 예상), soonest first. */
+export function dueSoon(db, { today = seoulDay(), withinDays = 3 } = {}) {
+  const until = addDays(today, withinDays);
+  return listLots(db).filter(l => {
+    const due = l.expiry_date ?? l.est_use_by;
+    return due && due <= until;
+  }).map(l => ({ ...l, due: l.expiry_date ?? l.est_use_by, due_is_estimate: !l.expiry_date }));
+}
+
+/** Latest transactions across all lots, for the "최근 기록" list and undo. */
+export function recentTransactions(db, { limit = 30 } = {}) {
+  return db.prepare(`
+    SELECT t.*, COALESCE(i.name, p.name) AS name, l.measure, l.unit_label,
+           EXISTS (SELECT 1 FROM inventory_transactions u WHERE u.reverses_id = t.id) AS undone
+    FROM inventory_transactions t
+    JOIN inventory_lots l ON l.id = t.lot_id
+    LEFT JOIN ingredients i ON i.id = l.ingredient_id
+    LEFT JOIN prepared_foods p ON p.id = l.prepared_food_id
+    ORDER BY t.id DESC LIMIT ?`).all(Math.min(Math.max(Number(limit) || 30, 1), 200));
 }

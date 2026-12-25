@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../server/db/index.mjs';
 import { createIngredient } from '../server/pantry/ingredients.mjs';
-import { applyAction, createLot, history, listLots, undo } from '../server/pantry/inventory.mjs';
+import { applyAction, createLot, dueSoon, history, listLots, recentTransactions, stockOverview, undo } from '../server/pantry/inventory.mjs';
 
 const setup = () => {
   const db = openDb();
@@ -100,4 +100,53 @@ test('input validation', () => {
   assert.throws(() => createLot(db, { ingredient_id: milk.id, qty: 1, location: '베란다' }), { status: 400 });
   assert.throws(() => createLot(db, { ingredient_id: milk.id, qty: 1, expiry_date: '12/20' }), { status: 400 });
   assert.throws(() => createLot(db, { ingredient_id: 999, qty: 1 }), { status: 404 });
+});
+
+test('an added lot can be undone right away', () => {
+  const { db, milk } = setup();
+  const lot = createLot(db, { ingredient_id: milk.id, qty: 4 });
+  assert.ok(lot.transaction_id);
+  undo(db, lot.transaction_id);
+  assert.equal(listLots(db).length, 0, 'undoing the add removes the lot from the list');
+});
+
+test('overview sums lots and flags low stock', () => {
+  const { db, milk, onion } = setup();
+  db.prepare('UPDATE ingredients SET min_stock = 6 WHERE id = ?').run(milk.id);
+  const egg = createIngredient(db, { name: '계란', measure: 'count', storage: '냉장', min_stock: 6 });
+  createLot(db, { ingredient_id: milk.id, qty: 3 });
+  createLot(db, { ingredient_id: milk.id, qty: 4, location: '냉동' });
+  createLot(db, { ingredient_id: onion.id, status: '부족' });
+  const rows = Object.fromEntries(stockOverview(db).map(r => [r.name, r]));
+  assert.equal(rows['우유'].qty, 7);
+  assert.equal(rows['우유'].low, false);
+  assert.deepEqual(rows['우유'].locations.sort(), ['냉동', '냉장']);
+  assert.equal(rows['양파'].status, '부족');
+  assert.equal(rows['양파'].low, true);
+  assert.equal(rows['계란'].qty, 0, 'no lot but a minimum: listed as empty');
+  assert.equal(rows['계란'].low, true);
+  assert.equal(rows['소금'], undefined, 'no lot and no minimum: not listed');
+  void egg;
+});
+
+test('due soon lists near dates and marks estimates', () => {
+  const { db, milk } = setup();
+  createLot(db, { ingredient_id: milk.id, qty: 1, expiry_date: '2026-12-25' });
+  createLot(db, { ingredient_id: milk.id, qty: 1, expiry_date: '2027-01-30' });
+  const due = dueSoon(db, { today: '2026-12-24' });
+  assert.equal(due.length, 1);
+  assert.equal(due[0].due, '2026-12-25');
+  assert.equal(due[0].due_is_estimate, false);
+});
+
+test('recent transactions show names and undone state', () => {
+  const { db, milk } = setup();
+  const lot = createLot(db, { ingredient_id: milk.id, qty: 2 });
+  const { transaction_id } = applyAction(db, lot.id, { kind: 'use_one' });
+  undo(db, transaction_id);
+  const recent = recentTransactions(db);
+  assert.equal(recent[0].kind, 'undo');
+  const use = recent.find(t => t.id === transaction_id);
+  assert.equal(use.name, '우유');
+  assert.equal(use.undone, 1);
 });

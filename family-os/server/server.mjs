@@ -6,7 +6,7 @@ import { openDb } from './db/index.mjs';
 import { UserError, need } from './core/errors.mjs';
 import { createLlm } from './core/llm.mjs';
 import { createIngredient, listIngredients, updateIngredient } from './pantry/ingredients.mjs';
-import { applyAction, createLot, getLot, history, listLots, undo } from './pantry/inventory.mjs';
+import { applyAction, createLot, dueSoon, getLot, history, listLots, recentTransactions, stockOverview, undo } from './pantry/inventory.mjs';
 import { cookBatch, kidsFood, upsertPreparedFood } from './pantry/prepared.mjs';
 import { mapTitles, saveUserMapping } from './pantry/mapping.mjs';
 import { getMonth, importMonth, isMonth, listKids, markItem } from './kids/menu.mjs';
@@ -32,6 +32,9 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null }) {
       location: query.get('location') || undefined, kind: query.get('kind') || undefined,
       audience: query.get('audience') || undefined, includeClosed: query.get('closed') === '1',
     })],
+    ['GET', '/api/inventory/overview', () => stockOverview(db)],
+    ['GET', '/api/inventory/due', () => dueSoon(db)],
+    ['GET', '/api/transactions/recent', ({ query }) => recentTransactions(db, { limit: query.get('limit') })],
     ['POST', '/api/inventory/lots', ({ body, actor }) => write('inventory', () => createLot(db, { ...body, actor }))],
     ['GET', '/api/inventory/lots/:id', ({ params }) => getLot(db, params.id) ?? notFound()],
     ['GET', '/api/inventory/lots/:id/history', ({ params }) => history(db, params.id)],
