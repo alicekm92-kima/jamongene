@@ -1,5 +1,6 @@
 // The monthly menu job, separate from the CLI so tests can drive it with fakes.
 import { addDays } from '../core/time.mjs';
+import { importEvents } from './events.mjs';
 import { alertMessage, getMonth, importMonth, listKids, refreshFlags, riskSummary, upsertKid } from './menu.mjs';
 
 /** Which month to look at: from the 20th, next month's sheet (notices come out 23rd–1st). */
@@ -24,6 +25,11 @@ export async function runMonthly(db, { llm, kidsnote, dataDir, config, notifier,
   month ??= targetMonth(today);
   const results = [];
   for (const centerId of [...new Set(kids.map(k => k.center_id).filter(Boolean))]) {
+    // Event sheets (birthday parties etc.): this month (revisions) and the target month. Never blocks the menu.
+    for (const m of new Set([today?.slice(0, 7), month].filter(Boolean))) {
+      try { log(`center ${centerId} ${m} 행사표: ${(await importEvents(db, { llm, kidsnote, dataDir, centerId, month: m })).status}`); }
+      catch (failure) { log(`center ${centerId} ${m} 행사표 실패: ${failure.message}`); }
+    }
     const imported = await importMonth(db, { llm, kidsnote, dataDir, centerId, month });
     log(`center ${centerId} ${month}: ${imported.status}`);
     if (imported.status === 'not_posted') { results.push({ centerId, month, ...imported }); continue; }

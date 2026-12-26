@@ -47,9 +47,10 @@ export function createKidsnote({ cookie = readCookie, fetchImpl = fetch } = {}) 
       return page.results ?? [];
     },
     async image(url) {
-      if (!/^https:\/\/[a-z0-9.-]+\.kakao\.com\//.test(url)) throw new UserError(400, '키즈노트 이미지 주소가 아니에요.');
+      // Attachments moved from Kakao's CDN to Kidsnote's own (dn.kidsnote.net) in late 2026.
+      if (!/^https:\/\/([a-z0-9.-]+\.kakao\.com|dn\.kidsnote\.net)\//.test(url)) throw new UserError(400, '키즈노트 이미지 주소가 아니에요.');
       const res = await fetchImpl(url, { headers: { ...headers(), Accept: 'image/*' } });
-      if (!res.ok) throw new UserError(502, `식단표 이미지를 받지 못했어요(${res.status}).`);
+      if (!res.ok) throw new UserError(502, `공지 이미지를 받지 못했어요(${res.status}).`);
       return Buffer.from(await res.arrayBuffer());
     },
   };

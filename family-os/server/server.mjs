@@ -16,13 +16,15 @@ import { createHa } from './core/ha.mjs';
 import { endTimer, startTimer, createGoogleTimers } from './home/timers.mjs';
 import { createCalendars } from './home/calendar.mjs';
 import { createWeatherCache, homeSnapshot } from './home/home.mjs';
+import { createEslScreens } from './esl/screens_job.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null }) {
+export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null, onChange = null }) {
   const clients = new Set();
   const changed = topic => {
     for (const res of clients) res.write(`event: changed\ndata: ${JSON.stringify({ topic, at: Date.now() })}\n\n`);
+    try { onChange?.(topic); } catch (failure) { console.error(failure); }
   };
 
   const routes = [
@@ -188,8 +190,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     intervalMs: config.home?.google_timer_poll_ms ?? 2000, onChange: () => app?.changed('timers') });
   const calendars = createCalendars({ calendars: config.calendars ?? [] });
   const weather = createWeatherCache(config.weather ?? {});
-  app = createApp({ db, llm: createLlm(db), kidsnote: createKidsnote(), dataDir, googleTimers, calendars, weather });
+  const eslScreens = createEslScreens({ db, ha, config: config.esl ?? {}, getWeather: weather });
+  app = createApp({ db, llm: createLlm(db), kidsnote: createKidsnote(), dataDir, googleTimers, calendars, weather,
+    onChange: topic => eslScreens.notify(topic) });
   googleTimers.start();
+  eslScreens.start();
   // Not HOST: zsh sets HOST to the machine name, which would expose the server on the LAN.
   const host = process.env.FAMILY_OS_HOST || '127.0.0.1';
   const port = Number(process.env.FAMILY_OS_PORT || process.env.PORT || 39200);
