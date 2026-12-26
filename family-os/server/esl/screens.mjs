@@ -84,7 +84,7 @@ export function menuModel({ day, menuKids, alertKids, kidsFood, open }) {
     const a = alertKids.find(x => x.id === k.child_id);
     const allergy = a?.allergy ?? '알레르기', child = a?.name ?? k.child;
     if (k.unreadable) return { child, allergy, unknown: true, flagged: [] };
-    const flagged = k.items.filter(i => i.verdict);
+    const flagged = k.items.filter(i => i.verdict && i.slot === 'lunch');   // lunch only: snacks are not checked
     return { child, allergy, flagged, soup: flagged.some(i => i.slot === 'lunch' && SOUP.test(i.name)) };
   });
   const status = kids.some(k => k.flagged.length) ? 'flagged' : kids.some(k => k.unknown) ? 'unknown' : 'none';
@@ -108,7 +108,7 @@ export function upcomingRows({ days, alertKids, kidsFood }) {
     if (!k) return { ...base, status: 'unknown', text: '식단표 없음' };
     if (k.unreadable) return { ...base, status: 'unknown', text: '식단 판독 불가 · 확인' };
     const lunch = k.items.filter(i => i.slot === 'lunch').map(i => i.name);
-    const flagged = kid ? k.items.filter(i => i.verdict) : [];
+    const flagged = kid ? k.items.filter(i => i.verdict && i.slot === 'lunch') : [];
     const soup = flagged.some(i => i.slot === 'lunch' && SOUP.test(i.name));
     return { ...base, status: flagged.length ? 'flagged' : 'none', lunch, flagged, child: kid?.name, allergy: kid?.allergy,
       alt: soup ? alt : null };
@@ -166,7 +166,7 @@ function menuBlock(menu, y, payload, { door = false } = {}) {
   }
   let cy = y;
   for (const k of menu.kids.filter(k => k.flagged.length)) {
-    const items = k.flagged.map(i => `${i.slot_label} ${i.name}`).join(' · ');
+    const items = `점심 ${k.flagged.map(i => i.name).join(' · ')}`;
     const title = door && k.soup ? `${k.child} 국 챙겨!` : `⚠ ${k.child} ${k.allergy} 메뉴`;
     cy = alertBox([{ text: title, size: door ? 30 : 24, bold: true }, { text: items, size: 18 }], cy, payload);
   }
@@ -239,7 +239,7 @@ function dayRow(row, y, payload) {
   }
   const x2 = 12 + textWidth(date, 17) + 10;
   if (flagged) {
-    const t = `⚠ ${row.child} ${row.allergy}: ${row.flagged.map(i => (i.slot === 'lunch' ? '' : `${i.slot_label} `) + i.name).join(' · ')}`;
+    const t = `⚠ ${row.child} ${row.allergy}: ${row.flagged.map(i => i.name).join(' · ')}`;
     payload.push(T(clip(t, 16, right - x2), x2, y + 3, 16, { color: 'white', font: BOLD }));
   } else if (unknown) {
     payload.push(T(clip(row.text, 16, right - x2), x2, y + 3, 16, { color: 'red', font: BOLD }));

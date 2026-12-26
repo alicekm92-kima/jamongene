@@ -157,16 +157,20 @@ function seedDaycare(db) {
     names.forEach((n, i) => item.run(d, i, n));
   }
   mark.run(db.prepare("SELECT id FROM menu_items WHERE name = '참치양배추볶음밥'").get().id);
+  mark.run(db.prepare("SELECT id FROM menu_items WHERE name = '어묵국'").get().id);
+  // A flagged snack: not shown, the labels check lunch only.
+  const snack = db.prepare("INSERT INTO menu_items (month_id, date, slot, position, name) VALUES (1, '2026-12-28', 'morning_snack', 0, '잔멸치채소죽')").run();
+  mark.run(snack.lastInsertRowid);
   db.prepare("INSERT INTO daycare_event_months (id, center_id, month, notice_id, notice_title, image_sha256) VALUES (1, 9, '2026-12', 2, '12월 행사표', 'y')").run();
   db.prepare("INSERT INTO daycare_events (month_id, date, kind, title, detail) VALUES (1, '2026-12-11', 'birthday', '생일파티', ''), (1, '2026-12-29', 'birthday', '생일파티', '꽃잎반'), (1, '2026-12-24', 'event', '산타행사', ''), (1, '2026-12-28', 'closed', '동계 교사 휴가 집중기간', '')").run();
 }
 
-test('upcoming daycare days: skips Sunday and closed days, keeps Saturday care, then "no sheet yet"', () => {
+test('upcoming daycare days: skips weekends (even Saturday care) and closed days, then "no sheet yet"', () => {
   const db = openDb();
   seedDaycare(db);
   const days = upcomingDaycareDays(db, '2026-12-25', 3);
-  assert.deepEqual(days.map(d => d.day), ['2026-12-26', '2026-12-28', '2026-12-29'], '25th closed, 27th Sunday');
-  assert.deepEqual(days[1].events.map(e => [e.kind, e.title]), [['event', '동계 교사 휴가 집중기간']], 'meals planned: open, the "closed" note becomes an event');
+  assert.deepEqual(days.map(d => d.day), ['2026-12-28', '2026-12-29', '2026-12-30'], '25th closed, 26th Saturday care skipped, 27th Sunday');
+  assert.deepEqual(days[0].events.map(e => [e.kind, e.title]), [['event', '동계 교사 휴가 집중기간']], 'meals planned: open, the "closed" note becomes an event');
   const jan = upcomingDaycareDays(db, '2026-12-31', 4);
   assert.deepEqual(jan.map(d => [d.day, !!d.noSheet]), [['2026-12-31', false], ['2027-01-04', true], ['2027-01-05', true], ['2027-01-06', true]],
     'January has no sheet yet: 1/1 holiday skipped, weekdays listed as unknown, Saturday 1/2 not guessed');
@@ -176,10 +180,11 @@ test('냉장고 ① shows the next 3 daycare days with flags and the birthday pa
   const db = openDb();
   seedDaycare(db);
   const built = await buildScreen(db, 'fridge_prep', { nowSeoul: '2026-12-25T21:00', getWeather: async () => weather() });
-  assert.equal(built.menu, '2026-12-26:flagged,2026-12-28:none,2026-12-29:none');
+  assert.equal(built.menu, '2026-12-28:none,2026-12-29:flagged,2026-12-30:none', 'the flagged morning snack on 12/28 is ignored');
   assertFits(built.payload);
   const text = JSON.stringify(built.payload);
-  assert.match(text, /⚠ 진솔 생선: 참치양배추볶음밥/, 'given name, flagged item');
+  assert.match(text, /⚠ 진솔 생선: 어묵국/, 'given name, flagged lunch');
+  assert.doesNotMatch(text, /잔멸치|간식/, 'snacks are not shown');
   assert.match(text, /생일파티/, 'birthday on 12/29 is in the three rows');
   assert.doesNotMatch(text, /다음 생일파티/);
 
@@ -194,5 +199,5 @@ test('냉장고 ① shows the next 3 daycare days with flags and the birthday pa
   assert.equal(door.birthday, true);
   assert.match(JSON.stringify(door.payload), /오늘 생일파티/);
   const sat = await buildScreen(db, 'door', { nowSeoul: '2026-12-26T07:00', getWeather: async () => weather() });
-  assert.equal(sat.menu, 'flagged', 'Saturday care with tuna is not "쉬는 날"');
+  assert.equal(sat.menu, 'off', 'Saturday care is not used: the door shows a day off');
 });

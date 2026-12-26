@@ -41,14 +41,14 @@ const FIXED_HOLIDAYS = new Set(['01-01', '03-01', '05-05', '06-06', '08-15', '10
 
 /**
  * The next `n` days the daycare runs, from `from`: a day with menu items on the sheet that is not
- * closed and not a closure on the event sheet. Sundays never; without a menu sheet for the month,
- * weekdays are listed as "no sheet yet" (Saturdays are not guessed).
+ * closed and not a closure on the event sheet. Weekends never (Saturday care is not used, even when
+ * the sheet has a menu); without a menu sheet for the month, weekdays are listed as "no sheet yet".
  */
 export function upcomingDaycareDays(db, from, n = 3, maxDays = 21) {
   const out = [];
   for (let i = 0; i < maxDays && out.length < n; i++) {
     const day = addDays(from, i);
-    if (dow(day) === 0) continue;
+    if (dow(day) === 0 || dow(day) === 6) continue;
     if (!hasMenuSheet(db, day.slice(0, 7)) && FIXED_HOLIDAYS.has(day.slice(5))) continue;
     const events = centers(db).flatMap(c => eventsBetween(db, c, day, day));
     const menuKids = kidsMenuDay(db, day);
@@ -58,7 +58,7 @@ export function upcomingDaycareDays(db, from, n = 3, maxDays = 21) {
       if (menuKids.every(k => k.closed)) continue;
       if (menuKids.every(k => !k.items.length && !k.unreadable)) continue;
       out.push({ day, menuKids, events: events.map(e => (e.kind === 'closed' ? { ...e, kind: 'event' } : e)) });
-    } else if (!hasMenuSheet(db, day.slice(0, 7)) && dow(day) !== 6 && !events.some(e => e.kind === 'closed')) {
+    } else if (!hasMenuSheet(db, day.slice(0, 7)) && !events.some(e => e.kind === 'closed')) {
       out.push({ day, menuKids: [], events, noSheet: true });
     }
   }
