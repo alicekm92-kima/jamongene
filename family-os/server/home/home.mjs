@@ -23,7 +23,7 @@ export function kidsMenuDay(db, day) {
         const verdict = m?.user_verdict === 'ok' ? null : (m?.user_verdict ?? m?.auto_verdict ?? null);
         return { slot, slot_label: SLOT_LABEL[slot] ?? slot, name: i.name, verdict, confirmed: !!m?.user_verdict };
       }));
-      out.push({ child_id: kid.id, child: kid.name, closed: d.closed, unreadable: d.unreadable || null,
+      out.push({ child_id: kid.id, child: kid.name, menu_alert: !!kid.menu_alert, center_id: centerId, closed: d.closed, unreadable: d.unreadable || null,
         warning: d.warnings[kid.id] ?? null, items });
     }
   }

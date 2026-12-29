@@ -182,6 +182,33 @@
 <div class="toast" id="toast"></div>
 
 <script>
+// One menu per daycare (siblings share it): items once, flags from the children with menu alerts on
+// (all children when none has them), each flag tagged with the child's name.
+const VRANK = { contains: 3, risk: 3, possible: 2 };
+function menuOnce(kids) {
+  const byCenter = new Map();
+  for (const k of kids) (byCenter.get(k.center_id) ?? byCenter.set(k.center_id, []).get(k.center_id)).push(k);
+  return [...byCenter.values()].map(group => {
+    const base = group[0];
+    if (group.every(k => k.closed)) return '<div class="empty">어린이집 쉬는 날</div>';
+    const watch = group.some(k => k.menu_alert) ? group.filter(k => k.menu_alert) : group;
+    const given = n => (/^[가-힣]{3}$/.test(n) ? n.slice(1) : n);
+    const items = base.items.map((it, idx) => {
+      const hits = watch.map(k => ({ k, i: k.items[idx] })).filter(h => h.i?.verdict);
+      const top = hits.sort((a, b) => (VRANK[b.i.verdict] ?? 1) - (VRANK[a.i.verdict] ?? 1))[0];
+      return { ...it, verdict: top?.i.verdict ?? null, confirmed: hits.every(h => h.i.confirmed), who: hits.map(h => given(h.k.child)) };
+    });
+    const slots = {};
+    for (const i of items) (slots[i.slot_label] ??= []).push(i);
+    const flagged = items.filter(i => i.verdict).length;
+    const head = `<div class="sub">${esc(watch.map(k => given(k.child)).join('·'))} 기준 ${flagged ? `<span class="chip warn">확인 ${flagged}</span>` : ''}</div>`;
+    const notes = group.flatMap(k => [k.warning, k.unreadable && `식단표에서 못 읽은 부분: ${k.unreadable}`].filter(Boolean));
+    return head + Object.entries(slots).map(([s, list]) => `<div style="font-size:13px;color:var(--muted)">${esc(s)}</div><div>${list.map(i =>
+      `<span class="menu-item ${i.verdict || ''}">${esc(i.name)}${i.verdict ? ` · ${esc(i.who.join('·'))}` : ''}${i.verdict && !i.confirmed ? ' ?' : ''}</span>`).join('')}</div>`).join('') +
+      [...new Set(notes)].map(n => `<div class="note" style="color:var(--amber)">${esc(n)}</div>`).join('');
+  }).join('') + '<div class="note">빨강·노랑은 자동 표시(?는 아직 확인 전)예요. 표시가 없다고 안전하다는 뜻은 아니에요.</div>';
+}
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WX = [[[0], '맑음', '☀️'], [[1, 2], '구름 조금', '🌤'], [[3], '흐림', '☁️'], [[45, 48], '안개', '🌫'], [[51, 53, 55, 56, 57], '이슬비', '🌦'],
@@ -362,17 +389,7 @@ function drawStatic() {
   const m = data.menu;
   $('#menuTitle').textContent = `어린이집 식단 · ${m.day === data.today ? '오늘' : '내일'}`;
   if (!m.kids.length) $('#menu').innerHTML = '<div class="empty">이날 식단표가 아직 없어요.</div>';
-  else $('#menu').innerHTML = m.kids.map(k => {
-    if (k.closed) return `<div class="empty">${esc(k.child)}: 쉬는 날</div>`;
-    const slots = {};
-    for (const i of k.items) (slots[i.slot_label] ??= []).push(i);
-    const flagged = k.items.filter(i => i.verdict);
-    return `<div class="sub">${esc(k.child)} ${flagged.length ? `<span class="chip warn">확인 ${flagged.length}</span>` : ''}</div>` +
-      Object.entries(slots).map(([s, items]) => `<div style="font-size:13px;color:var(--muted)">${esc(s)}</div><div>${items.map(i =>
-        `<span class="menu-item ${i.verdict || ''}">${esc(i.name)}${i.verdict && !i.confirmed ? ' ?' : ''}</span>`).join('')}</div>`).join('') +
-      (k.warning ? `<div class="note" style="color:var(--amber)">${esc(k.warning)}</div>` : '') +
-      (k.unreadable ? `<div class="note" style="color:var(--amber)">식단표에서 못 읽은 부분: ${esc(k.unreadable)}</div>` : '');
-  }).join('') + '<div class="note">빨강·노랑은 자동 표시(?는 아직 확인 전)예요. 표시가 없다고 안전하다는 뜻은 아니에요.</div>';
+  else $('#menu').innerHTML = menuOnce(m.kids);
 
   // kids food
   const kf = data.kids;
