@@ -19,11 +19,12 @@ import { createWeatherCache, homeSnapshot } from './home/home.mjs';
 import { createEslScreens } from './esl/screens_job.mjs';
 import { addChore, addFamilyNote, doneChore, endMed, removeChore, setCheck, setDose, setFamilyNote, startMed, updateChore, updateMed } from './home/household.mjs';
 import { createDigestJob } from './home/digest.mjs';
+import { createNightMode } from './home/night.mjs';
 import { seoulDay } from './core/time.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null, onChange = null, digestJob = null, noteKeywords = undefined }) {
+export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null, onChange = null, digestJob = null, noteKeywords = undefined, nightMode = null }) {
   const clients = new Set();
   const changed = topic => {
     for (const res of clients) res.write(`event: changed\ndata: ${JSON.stringify({ topic, at: Date.now() })}\n\n`);
@@ -33,7 +34,7 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTime
   const routes = [
     ['GET', '/api/health', () => ({ ok: true, schema: db.prepare('PRAGMA user_version').get().user_version })],
 
-    ['GET', '/api/home', () => homeSnapshot({ db, googleTimers, calendars, weather, noteKeywords })],
+    ['GET', '/api/home', () => homeSnapshot({ db, googleTimers, calendars, weather, noteKeywords, nightMode })],
     ['POST', '/api/timers', ({ body, actor }) => write('timers', () => startTimer(db, { ...body, actor }))],
     ['POST', '/api/timers/:id/end', ({ params }) => write('timers', () => endTimer(db, params.id))],
     ['POST', '/api/meds', ({ body, actor }) => write('home', () => startMed(db, { ...body, actor }, seoulDay()))],
@@ -213,9 +214,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const eslScreens = createEslScreens({ db, ha, config: config.esl ?? {}, getWeather: weather });
   const llm = createLlm(db), kidsnote = createKidsnote();
   const digestJob = createDigestJob({ db, llm, kidsnote, onChange: topic => app?.changed(topic) });
-  app = createApp({ db, llm, kidsnote, dataDir, googleTimers, calendars, weather, digestJob, noteKeywords: config.home?.note_keywords,
+  const nightMode = createNightMode({ ha, config: config.home?.night ?? {}, onChange: topic => app?.changed(topic) });
+  app = createApp({ db, llm, kidsnote, dataDir, googleTimers, calendars, weather, digestJob, noteKeywords: config.home?.note_keywords, nightMode,
     onChange: topic => eslScreens.notify(topic) });
   digestJob.start();
+  nightMode.start();
   googleTimers.start();
   eslScreens.start();
   // Not HOST: zsh sets HOST to the machine name, which would expose the server on the LAN.

@@ -8,6 +8,7 @@ import { listTimers } from './timers.mjs';
 import { choresNow, familyNotes, medsToday } from './household.mjs';
 import { loadDigest } from './digest.mjs';
 import { buildNotes, suppliesFor } from './notes.mjs';
+import { nightState } from './night.mjs';
 
 /**
  * A daycare day's menu with each child's flags. "No flag" is shown as no flag, never as safe:
@@ -50,7 +51,7 @@ export function createWeatherCache({ latitude, longitude, fetchImpl = fetch } = 
   };
 }
 
-export async function homeSnapshot({ db, googleTimers, calendars, weather, noteKeywords, now = Date.now() }) {
+export async function homeSnapshot({ db, googleTimers, calendars, weather, noteKeywords, nightMode = null, now = Date.now() }) {
   const today = seoulDay(new Date(now));
   const tomorrow = addDays(today, 1);
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }).format(new Date(now)));
@@ -77,6 +78,7 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, noteK
     due: dueSoon(db, { today, withinDays: 2 }).slice(0, 8),
     menu: { day: menuDay, kids: menuKids },
     prep_day: prepDay,
+    night: nightMode ? nightMode.get() : nightState({ now }),
     notes,
     digest: digest && { at: digest.at, ok: digest.ok, error: digest.error },
     family_notes: familyNotes(db, Date.parse(`${today}T00:00:00+09:00`)),   // Seoul has no DST
