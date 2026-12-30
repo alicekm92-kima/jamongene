@@ -5,6 +5,9 @@ import { dueSoon } from '../pantry/inventory.mjs';
 import { kidsFood } from '../pantry/prepared.mjs';
 import { getMonth, listKids, SLOT_LABEL } from '../kids/menu.mjs';
 import { listTimers } from './timers.mjs';
+import { choresNow, familyNotes, medsToday } from './household.mjs';
+import { loadDigest } from './digest.mjs';
+import { buildNotes, suppliesFor } from './notes.mjs';
 
 /**
  * A daycare day's menu with each child's flags. "No flag" is shown as no flag, never as safe:
@@ -47,16 +50,23 @@ export function createWeatherCache({ latitude, longitude, fetchImpl = fetch } = 
   };
 }
 
-export async function homeSnapshot({ db, googleTimers, calendars, weather, now = Date.now() }) {
+export async function homeSnapshot({ db, googleTimers, calendars, weather, noteKeywords, now = Date.now() }) {
   const today = seoulDay(new Date(now));
   const tomorrow = addDays(today, 1);
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }).format(new Date(now)));
   const menuDay = hour >= 15 ? tomorrow : today;   // after daycare pickup, show tomorrow's menu
-  const [wxToday, agenda] = await Promise.all([
+  const prepDay = menuDay;   // 전달사항·준비물 are for the next daycare morning
+  const [wxToday, wxPrep, agenda] = await Promise.all([
     weather ? weather(today).catch(() => null) : null,
+    weather && prepDay !== today ? weather(prepDay).catch(() => null) : null,
     calendars?.configured ? calendars.agenda(today, tomorrow).catch(e => ({ calendars: [], events: [], error: e.message })) : null,
   ]);
   const g = googleTimers?.get() ?? { timers: [], status: 'off' };
+  const menuKids = kidsMenuDay(db, menuDay);
+  const meds = medsToday(db, today);
+  const digest = loadDigest(db);
+  const chores = choresNow(db, today);
+  const notes = buildNotes(db, { today, hour, prepDay, weather: prepDay === today ? wxToday : wxPrep, meds, digest, menuKids, chores, agenda, now, keywords: noteKeywords });
   return {
     now, today, tomorrow,
     weather: wxToday && { code: wxToday.code, max: wxToday.max, min: wxToday.min, pop: wxToday.pop, pm10: wxToday.pm10, pm25: wxToday.pm25,
@@ -65,6 +75,13 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, now =
     agenda,
     kids: kidsFood(db, today),
     due: dueSoon(db, { today, withinDays: 2 }).slice(0, 8),
-    menu: { day: menuDay, kids: kidsMenuDay(db, menuDay) },
+    menu: { day: menuDay, kids: menuKids },
+    prep_day: prepDay,
+    notes,
+    digest: digest && { at: digest.at, ok: digest.ok, error: digest.error },
+    family_notes: familyNotes(db, Date.parse(`${today}T00:00:00+09:00`)),   // Seoul has no DST
+    supplies: suppliesFor(db, digest, { today, prepDay }),
+    meds,
+    chores,
   };
 }
