@@ -155,6 +155,13 @@
   .chore.new .left { color:var(--muted); font-weight:600; }
   .chore .go { min-height:42px; padding:6px 12px; }
   .chore.today .go { background:var(--green); border-color:var(--green); color:#fff; }
+  /* night mode: a dim clock on black that drifts a little every minute; a tap wakes the screen */
+  #night { position:fixed; inset:0; background:#000; z-index:20; display:none; cursor:pointer; }
+  body.night #night { display:block; }
+  #night .nc { position:absolute; color:#5d6763; text-align:center; transition:left 2s, top 2s; }
+  #night .nc .c { font-size:120px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-4px; line-height:1; }
+  #night .nc .d { font-size:22px; margin-top:6px; }
+  #night .nc .w { font-size:18px; margin-top:4px; color:#4a524f; }
   .linkbtn { border:0; background:none; color:var(--muted); font-size:12px; font-weight:500; text-decoration:underline; padding:0; cursor:pointer; }
   .status { font-size:12px; color:var(--muted); }
   .status.bad { color:var(--red); }
@@ -239,6 +246,7 @@
   </div>
   <div class="acts"><button class="btn" id="chCancel">닫기</button><button class="btn main" id="chSave">저장</button></div>
 </dialog>
+<div id="night" aria-label="밤 모드 · 누르면 켜져요"><div class="nc" id="nightClock"><div class="c" id="nClock"></div><div class="d" id="nDate"></div><div class="w" id="nWx"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -529,6 +537,33 @@ $('#mSave').onclick = () => { const slots = [...$('#mSlots').querySelectorAll('.
   $('#medDlg').close(); act(() => api(`/api/meds/${medEditing.id}`, { method: 'PATCH', body: { name: $('#mName').value, slots, daycare: $('#mDaycare').checked } })); };
 $('#mStop').onclick = () => { $('#medDlg').close(); act(() => api(`/api/meds/${medEditing.id}/end`, { method: 'POST' })); };
 
+// ---------- night mode ----------
+let wakeUntil = 0, nightPos = 0;
+function nightOn() {
+  const n = data?.night;
+  // a running or ringing timer always keeps the full screen
+  return !!n?.active && serverNow() > wakeUntil && allTimers().length === 0;
+}
+function drawNight() {
+  const on = nightOn();
+  document.body.classList.toggle('night', on);
+  if (!on) return;
+  const t = serverNow();
+  $('#nClock').textContent = hm(t);
+  $('#nDate').textContent = seoul(t, { month: 'long', day: 'numeric', weekday: 'short' });
+  const w = data.weather;
+  $('#nWx').textContent = w ? `${w.now_temp != null ? Math.round(w.now_temp) + '° · ' : ''}${Math.round(w.max)}°/${Math.round(w.min)}°` : '';
+  const minute = Math.floor(t / 60000);
+  if (minute !== nightPos) {   // move a little every minute
+    nightPos = minute;
+    const box = $('#nightClock'), W = innerWidth - box.offsetWidth, H = innerHeight - box.offsetHeight;
+    box.style.left = `${Math.max(0, Math.random() * W)}px`;
+    box.style.top = `${Math.max(0, Math.random() * H)}px`;
+  }
+}
+$('#night').onclick = () => { wakeUntil = serverNow() + 3 * 60_000; drawNight(); };
+setInterval(drawNight, 1000);
+
 async function load() {
   try {
     const t0 = Date.now();
@@ -536,7 +571,7 @@ async function load() {
     skew = d.now - Math.round((t0 + Date.now()) / 2);
     data = d;
     lastSig = '';
-    drawStatic(); drawHouse(); drawTimers(); drawTop();
+    drawStatic(); drawHouse(); drawTimers(); drawTop(); drawNight();
   } catch (e) {
     toast('불러오지 못했어요: ' + e.message);
   }
