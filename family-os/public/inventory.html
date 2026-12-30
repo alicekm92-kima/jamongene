@@ -76,6 +76,10 @@
   .toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:#fff;
            padding:10px 10px 10px 18px; border-radius:14px; display:none; align-items:center; gap:14px; z-index:9; box-shadow:0 8px 24px #0004; max-width:calc(100% - 24px); }
   .toast.err { background:var(--red); padding-right:18px; }
+  .qrow { display:flex; gap:8px; align-items:center; }
+  .qrow input { flex:1; }
+  .qrow select { width:96px; }
+  .qunit { font-weight:700; min-width:40px; }
   .derr { color:var(--red); font-weight:700; margin-top:10px; min-height:0; }
   .derr:empty { display:none; }
   .toast button { background:#fff; color:var(--ink); border:0; border-radius:10px; padding:8px 14px; font-weight:700; min-height:40px; cursor:pointer; }
@@ -118,6 +122,7 @@ const TABS = [
   ['kids', '아이 먹거리'], ['first', '먼저 먹기'], ['냉장', '냉장'], ['냉동', '냉동'], ['실온', '실온'], ['low', '부족'], ['log', '기록'],
 ];
 const KIND = { add: '넣음', use: '사용', finish: '다 먹음', mark_low: '부족 표시', discard: '버림', move: '옮김', adjust: '수량 고침', status: '상태', undo: '취소' };
+const UNITS = ['개', '팩', '봉', '병', '캔', '통', '장', '줄', '알'];
 const MEASURE = { count: '개수', weight_g: '무게(g)', portion: '회분', status: '있음·부족·없음', presence: '있음·없음' };
 const NUMERIC = new Set(['count', 'weight_g', 'portion']);
 let tab = new URLSearchParams(location.hash.slice(1)).get('tab') || 'kids';
@@ -348,7 +353,6 @@ async function openAdd(preselectId) {
       <div class="note">처음 넣는 식재료예요. 어떻게 관리할지 골라 주세요.</div>
       <div class="grid2">
         <div><label>세는 방법</label><select id="aMeasure">${Object.entries(MEASURE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-        <div><label>단위 (개수일 때)</label><input id="aUnit" placeholder="개, 팩, 장 …"></div>
         <div><label>종류</label><input id="aCat" placeholder="유제품, 채소, 육류 …" list="aCats"></div>
         <div><label>누구 것</label><select id="aAud"><option value="family">가족</option><option value="kids">아이용</option></select></div>
       </div>
@@ -367,7 +371,10 @@ async function openAdd(preselectId) {
   const drawAmount = () => {
     const m = measureNow();
     dlg.querySelector('#aAmount').innerHTML = NUMERIC.has(m)
-      ? `<label>얼마나 (${m === 'weight_g' ? 'g' : (chosen?.unit_label || dlg.querySelector('#aUnit').value || (m === 'portion' ? '회분' : '개'))})</label><input id="aQty" type="number" inputmode="decimal" min="0" step="any" placeholder="예: ${m === 'weight_g' ? 500 : 2}">`
+      ? `<label>얼마나</label><div class="qrow"><input id="aQty" type="number" inputmode="decimal" min="0" step="any" placeholder="예: ${m === 'weight_g' ? 500 : 2}">${
+          m === 'count' && !chosen
+            ? `<select id="aUnit" aria-label="단위">${UNITS.map(x => `<option>${x}</option>`).join('')}</select>`
+            : `<span class="qunit">${m === 'weight_g' ? 'g' : esc(chosen?.unit_label || (m === 'portion' ? '회분' : '개'))}</span>`}</div>`
       : `<label>상태</label><div class="picks">${(m === 'status' ? ['있음', '부족'] : ['있음']).map((v, i) => `<button class="pick ${i ? '' : 'on'}" data-st="${v}">${v}</button>`).join('')}</div>`;
     dlg.querySelectorAll('[data-st]').forEach(b => b.onclick = () => dlg.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', x === b)));
   };
@@ -383,7 +390,6 @@ async function openAdd(preselectId) {
   };
   dlg.querySelector('#aName').oninput = search;
   dlg.querySelector('#aMeasure').onchange = drawAmount;
-  dlg.querySelector('#aUnit').oninput = drawAmount;
   dlg.querySelectorAll('[data-loc]').forEach(b => b.onclick = () => setLoc(b.dataset.loc));
   dlg.querySelector('#aCancel').onclick = () => dlg.close();
   dlg.querySelector('#aSave').onclick = async () => {
@@ -397,7 +403,7 @@ async function openAdd(preselectId) {
         ing = await api('/api/ingredients', { method: 'POST', body: {
           name, measure: m, storage: loc, audience: dlg.querySelector('#aAud').value,
           category: dlg.querySelector('#aCat').value.trim() || null,
-          unit_label: m === 'weight_g' ? 'g' : m === 'portion' ? '회분' : (dlg.querySelector('#aUnit').value.trim() || (m === 'count' ? '개' : null)),
+          unit_label: m === 'weight_g' ? 'g' : m === 'portion' ? '회분' : (dlg.querySelector('#aUnit')?.value || (m === 'count' ? '개' : null)),
         } });
       }
       const body = { ingredient_id: ing.id, location: loc, spot: dlg.querySelector('#aSpot').value.trim() || null,
