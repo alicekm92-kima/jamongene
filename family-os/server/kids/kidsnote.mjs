@@ -46,6 +46,11 @@ export function createKidsnote({ cookie = readCookie, fetchImpl = fetch } = {}) 
       const page = await getJson(`/api/v1/centers/${centerId}/notices/?page_size=${pageSize}`);
       return page.results ?? [];
     },
+    /** A child's daycare notes (알림장), newest first. */
+    async reports(childId, pageSize = 10) {
+      const page = await getJson(`/api/v1_2/children/${childId}/reports/?page_size=${pageSize}`);
+      return page.results ?? [];
+    },
     async image(url) {
       // Attachments moved from Kakao's CDN to Kidsnote's own (dn.kidsnote.net) in late 2026.
       if (!/^https:\/\/([a-z0-9.-]+\.kakao\.com|dn\.kidsnote\.net)\//.test(url)) throw new UserError(400, '키즈노트 이미지 주소가 아니에요.');

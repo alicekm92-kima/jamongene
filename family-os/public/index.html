@@ -115,6 +115,34 @@
   .menu-item.possible { background:var(--amberbg); color:var(--amber); font-weight:600; }
   .menu-item.risk { background:var(--red); color:#fff; font-weight:700; }
   .note { font-size:12px; color:var(--muted); margin-top:6px; }
+  /* 전달사항 · 준비물 · 투약 · 집안일 */
+  .notes .nt { display:flex; align-items:flex-start; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); font-size:16px; font-weight:600; }
+  .notes .nt:last-child { border-bottom:0; }
+  .notes .nt .b { width:8px; height:8px; border-radius:50%; margin-top:8px; flex:none; background:var(--muted); }
+  .notes .nt.alert .b { background:var(--red); } .notes .nt.alert { color:var(--red); }
+  .nt.done, .ck.done { opacity:.45; text-decoration:line-through; }
+  .ai { margin-top:8px; padding:8px 10px; border-radius:12px; background:#f4f2ec; font-size:14px; }
+  .ai .h { font-size:12px; color:var(--muted); font-weight:700; margin-bottom:2px; display:flex; justify-content:space-between; }
+  .ck { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); min-height:44px; cursor:pointer; user-select:none; }
+  .ck:last-child { border-bottom:0; }
+  .ck .box { width:26px; height:26px; border-radius:8px; border:2px solid #c9cdc8; flex:none; display:grid; place-items:center; font-weight:800; color:#fff; }
+  .ck.done .box { background:var(--green); border-color:var(--green); }
+  .ck .t { flex:1; min-width:0; }
+  .ck .x { border:0; background:var(--redbg); color:var(--red); border-radius:10px; padding:6px 10px; font-weight:700; }
+  .med { padding:6px 0; border-bottom:1px solid var(--line); }
+  .med:last-child { border-bottom:0; }
+  .med .top { display:flex; align-items:center; gap:8px; min-height:44px; }
+  .med .top b { font-size:17px; flex:1; }
+  .tog { border:1px solid var(--line); background:#fafaf7; border-radius:999px; padding:6px 14px; min-height:40px; font-weight:700; }
+  .tog.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .doses { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:4px 0 2px; }
+  .dose { border:2px solid var(--line); background:#fff; border-radius:14px; min-height:52px; font-weight:800; font-size:16px; }
+  .dose.done { background:var(--green); border-color:var(--green); color:#fff; }
+  .dose.off { visibility:hidden; }
+  .addrow { display:flex; gap:6px; margin-top:8px; }
+  .addrow input { flex:1; min-width:0; border:1px solid var(--line); border-radius:12px; padding:8px 10px; min-height:44px; }
+  .addrow select { border:1px solid var(--line); border-radius:12px; padding:0 8px; background:#fafaf7; font:inherit; }
+  .linkbtn { border:0; background:none; color:var(--muted); font-size:12px; font-weight:500; text-decoration:underline; padding:0; cursor:pointer; }
   .status { font-size:12px; color:var(--muted); }
   .status.bad { color:var(--red); }
   dialog { border:0; border-radius:20px; padding:20px; width:min(440px, calc(100% - 24px)); }
@@ -152,6 +180,7 @@
       <div class="date" id="date"></div>
       <div id="wx"></div>
     </section>
+    <section class="card"><h3><span id="notesTitle">전달사항</span><small id="notesWhen"></small></h3><div id="notes" class="notes"></div><div id="ai"></div></section>
     <section class="card">
       <h3>타이머 <small id="gstatus" class="status"></small></h3>
       <div class="timers" id="timers"></div>
@@ -161,12 +190,15 @@
 
   <div class="col">
     <section class="card" id="agendaCard"><h3>일정</h3><div id="agenda" class="empty">불러오는 중…</div></section>
+    <section class="card"><h3><span id="supTitle">어린이집 준비물</span><button class="linkbtn" id="digestBtn">알림장 다시 읽기</button></h3><div id="supplies"></div></section>
+    <section class="card"><h3>투약 <small>투약중을 누르면 아침·점심·저녁 체크</small></h3><div id="meds"></div></section>
     <section class="card"><h3><span id="menuTitle">어린이집 식단</span><a href="/menu.html">전체 보기</a></h3><div id="menu" class="empty"></div></section>
   </div>
 
   <div class="col">
     <section class="card"><h3>아이 먹거리 <a href="/inventory.html#tab=kids">재고</a></h3><div id="kids"></div></section>
     <section class="card"><h3>먼저 먹을 것 <small>표시 기한 · (예상)</small></h3><div id="due"></div></section>
+    <section class="card"><h3>집안일 <button class="linkbtn" id="choreEdit">편집</button></h3><div id="chores"></div></section>
   </div>
 </div>
 
@@ -178,6 +210,14 @@
   </div>
   <label>이름 (선택)</label><input id="cLabel" placeholder="예: 감자국" style="font-size:17px">
   <div class="acts"><button class="btn" id="cCancel">닫기</button><button class="btn main" id="cStart">시작</button></div>
+</dialog>
+<dialog id="medDlg">
+  <h2 id="mTitle">약 설정</h2>
+  <label>약 이름</label><input id="mName" placeholder="예: 해열제, 감기약" style="font-size:17px">
+  <label>먹는 때</label>
+  <div class="doses" id="mSlots"></div>
+  <label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)"><input id="mDaycare" type="checkbox" style="width:24px;min-height:24px"> 점심 약은 어린이집에서 먹여요 (약 챙기기 알림)</label>
+  <div class="acts"><button class="btn" id="mStop" style="margin-right:auto;color:var(--red)">투약 끝</button><button class="btn" id="mCancel">닫기</button><button class="btn main" id="mSave">저장</button></div>
 </dialog>
 <div class="toast" id="toast"></div>
 
@@ -409,6 +449,80 @@ function drawStatic() {
   }).join('') : '<div class="empty">이틀 안에 기한이 끝나는 것이 없어요. 기한을 모르는 것은 여기에 나오지 않아요.</div>';
 }
 
+
+// ---------- 전달사항 · 준비물 · 투약 · 집안일 ----------
+const SLOT_KO = { morning: '아침', lunch: '점심', evening: '저녁' };
+const md = day => `${+day.slice(5, 7)}/${+day.slice(8)}`;
+let choreEditing = false, medEditing = null;
+function drawHouse() {
+  const d = data, prepWord = d.prep_day === d.today ? '오늘' : '내일';
+  $('#notesTitle').textContent = `전달사항 · ${prepWord}`;
+  $('#notes').innerHTML = d.notes.length ? d.notes.map(n =>
+    `<div class="nt ${n.level} ${n.done ? 'done' : ''}" ${n.key ? `data-check="${esc(n.key)}" data-done="${n.done ? 1 : 0}" style="cursor:pointer"` : ''}><span class="b"></span><span>${esc(n.text)}</span></div>`).join('')
+    : '<div class="empty">챙길 것이 없어요.</div>';
+  const g = d.digest;
+  $('#ai').innerHTML = g ? `<div class="ai"><div class="h"><span>AI 요약 · 알림장</span><span>${g.at ? hm(g.at) : ''}${g.ok === false ? ' · 읽기 실패' : ''}</span></div>${
+    g.summary.length ? g.summary.map(x => `<div><b>${esc(x.child)}</b> ${esc(x.text)} <span style="color:var(--muted);font-size:12px">${md(x.date)}</span></div>`).join('') : '<div style="color:var(--muted)">최근 알림장이 없어요.</div>'}</div>`
+    : '<div class="ai"><div class="h">AI 요약 · 알림장</div><div style="color:var(--muted)">아직 알림장을 읽지 않았어요.</div></div>';
+
+  $('#supTitle').textContent = `어린이집 준비물 · ${prepWord}`;
+  $('#supplies').innerHTML = d.supplies.length ? d.supplies.map(s =>
+    `<div class="ck ${s.done ? 'done' : ''}" data-check="${esc(s.key)}" data-done="${s.done ? 1 : 0}"><span class="box">${s.done ? '✓' : ''}</span>
+      <span class="t">${s.child === '공통' ? '' : `<b>${esc(s.child)}</b> `}${esc(s.item)}</span><span class="status">${s.date ? md(s.date) : '날짜 미정'}</span></div>`).join('') +
+    '<div class="note">알림장·공지에서 자동으로 읽었어요. 빠진 것이 있을 수 있어요.</div>'
+    : `<div class="empty">${d.digest ? '알림장·공지에서 찾은 준비물이 없어요.' : '아직 알림장을 읽지 않았어요.'}</div>`;
+
+  $('#meds').innerHTML = d.meds.map(k => {
+    const m = k.med;
+    return `<div class="med"><div class="top"><b>${esc(k.child)}</b>${m ? `<button class="linkbtn" data-medset="${m.id}">${esc(m.name)} · 설정</button>` : ''}
+      <button class="tog ${m ? 'on' : ''}" data-medtog="${k.child_id}" ${m ? `data-med="${m.id}"` : ''}>${m ? '투약중' : '투약 없음'}</button></div>
+      ${m ? `<div class="doses">${['morning', 'lunch', 'evening'].map(s => `<button class="dose ${m.slots.includes(s) ? '' : 'off'} ${m.done[s] ? 'done' : ''}"
+        data-dose="${m.id}" data-slot="${s}" data-done="${m.done[s] ? 1 : 0}">${m.done[s] ? '✓ ' : ''}${SLOT_KO[s]}${s === 'lunch' && m.daycare ? '<br><small style="font-weight:600">어린이집</small>' : ''}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('') || '<div class="empty">아이 정보가 아직 없어요.</div>';
+
+  $('#choreEdit').textContent = choreEditing ? '완료' : '편집';
+  $('#chores').innerHTML = d.chores.map(g => {
+    const left = g.items.filter(i => !i.done_at).length;
+    const items = [...g.items].sort((a, b) => (!!a.done_at - !!b.done_at));
+    return `<div class="sub">${esc(g.label)} ${g.items.length ? `<span class="status">${left ? `${left}개 남음` : '다 했어요'}</span>` : ''}</div>` +
+      items.map(i => `<div class="ck ${i.done_at ? 'done' : ''}" ${choreEditing ? '' : `data-chore="${i.id}" data-done="${i.done_at ? 1 : 0}"`}>
+        <span class="box">${i.done_at ? '✓' : ''}</span><span class="t">${esc(i.title)}</span>${choreEditing ? `<button class="x" data-chorerm="${i.id}">삭제</button>` : ''}</div>`).join('');
+  }).join('') + (choreEditing ? `<div class="addrow"><input id="choreNew" placeholder="새 집안일" maxlength="40">
+    <select id="chorePeriod"><option value="daily">매일</option><option value="weekly">매주</option><option value="monthly">매달</option></select>
+    <button class="btn main" id="choreAdd">추가</button></div>` : '');
+}
+
+async function act(fn) { try { await fn(); await load(); } catch (e) { toast(e.message); } }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn');
+  if (!t) return;
+  if (t.id === 'choreEdit') { choreEditing = !choreEditing; return drawHouse(); }
+  if (t.id === 'choreAdd') return act(() => api('/api/chores', { method: 'POST', body: { title: $('#choreNew').value, period: $('#chorePeriod').value } }));
+  if (t.id === 'digestBtn') { t.textContent = '읽는 중…'; return act(async () => { const r = await api('/api/home/digest/refresh', { method: 'POST' }); if (!r.ok) toast('알림장을 읽지 못했어요: ' + (r.error || '')); }); }
+  if (t.dataset.chorerm) return act(() => api(`/api/chores/${t.dataset.chorerm}/remove`, { method: 'POST' }));
+  if (t.dataset.chore) return act(() => api(`/api/chores/${t.dataset.chore}/check`, { method: 'PUT', body: { done: t.dataset.done !== '1' } }));
+  if (t.dataset.check) return act(() => api('/api/home/checks', { method: 'PUT', body: { key: t.dataset.check, done: t.dataset.done !== '1' } }));
+  if (t.dataset.dose) return act(() => api(`/api/meds/${t.dataset.dose}/dose`, { method: 'PUT', body: { date: data.today, slot: t.dataset.slot, done: t.dataset.done !== '1' } }));
+  if (t.dataset.medset) return openMed(data.meds.find(k => k.med?.id === +t.dataset.medset));
+  if (t.dataset.medtog) {
+    if (t.dataset.med) return openMed(data.meds.find(k => k.med?.id === +t.dataset.med));
+    return act(() => api('/api/meds', { method: 'POST', body: { child_id: +t.dataset.medtog } }));
+  }
+});
+function openMed(k) {
+  medEditing = k.med;
+  $('#mTitle').textContent = `${k.child} 약 설정`;
+  $('#mName').value = k.med.name === '약' ? '' : k.med.name;
+  $('#mDaycare').checked = k.med.daycare;
+  $('#mSlots').innerHTML = ['morning', 'lunch', 'evening'].map(s => `<button type="button" class="dose ${k.med.slots.includes(s) ? 'done' : ''}" data-mslot="${s}">${SLOT_KO[s]}</button>`).join('');
+  $('#medDlg').showModal();
+}
+$('#mSlots').onclick = e => { const b = e.target.closest('[data-mslot]'); if (b) b.classList.toggle('done'); };
+$('#mCancel').onclick = () => $('#medDlg').close();
+$('#mSave').onclick = () => { const slots = [...$('#mSlots').querySelectorAll('.done')].map(b => b.dataset.mslot);
+  $('#medDlg').close(); act(() => api(`/api/meds/${medEditing.id}`, { method: 'PATCH', body: { name: $('#mName').value, slots, daycare: $('#mDaycare').checked } })); };
+$('#mStop').onclick = () => { $('#medDlg').close(); act(() => api(`/api/meds/${medEditing.id}/end`, { method: 'POST' })); };
+
 async function load() {
   try {
     const t0 = Date.now();
@@ -416,7 +530,7 @@ async function load() {
     skew = d.now - Math.round((t0 + Date.now()) / 2);
     data = d;
     lastSig = '';
-    drawStatic(); drawTimers(); drawTop();
+    drawStatic(); drawHouse(); drawTimers(); drawTop();
   } catch (e) {
     toast('불러오지 못했어요: ' + e.message);
   }

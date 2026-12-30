@@ -17,10 +17,13 @@ import { endTimer, startTimer, createGoogleTimers } from './home/timers.mjs';
 import { createCalendars } from './home/calendar.mjs';
 import { createWeatherCache, homeSnapshot } from './home/home.mjs';
 import { createEslScreens } from './esl/screens_job.mjs';
+import { addChore, checkChore, endMed, removeChore, setCheck, setDose, startMed, updateMed } from './home/household.mjs';
+import { createDigestJob } from './home/digest.mjs';
+import { seoulDay } from './core/time.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null, onChange = null }) {
+export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null, onChange = null, digestJob = null }) {
   const clients = new Set();
   const changed = topic => {
     for (const res of clients) res.write(`event: changed\ndata: ${JSON.stringify({ topic, at: Date.now() })}\n\n`);
@@ -33,6 +36,20 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTime
     ['GET', '/api/home', () => homeSnapshot({ db, googleTimers, calendars, weather })],
     ['POST', '/api/timers', ({ body, actor }) => write('timers', () => startTimer(db, { ...body, actor }))],
     ['POST', '/api/timers/:id/end', ({ params }) => write('timers', () => endTimer(db, params.id))],
+    ['POST', '/api/meds', ({ body, actor }) => write('home', () => startMed(db, { ...body, actor }, seoulDay()))],
+    ['PATCH', '/api/meds/:id', ({ params, body }) => write('home', () => updateMed(db, params.id, body, seoulDay()))],
+    ['POST', '/api/meds/:id/end', ({ params }) => write('home', () => endMed(db, params.id, seoulDay()))],
+    ['PUT', '/api/meds/:id/dose', ({ params, body, actor }) => write('home', () => setDose(db, params.id, { ...body, actor }))],
+    ['POST', '/api/chores', ({ body }) => write('home', () => addChore(db, body))],
+    ['POST', '/api/chores/:id/remove', ({ params }) => write('home', () => removeChore(db, params.id))],
+    ['PUT', '/api/chores/:id/check', ({ params, body, actor }) => write('home', () => checkChore(db, params.id, { day: seoulDay(), ...body, actor }))],
+    ['PUT', '/api/home/checks', ({ body, actor }) => write('home', () => setCheck(db, body.key, !!body.done, actor))],
+    ['POST', '/api/home/digest/refresh', async () => {
+      need(digestJob, '키즈노트 연결이 설정되지 않았어요.', 503);
+      const v = await digestJob.run();
+      changed('digest');
+      return { ok: v?.ok ?? false, error: v?.error ?? null };
+    }],
     ['GET', '/api/ingredients', ({ query }) => listIngredients(db, { q: query.get('q') || undefined })],
     ['POST', '/api/ingredients', ({ body }) => write('ingredients', () => createIngredient(db, body))],
     ['PATCH', '/api/ingredients/:id', ({ params, body }) => write('ingredients', () => updateIngredient(db, params.id, body))],
@@ -191,8 +208,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const calendars = createCalendars({ calendars: config.calendars ?? [] });
   const weather = createWeatherCache(config.weather ?? {});
   const eslScreens = createEslScreens({ db, ha, config: config.esl ?? {}, getWeather: weather });
-  app = createApp({ db, llm: createLlm(db), kidsnote: createKidsnote(), dataDir, googleTimers, calendars, weather,
+  const llm = createLlm(db), kidsnote = createKidsnote();
+  const digestJob = createDigestJob({ db, llm, kidsnote, onChange: topic => app?.changed(topic) });
+  app = createApp({ db, llm, kidsnote, dataDir, googleTimers, calendars, weather, digestJob,
     onChange: topic => eslScreens.notify(topic) });
+  digestJob.start();
   googleTimers.start();
   eslScreens.start();
   // Not HOST: zsh sets HOST to the machine name, which would expose the server on the LAN.
