@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="우리집 부엌">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>부엌</title>
 <style>
   :root { --ink:#1d2321; --muted:#6b7570; --line:#e3e6e2; --bg:#f6f5f1; --card:#fff;
@@ -162,6 +163,9 @@
   #night .nc .c { font-size:120px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-4px; line-height:1; }
   #night .nc .d { font-size:22px; margin-top:6px; }
   #night .nc .w { font-size:18px; margin-top:4px; color:#4a524f; }
+  .eat { min-height:38px; padding:4px 10px; font-size:14px; }
+  .toast.ok { background:var(--ink); display:none; align-items:center; gap:12px; }
+  .toast.ok button { border:0; background:#fff3; color:#fff; border-radius:8px; padding:6px 10px; font-weight:700; }
   .linkbtn { border:0; background:none; color:var(--muted); font-size:12px; font-weight:500; text-decoration:underline; padding:0; cursor:pointer; }
   .status { font-size:12px; color:var(--muted); }
   .status.bad { color:var(--red); }
@@ -248,6 +252,7 @@
 </dialog>
 <div id="night" aria-label="밤 모드 · 누르면 켜져요"><div class="nc" id="nightClock"><div class="c" id="nClock"></div><div class="d" id="nDate"></div><div class="w" id="nWx"></div></div></div>
 <div class="toast" id="toast"></div>
+<div class="toast ok" id="eatToast"><span id="eatMsg"></span><button id="eatUndo">되돌리기</button></div>
 
 <script>
 // One menu per daycare (siblings share it): items once, flags from the children with menu alerts on
@@ -442,7 +447,8 @@ function drawStatic() {
   const kf = data.kids;
   const first = new Set(kf.eat_first);
   const krow = i => `<div class="row"><span class="n">${esc(i.name)} ${first.has(i.lot_id) ? '<span class="chip soon-c">먼저</span>' : ''}</span>
-    <span class="chip c-${i.location}">${i.location}</span><span class="q">${i.qty != null ? `${+i.qty}${esc(i.unit)}` : esc(i.status)}</span></div>`;
+    <span class="chip c-${i.location}">${i.location}</span><span class="q">${i.qty != null ? `${+i.qty}${esc(i.unit)}` : esc(i.status)}</span>
+    <button class="btn eat" data-eat="${i.lot_id}" data-one="${i.qty != null && i.qty >= 1 ? 1 : 0}">${i.qty != null && i.qty >= 1 ? '먹음 −1' : '다 먹음'}</button></div>`;
   $('#kids').innerHTML = (kf.ready.length ? '<div class="sub">바로 데우기</div>' + kf.ready.map(krow).join('') : '') +
     (kf.cook.length ? '<div class="sub">바로 조리하기</div>' + kf.cook.map(krow).join('') : '') ||
     '<div class="empty">등록된 아이 먹거리가 없어요.</div>';
@@ -491,9 +497,13 @@ function drawHouse() {
       <button class="btn main" id="choreAdd">추가</button></div>`;
 }
 
+function eatDone(msg, tx) {
+  eatDone.tx = tx; $('#eatMsg').textContent = msg; $('#eatToast').style.display = 'flex';
+  clearTimeout(eatDone.h); eatDone.h = setTimeout(() => { $('#eatToast').style.display = 'none'; eatDone.tx = null; }, 8000);
+}
 async function act(fn) { try { await fn(); await load(); } catch (e) { toast(e.message); } }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-choreset],[data-noterm],[data-note],[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn,#noteAdd');
+  const t = e.target.closest('[data-eat],#eatUndo,[data-choreset],[data-noterm],[data-note],[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn,#noteAdd');
   if (!t) return;
   if (t.id === 'noteAdd') return act(() => api('/api/home/notes', { method: 'POST', body: { text: $('#noteNew').value } }).then(() => { $('#noteNew').value = ''; }));
   if (t.dataset.noterm) return act(() => api(`/api/home/notes/${t.dataset.noterm}`, { method: 'PATCH', body: { removed: true } }));
@@ -509,6 +519,19 @@ document.addEventListener('click', e => {
   if (t.id === 'digestBtn') { t.textContent = '읽는 중…'; return act(async () => { const r = await api('/api/home/digest/refresh', { method: 'POST' }); if (!r.ok) toast('알림장을 읽지 못했어요: ' + (r.error || '')); }); }
   if (t.dataset.chorerm) return act(() => api(`/api/chores/${t.dataset.chorerm}/remove`, { method: 'POST' }));
   if (t.dataset.chore) return act(() => api(`/api/chores/${t.dataset.chore}/done`, { method: 'POST', body: { undo: t.dataset.undo === '1' } }));
+  if (t.dataset.eat) {
+    const item = [...data.kids.ready, ...data.kids.cook].find(i => i.lot_id === +t.dataset.eat);
+    const one = t.dataset.one === '1';
+    t.disabled = true;
+    return act(async () => {
+      const r = await api(`/api/inventory/lots/${t.dataset.eat}/actions`, { method: 'POST', body: { kind: one ? 'use_one' : 'finish' } });
+      eatDone(`${item?.name ?? ''} ${one ? `1${item?.unit ?? ''} 먹음` : '다 먹음'}`, r.transaction_id);
+    });
+  }
+  if (t.id === 'eatUndo') {
+    const id = eatDone.tx; eatDone.tx = null; $('#eatToast').style.display = 'none';
+    if (id) return act(() => api(`/api/transactions/${id}/undo`, { method: 'POST' }));
+  }
   if (t.dataset.check) return act(() => api('/api/home/checks', { method: 'PUT', body: { key: t.dataset.check, done: t.dataset.done !== '1' } }));
   if (t.dataset.dose) return act(() => api(`/api/meds/${t.dataset.dose}/dose`, { method: 'PUT', body: { date: data.today, slot: t.dataset.slot, done: t.dataset.done !== '1' } }));
   if (t.dataset.medset) return openMed(data.meds.find(k => k.med?.id === +t.dataset.medset));
