@@ -46,6 +46,12 @@
   .row .n small { color:var(--muted); font-size:12px; }
   .row .q { font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .row .acts { display:flex; gap:6px; }
+  .freshes { display:flex; flex-wrap:wrap; gap:8px; padding:6px 0; }
+  .fresh { border:0; border-radius:999px; padding:8px 14px; font-size:16px; font-weight:700; cursor:pointer; }
+  .fresh.veg, .fadd.veg { background:var(--greenbg); color:var(--green); }
+  .fresh.meat, .fadd.meat { background:#fbe4e1; color:#b23a2e; }
+  .addrow { display:flex; gap:8px; } .addrow input { flex:1; min-width:0; border:1px solid var(--line); border-radius:12px; padding:9px 12px; min-height:46px; font-size:16px; }
+  .fadd { border:0; min-height:46px; padding:6px 14px; font-weight:700; }
   .chip { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
   .c-냉동 { background:var(--bluebg); color:var(--blue); } .c-냉장 { background:var(--greenbg); color:var(--green); } .c-실온 { background:#eee; color:#555; }
   .warn { background:var(--redbg); color:var(--red); } .soon { background:var(--amberbg); color:var(--amber); }
@@ -120,13 +126,15 @@
 
 <script>
 const TABS = [
-  ['kids', '아이 먹거리'], ['first', '먼저 먹기'], ['냉장', '냉장'], ['냉동', '냉동'], ['실온', '실온'], ['low', '부족'], ['log', '기록'],
+  ['frozen', '냉동'], ['cooked', '조리 (냉장)'], ['fresh', '야채 · 고기'], ['etc', '기타'], ['log', '기록'],
 ];
 const KIND = { add: '넣음', use: '사용', finish: '다 먹음', mark_low: '부족 표시', discard: '버림', move: '옮김', adjust: '수량 고침', status: '상태', undo: '취소' };
 const UNITS = ['개', '팩', '봉', '병', '캔', '통', '장', '줄', '알'];
 const MEASURE = { count: '개수', weight_g: '무게(g)', portion: '회분', status: '있음·부족·없음', presence: '있음·없음' };
 const NUMERIC = new Set(['count', 'weight_g', 'portion']);
-let tab = new URLSearchParams(location.hash.slice(1)).get('tab') || 'kids';
+const OLD_TAB = { kids: 'cooked', first: 'frozen', 냉장: 'cooked', 냉동: 'frozen', 실온: 'etc', low: 'etc' };   // links from before
+const fixTab = t => TABS.some(([k]) => k === t) ? t : OLD_TAB[t] || 'frozen';
+let tab = fixTab(new URLSearchParams(location.hash.slice(1)).get('tab'));
 let cache = {};
 
 const $ = s => document.querySelector(s);
@@ -188,15 +196,18 @@ function renderTabs() {
 
 async function load() {
   try {
-    const [lots, kids, overview] = await Promise.all([api('/api/inventory'), api('/api/kids-food'), api('/api/inventory/overview')]);
-    cache = { lots, kids, overview, byId: Object.fromEntries(lots.map(l => [l.id, l])) };
-    const soon = lots.filter(l => { const d = l.expiry_date || l.est_use_by; return d && days(today(), d) <= 3; });
-    cache.first = soon;
-    cache.counts = {
-      kids: kids.ready.length + kids.cook.length, first: soon.length,
-      냉장: lots.filter(l => l.location === '냉장').length, 냉동: lots.filter(l => l.location === '냉동').length,
-      실온: lots.filter(l => l.location === '실온').length, low: overview.filter(o => o.low).length,
+    const [lots, kids, overview, board] = await Promise.all([api('/api/inventory'), api('/api/kids-food'), api('/api/inventory/overview'), api('/api/pantry/board')]);
+    cache = { lots, kids, overview, board, byId: Object.fromEntries(lots.map(l => [l.id, l])) };
+    // the same three groups as the kitchen home; anything else (우유, 조미료, 실온 …) is 기타
+    const has = l => NUMERIC.has(l.measure) ? l.qty > 0 : l.status !== '없음';
+    const freshIds = new Set(board.fresh.map(f => f.lot_id));
+    cache.groups = {
+      frozen: lots.filter(l => l.location === '냉동' && has(l)),
+      cooked: lots.filter(l => l.location !== '냉동' && l.kind === 'prepared' && has(l)),
+      // used-up 야채·고기 stay out of 기타 too (same words as server/pantry/board.mjs)
+      etc: lots.filter(l => l.location !== '냉동' && l.kind !== 'prepared' && !freshIds.has(l.id) && !/채소|야채|과일|버섯|나물|육류|고기|해산물|생선|수산|계란|달걀/.test(l.ingredient_category || '')),
     };
+    cache.counts = { frozen: cache.groups.frozen.length, cooked: cache.groups.cooked.length, fresh: board.fresh.length, etc: cache.groups.etc.length };
     if (tab === 'log') cache.log = await api('/api/transactions/recent?limit=60');
     render();
   } catch (e) {
@@ -208,29 +219,27 @@ function render() {
   renderTabs();
   const { lots, kids, overview } = cache;
   let html = '';
-  if (tab === 'kids') {
-    const first = new Set(kids.eat_first);
-    const row = i => lotRow(cache.byId[i.lot_id] ?? { ...i, id: i.lot_id, measure: 'portion' }, first.has(i.lot_id) ? '<span class="chip soon">먼저</span>' : '');
-    html = card('바로 데우기', kids.ready.filter(i => matches(i.name)).map(row).join(''), '냉장고② ESL과 같은 목록')
-         + card('바로 조리하기', kids.cook.filter(i => matches(i.name)).map(row).join(''));
-  } else if (tab === 'first') {
-    const rows = cache.first.filter(l => matches(l.name)).map(l => lotRow(l)).join('');
-    html = card('3일 안에 먹을 것', rows, '표시 기한 · (예상)은 추정치') +
-      `<section class="card"><h3>참고</h3><div class="note">기한이 적히지 않은 것은 여기에 나오지 않아요. 제품에 적힌 기한은 항목을 눌러 넣을 수 있어요. (예상) 날짜는 보관 일수로 계산한 추정이라 실제 상태를 꼭 확인해 주세요.</div></section>`;
-  } else if (['냉장', '냉동', '실온'].includes(tab)) {
-    const here = lots.filter(l => l.location === tab && matches(l.name));
+  const byName = (a, b) => a.name.localeCompare(b.name, 'ko');
+  const first = new Set(kids.eat_first);
+  const firstChip = l => first.has(l.id) ? '<span class="chip soon">먼저</span>' : '';
+  if (tab === 'frozen' || tab === 'cooked') {
+    const rows = cache.groups[tab].filter(l => matches(l.name)).sort(byName).map(l => lotRow(l, firstChip(l))).join('');
+    html = card(tab === 'frozen' ? '냉동' : '조리 (냉장)', rows, `${cache.groups[tab].length}가지`);
+  } else if (tab === 'fresh') {
+    const { fresh, counts } = cache.board;
+    const chips = type => fresh.filter(f => f.type === type && matches(f.name))
+      .map(f => `<button class="fresh ${f.type}" data-fresh="${f.lot_id}">${esc(f.name)}</button>`).join('') || '<span style="color:var(--muted)">없음</span>';
+    html = `<section class="card"><h3>야채<small>${counts.veg}가지 · 다 먹으면 눌러요</small></h3><div class="freshes">${chips('veg')}</div></section>
+      <section class="card"><h3>고기<small>${counts.meat}가지 · 다 먹으면 눌러요</small></h3><div class="freshes">${chips('meat')}</div></section>
+      <section class="card"><h3>추가</h3><div class="addrow"><input id="freshNew" placeholder="애호박, 소고기 …" maxlength="30">
+        <button class="btn fadd veg" data-freshadd="veg">야채</button><button class="btn fadd meat" data-freshadd="meat">고기</button></div></section>`;
+  } else if (tab === 'etc') {
+    const here = cache.groups.etc.filter(l => matches(l.name));
     const groups = {};
-    for (const l of here) (groups[l.kind === 'prepared' ? '아이 조리식품' : (l.ingredient_category || '기타')] ??= []).push(l);
+    for (const l of here) (groups[l.ingredient_category || '기타'] ??= []).push(l);
     html = Object.entries(groups).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([g, ls]) =>
-      card(esc(g), ls.sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(l => lotRow(l)).join(''), `${ls.length}개`)).join('')
-      || `<div class="empty">${tab}에 등록된 재고가 없어요.</div>`;
-  } else if (tab === 'low') {
-    const rows = overview.filter(o => o.low && matches(o.name)).map(o => `<div class="row"><div class="n"><div>${esc(o.name)}</div>
-      <small>${o.locations.map(x => `<span class="chip c-${x}">${x}</span>`).join(' ')} ${o.min_stock != null ? `최소 ${o.min_stock}${o.measure === 'weight_g' ? 'g' : esc(o.unit_label || '')}` : ''}</small></div>
-      <span class="q">${o.qty != null ? `${o.qty}${o.measure === 'weight_g' ? 'g' : esc(unitSep(o.unit_label || ''))}` : esc(o.status)}</span>
-      <span class="acts"><button class="btn small" data-addfor="${o.id}">＋ 넣기</button></span></div>`).join('');
-    html = card('부족하거나 없는 것', rows, '최소 재고 기준 · 부족 표시') +
-      `<section class="card"><h3>장보기</h3><div class="note">장보기 목록 연결은 다음 단계에서 붙여요. 지금은 여기서 확인만 할 수 있어요.</div></section>`;
+      card(esc(g), ls.sort(byName).map(l => lotRow(l)).join(''), `${ls.length}가지`)).join('')
+      || '<div class="empty">냉동·조리·야채·고기 말고 다른 재고는 없어요.</div>';
   } else if (tab === 'log') {
     const rows = (cache.log || []).filter(t => matches(t.name)).map(t => {
       const amt = t.qty_delta ? ` ${t.qty_delta > 0 ? '+' : ''}${+(+t.qty_delta).toFixed(2)}${t.measure === 'weight_g' ? 'g' : esc(unitSep(t.unit_label || ''))}` : '';
@@ -278,8 +287,11 @@ async function undoTx(id) {
 $('#toastUndo').onclick = () => { const id = undoId; $('#toast').style.display = 'none'; if (id) undoTx(id); };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-act],[data-open],[data-undo],[data-addfor]');
+  const t = e.target.closest('[data-tab],[data-act],[data-open],[data-undo],[data-addfor],[data-fresh],[data-freshadd]');
   if (!t) return;
+  if (t.dataset.fresh) { const f = cache.board.fresh.find(x => x.lot_id === +t.dataset.fresh); t.disabled = true; return act(t.dataset.fresh, { kind: 'finish' }, `${f?.name ?? ''} 다 먹음`); }
+  if (t.dataset.freshadd) return api('/api/pantry/fresh', { method: 'POST', body: { name: $('#freshNew').value, type: t.dataset.freshadd } })
+    .then(r => { toast(`${r.lot.name} 넣음`, r.transaction_id); load(); }).catch(fail);
   if (t.dataset.tab) { tab = t.dataset.tab; history.replaceState(null, '', '#tab=' + tab); load(); }
   else if (t.dataset.act === 'use_one') { const l = cache.byId[t.dataset.id]; act(t.dataset.id, { kind: 'use_one' }, `${l?.name ?? ''} 1${l ? unitOf(l) : ''} 사용`); }
   else if (t.dataset.act === 'status') { const l = cache.byId[t.dataset.id]; if (l?.status !== t.dataset.v) act(t.dataset.id, { kind: 'status', status: t.dataset.v }, `${l?.name ?? ''} → ${t.dataset.v}`); }
@@ -480,7 +492,7 @@ async function openCook() {
   dlg.showModal();
 }
 
-window.addEventListener('hashchange', () => { const t = new URLSearchParams(location.hash.slice(1)).get('tab'); if (t && t !== tab) { tab = t; load(); } });
+window.addEventListener('hashchange', () => { const t = fixTab(new URLSearchParams(location.hash.slice(1)).get('tab')); if (t !== tab) { tab = t; load(); } });
 $('#addBtn').onclick = () => openAdd();
 $('#cookBtn').onclick = openCook;
 
