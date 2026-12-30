@@ -65,7 +65,8 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, now =
   const menuKids = kidsMenuDay(db, menuDay);
   const meds = medsToday(db, today);
   const digest = loadDigest(db);
-  const notes = buildNotes(db, { today, hour, prepDay, weather: prepDay === today ? wxToday : wxPrep, meds, digest, menuKids });
+  const chores = choresNow(db, today);
+  const notes = buildNotes(db, { today, hour, prepDay, weather: prepDay === today ? wxToday : wxPrep, meds, digest, menuKids, chores });
   return {
     now, today, tomorrow,
     weather: wxToday && { code: wxToday.code, max: wxToday.max, min: wxToday.min, pop: wxToday.pop, pm10: wxToday.pm10, pm25: wxToday.pm25,
@@ -81,6 +82,6 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, now =
     family_notes: familyNotes(db, Date.parse(`${today}T00:00:00+09:00`)),   // Seoul has no DST
     supplies: suppliesFor(db, digest, { today, prepDay }),
     meds,
-    chores: choresNow(db, today),
+    chores,
   };
 }

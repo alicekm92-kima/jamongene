@@ -68,8 +68,6 @@
   .bolt { position:absolute; right:22px; bottom:18px; font-size:46px; text-shadow:none; animation:flash 4s steps(1) infinite; }
   @keyframes flash { 0%, 92% { opacity:0; } 93%, 97% { opacity:1; } }
   @media (prefers-reduced-motion: reduce) { .hero * { animation:none !important; } }
-  /* a running timer moves up right under the clock, above 전달사항 */
-  .hero { order:-2; } #timerCard.running { order:-1; }
   .col { display:flex; flex-direction:column; gap:14px; min-height:0; overflow:auto; }
   .card { background:var(--card); border-radius:18px; padding:12px 16px; box-shadow:0 1px 0 var(--line); }
   .card h3 { margin:0 0 8px; font-size:15px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -85,6 +83,7 @@
   .timer { border-radius:16px; padding:10px 14px; background:#fbfaf6; border:2px solid var(--line); display:grid; grid-template-columns:1fr auto; align-items:center; gap:2px 10px; position:relative; overflow:hidden; }
   .timer .t { font-size:64px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1; letter-spacing:-2px; }
   .timer.big .t { font-size:92px; }
+  .timer .btn { white-space:nowrap; }
   .timer .who { font-size:15px; color:var(--muted); font-weight:600; }
   .timer .who b { color:var(--ink); font-size:18px; }
   .timer .bar { grid-column:1/-1; height:6px; background:#eceae3; border-radius:3px; overflow:hidden; margin-top:6px; }
@@ -132,7 +131,7 @@
   .ck .box { width:26px; height:26px; border-radius:8px; border:2px solid #c9cdc8; flex:none; display:grid; place-items:center; font-weight:800; color:#fff; }
   .ck.done .box { background:var(--green); border-color:var(--green); }
   .ck .t { flex:1; min-width:0; }
-  .ck .x { border:0; background:var(--redbg); color:var(--red); border-radius:10px; padding:6px 10px; font-weight:700; }
+  .ck .x, .chore .x { border:0; background:var(--redbg); color:var(--red); border-radius:10px; padding:6px 10px; font-weight:700; }
   .med { padding:6px 0; border-bottom:1px solid var(--line); }
   .med:last-child { border-bottom:0; }
   .med .top { display:flex; align-items:center; gap:8px; min-height:44px; }
@@ -146,6 +145,16 @@
   .addrow { display:flex; gap:6px; margin-top:8px; }
   .addrow input { flex:1; min-width:0; border:1px solid var(--line); border-radius:12px; padding:8px 10px; min-height:44px; }
   .addrow select { border:1px solid var(--line); border-radius:12px; padding:0 8px; background:#fafaf7; font:inherit; }
+  .chore { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); min-height:50px; }
+  .chore:last-child { border-bottom:0; }
+  .chore .t { flex:1; min-width:0; }
+  .chore .t b { display:block; font-size:16px; font-weight:600; }
+  .chore .t small { color:var(--muted); font-size:13px; }
+  .chore .left { font-weight:800; font-size:15px; white-space:nowrap; padding:3px 9px; border-radius:999px; background:#f1f1ee; }
+  .chore.over .left { background:var(--red); color:#fff; } .chore.soon .left { background:var(--amberbg); color:var(--amber); }
+  .chore.new .left { color:var(--muted); font-weight:600; }
+  .chore .go { min-height:42px; padding:6px 12px; }
+  .chore.today .go { background:var(--green); border-color:var(--green); color:#fff; }
   .linkbtn { border:0; background:none; color:var(--muted); font-size:12px; font-weight:500; text-decoration:underline; padding:0; cursor:pointer; }
   .status { font-size:12px; color:var(--muted); }
   .status.bad { color:var(--red); }
@@ -184,18 +193,17 @@
       <div class="date" id="date"></div>
       <div id="wx"></div>
     </section>
-    <section class="card"><h3><span id="notesTitle">전달사항</span><small id="notesWhen"></small></h3><div id="notes" class="notes"></div>
+    <section class="card"><h3><span id="notesTitle">전달사항</span><button class="linkbtn" id="digestBtn">알림장 다시 읽기</button></h3><div id="notes" class="notes"></div>
       <div class="addrow"><input id="noteNew" placeholder="전달사항 적기 (예: 오늘 하원 할머니)" maxlength="80"><button class="btn main" id="noteAdd">추가</button></div></section>
+  </div>
+
+  <div class="col">
+    <section class="card" id="agendaCard"><h3>일정</h3><div id="agenda" class="empty">불러오는 중…</div></section>
     <section class="card" id="timerCard">
       <h3>타이머 <small id="gstatus" class="status"></small></h3>
       <div class="timers" id="timers"></div>
       <div class="quick" id="quick"></div>
     </section>
-  </div>
-
-  <div class="col">
-    <section class="card" id="agendaCard"><h3>일정</h3><div id="agenda" class="empty">불러오는 중…</div></section>
-    <section class="card"><h3><span id="supTitle">어린이집 준비물</span><button class="linkbtn" id="digestBtn">알림장 다시 읽기</button></h3><div id="supplies"></div></section>
     <section class="card"><h3>투약 <small>투약중을 누르면 아침·점심·저녁 체크</small></h3><div id="meds"></div></section>
     <section class="card"><h3><span id="menuTitle">어린이집 식단</span><a href="/menu.html">전체 보기</a></h3><div id="menu" class="empty"></div></section>
   </div>
@@ -223,6 +231,15 @@
   <div class="doses" id="mSlots"></div>
   <label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)"><input id="mDaycare" type="checkbox" style="width:24px;min-height:24px"> 점심 약은 어린이집에서 먹여요 (약 챙기기 알림)</label>
   <div class="acts"><button class="btn" id="mStop" style="margin-right:auto;color:var(--red)">투약 끝</button><button class="btn" id="mCancel">닫기</button><button class="btn main" id="mSave">저장</button></div>
+</dialog>
+<dialog id="choreDlg">
+  <h2>집안일 수정</h2>
+  <label>이름</label><input id="chTitle" maxlength="40" style="font-size:17px">
+  <div class="grid2">
+    <div><label>며칠마다</label><input id="chDays" type="number" inputmode="numeric" min="1" max="366"></div>
+    <div><label>마지막으로 한 날</label><input id="chLast" type="date" style="font-size:17px"></div>
+  </div>
+  <div class="acts"><button class="btn" id="chCancel">닫기</button><button class="btn main" id="chSave">저장</button></div>
 </dialog>
 <div class="toast" id="toast"></div>
 
@@ -318,7 +335,6 @@ function drawTimers() {
   const box = $('#timers');
   if (sig !== lastSig) {
     lastSig = sig;
-    $('#timerCard').classList.toggle('running', list.length > 0);
     box.innerHTML = list.length ? list.map((t, i) => `<div class="timer ${list.length === 1 ? 'big' : ''}" data-key="${esc(t.source + t.id)}">
       <div><div class="t" data-t></div>
         <div class="who">${t.source === 'google' ? '🗣 ' + esc(t.device || '구글') : '👆 화면'} · <b>${esc(t.label || fmtDur(t.seconds || 0))}</b>${t.label && t.seconds ? ' · ' + fmtDur(t.seconds) : ''}${t.status === 'paused' ? ' · 일시정지' : ''}</div></div>
@@ -472,13 +488,6 @@ function drawHouse() {
     (autoRows || '<div class="empty">챙길 것이 없어요.</div>') +
     (famRows ? `<div class="lbl" style="margin-top:8px"><span style="color:var(--blue)">우리가 적은 것</span></div>${famRows}` : '');
 
-  $('#supTitle').textContent = `어린이집 준비물 · ${prepWord}`;
-  $('#supplies').innerHTML = d.supplies.length ? d.supplies.map(s =>
-    `<div class="ck ${s.done ? 'done' : ''}" data-check="${esc(s.key)}" data-done="${s.done ? 1 : 0}"><span class="box">${s.done ? '✓' : ''}</span>
-      <span class="t">${s.child === '공통' ? '' : `<b>${esc(s.child)}</b> `}${esc(s.item)}</span><span class="status">${s.date ? md(s.date) : '날짜 미정'}</span></div>`).join('') +
-    '<div class="note">알림장·공지에서 자동으로 읽었어요. 빠진 것이 있을 수 있어요.</div>'
-    : `<div class="empty">${d.digest ? '알림장·공지에서 찾은 준비물이 없어요.' : '아직 알림장을 읽지 않았어요.'}</div>`;
-
   $('#meds').innerHTML = d.meds.map(k => {
     const m = k.med;
     return `<div class="med"><div class="top"><b>${esc(k.child)}</b>${m ? `<button class="linkbtn" data-medset="${m.id}">${esc(m.name)} · 설정</button>` : ''}
@@ -488,29 +497,40 @@ function drawHouse() {
   }).join('') || '<div class="empty">아이 정보가 아직 없어요.</div>';
 
   $('#choreEdit').textContent = choreEditing ? '완료' : '편집';
-  $('#chores').innerHTML = d.chores.map(g => {
-    const left = g.items.filter(i => !i.done_at).length;
-    const items = [...g.items].sort((a, b) => (!!a.done_at - !!b.done_at));
-    return `<div class="sub">${esc(g.label)} ${g.items.length ? `<span class="status">${left ? `${left}개 남음` : '다 했어요'}</span>` : ''}</div>` +
-      items.map(i => `<div class="ck ${i.done_at ? 'done' : ''}" ${choreEditing ? '' : `data-chore="${i.id}" data-done="${i.done_at ? 1 : 0}"`}>
-        <span class="box">${i.done_at ? '✓' : ''}</span><span class="t">${esc(i.title)}</span>${choreEditing ? `<button class="x" data-chorerm="${i.id}">삭제</button>` : ''}</div>`).join('');
-  }).join('') + (choreEditing ? `<div class="addrow"><input id="choreNew" placeholder="새 집안일" maxlength="40">
-    <select id="chorePeriod"><option value="daily">매일</option><option value="weekly">매주</option><option value="monthly">매달</option></select>
-    <button class="btn main" id="choreAdd">추가</button></div>` : '');
+  const ago = n => n === 0 ? '오늘 함' : n === 1 ? '어제 함' : `${n}일 전에 함`;
+  const leftWord = c => c.left == null ? '기록 없음' : c.left < 0 ? `${-c.left}일 지남` : c.left === 0 ? '오늘' : `${c.left}일 남음`;
+  const rep = d.chores.repeat.map(c => `<div class="chore ${c.state} ${c.done_today ? 'today' : ''}">
+      <span class="t"><b>${esc(c.title)}</b><small>${c.interval_days}일마다 · ${c.since == null ? '아직 기록 없음' : ago(c.since)}</small></span>
+      <span class="left">${leftWord(c)}</span>
+      ${choreEditing ? `<button class="btn go" data-choreset="${c.id}">수정</button><button class="x" data-chorerm="${c.id}">삭제</button>`
+        : `<button class="btn go" data-chore="${c.id}" data-undo="${c.done_today ? 1 : 0}">${c.done_today ? '✓ 했어요' : '했어요'}</button>`}</div>`).join('');
+  const once = d.chores.once.map(c => `<div class="ck" ${choreEditing ? '' : `data-chore="${c.id}" data-undo="0"`}><span class="box"></span><span class="t">${esc(c.title)}</span>
+      ${choreEditing ? `<button class="x" data-chorerm="${c.id}">삭제</button>` : ''}</div>`).join('');
+  $('#chores').innerHTML = `<div class="sub">주기별</div>${rep || '<div class="empty">주기별 집안일이 없어요.</div>'}` +
+    `<div class="sub" style="margin-top:10px">할 일 <span class="status">체크하면 사라져요</span></div>${once || '<div class="empty">할 일이 없어요.</div>'}` +
+    `<div class="addrow"><input id="choreNew" placeholder="집안일 추가" maxlength="40">
+      <select id="chorePeriod"><option value="once">한 번</option><option value="7">7일마다</option><option value="14">14일마다</option><option value="30">30일마다</option><option value="custom">직접…</option></select>
+      <button class="btn main" id="choreAdd">추가</button></div>`;
 }
 
 async function act(fn) { try { await fn(); await load(); } catch (e) { toast(e.message); } }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-noterm],[data-note],[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn,#noteAdd');
+  const t = e.target.closest('[data-choreset],[data-noterm],[data-note],[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn,#noteAdd');
   if (!t) return;
   if (t.id === 'noteAdd') return act(() => api('/api/home/notes', { method: 'POST', body: { text: $('#noteNew').value } }).then(() => { $('#noteNew').value = ''; }));
   if (t.dataset.noterm) return act(() => api(`/api/home/notes/${t.dataset.noterm}`, { method: 'PATCH', body: { removed: true } }));
   if (t.dataset.note) return act(() => api(`/api/home/notes/${t.dataset.note}`, { method: 'PATCH', body: { done: t.dataset.done !== '1' } }));
   if (t.id === 'choreEdit') { choreEditing = !choreEditing; return drawHouse(); }
-  if (t.id === 'choreAdd') return act(() => api('/api/chores', { method: 'POST', body: { title: $('#choreNew').value, period: $('#chorePeriod').value } }));
+  if (t.id === 'choreAdd') {
+    let p = $('#chorePeriod').value;
+    if (p === 'custom') { p = prompt('며칠마다 할까요? (1~366)', '10'); if (!p) return; }
+    const body = p === 'once' ? { title: $('#choreNew').value, kind: 'once' } : { title: $('#choreNew').value, kind: 'repeat', interval_days: Number(p) };
+    return act(() => api('/api/chores', { method: 'POST', body }));
+  }
+  if (t.dataset.choreset) return openChore(data.chores.repeat.find(c => c.id === +t.dataset.choreset));
   if (t.id === 'digestBtn') { t.textContent = '읽는 중…'; return act(async () => { const r = await api('/api/home/digest/refresh', { method: 'POST' }); if (!r.ok) toast('알림장을 읽지 못했어요: ' + (r.error || '')); }); }
   if (t.dataset.chorerm) return act(() => api(`/api/chores/${t.dataset.chorerm}/remove`, { method: 'POST' }));
-  if (t.dataset.chore) return act(() => api(`/api/chores/${t.dataset.chore}/check`, { method: 'PUT', body: { done: t.dataset.done !== '1' } }));
+  if (t.dataset.chore) return act(() => api(`/api/chores/${t.dataset.chore}/done`, { method: 'POST', body: { undo: t.dataset.undo === '1' } }));
   if (t.dataset.check) return act(() => api('/api/home/checks', { method: 'PUT', body: { key: t.dataset.check, done: t.dataset.done !== '1' } }));
   if (t.dataset.dose) return act(() => api(`/api/meds/${t.dataset.dose}/dose`, { method: 'PUT', body: { date: data.today, slot: t.dataset.slot, done: t.dataset.done !== '1' } }));
   if (t.dataset.medset) return openMed(data.meds.find(k => k.med?.id === +t.dataset.medset));
@@ -528,6 +548,11 @@ function openMed(k) {
   $('#medDlg').showModal();
 }
 $('#noteNew').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('#noteAdd').click(); });
+let choreSel = null;
+function openChore(c) { choreSel = c; $('#chTitle').value = c.title; $('#chDays').value = c.interval_days; $('#chLast').value = c.last_done_on || ''; $('#choreDlg').showModal(); }
+$('#chCancel').onclick = () => $('#choreDlg').close();
+$('#chSave').onclick = () => { $('#choreDlg').close();
+  act(() => api(`/api/chores/${choreSel.id}`, { method: 'PATCH', body: { title: $('#chTitle').value, interval_days: Number($('#chDays').value), last_done_on: $('#chLast').value || null } })); };
 $('#mSlots').onclick = e => { const b = e.target.closest('[data-mslot]'); if (b) b.classList.toggle('done'); };
 $('#mCancel').onclick = () => $('#medDlg').close();
 $('#mSave').onclick = () => { const slots = [...$('#mSlots').querySelectorAll('.done')].map(b => b.dataset.mslot);

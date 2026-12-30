@@ -20,7 +20,7 @@ export function suppliesFor(db, digest, { today, prepDay }) {
  * notes: [{ level: 'alert' | 'info', text, key? }] — key makes a line tickable (packed, done).
  * prepDay: the day being prepared for (today until 15:00, then tomorrow).
  */
-export function buildNotes(db, { today, hour, prepDay, weather, meds, digest, menuKids }) {
+export function buildNotes(db, { today, hour, prepDay, weather, meds, digest, menuKids, chores = null }) {
   const notes = [];
   const isOpen = day => upcomingDaycareDays(db, day, 1, 1).length > 0;
   const open = isOpen(prepDay), openToday = prepDay === today ? open : isOpen(today);
@@ -55,6 +55,9 @@ export function buildNotes(db, { today, hour, prepDay, weather, meds, digest, me
     if (weather.pop >= 60) notes.push({ level: 'info', text: `${when} 비 ${weather.pop}% · 우산 챙기기` });
     if ((weather.pm10 ?? 0) > 80 || (weather.pm25 ?? 0) > 35) notes.push({ level: 'info', text: `${when} 미세먼지 나쁨 · 마스크` });
   }
+
+  const due = (chores?.repeat ?? []).filter(c => c.left != null && c.left <= 0);
+  if (due.length) notes.push({ level: 'info', text: `집안일: ${due.map(c => `${c.title} ${c.left === 0 ? '오늘' : `${-c.left}일 지남`}`).join(', ')}` });
 
   const requests = (digest?.requests ?? []).filter(r => (r.date ? r.date >= today : r.source_date >= addDays(today, -2)));
   for (const r of requests) {

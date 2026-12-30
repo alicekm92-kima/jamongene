@@ -17,7 +17,7 @@ import { endTimer, startTimer, createGoogleTimers } from './home/timers.mjs';
 import { createCalendars } from './home/calendar.mjs';
 import { createWeatherCache, homeSnapshot } from './home/home.mjs';
 import { createEslScreens } from './esl/screens_job.mjs';
-import { addChore, addFamilyNote, checkChore, endMed, removeChore, setCheck, setDose, setFamilyNote, startMed, updateMed } from './home/household.mjs';
+import { addChore, addFamilyNote, doneChore, endMed, removeChore, setCheck, setDose, setFamilyNote, startMed, updateChore, updateMed } from './home/household.mjs';
 import { createDigestJob } from './home/digest.mjs';
 import { seoulDay } from './core/time.mjs';
 
@@ -42,7 +42,8 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTime
     ['PUT', '/api/meds/:id/dose', ({ params, body, actor }) => write('home', () => setDose(db, params.id, { ...body, actor }))],
     ['POST', '/api/chores', ({ body }) => write('home', () => addChore(db, body))],
     ['POST', '/api/chores/:id/remove', ({ params }) => write('home', () => removeChore(db, params.id))],
-    ['PUT', '/api/chores/:id/check', ({ params, body, actor }) => write('home', () => checkChore(db, params.id, { day: seoulDay(), ...body, actor }))],
+    ['PATCH', '/api/chores/:id', ({ params, body }) => write('home', () => updateChore(db, params.id, body))],
+    ['POST', '/api/chores/:id/done', ({ params, body, actor }) => write('home', () => doneChore(db, params.id, { day: seoulDay(), undo: !!body.undo, actor }))],
     ['POST', '/api/home/notes', ({ body, actor }) => write('home', () => addFamilyNote(db, { ...body, actor }))],
     ['PATCH', '/api/home/notes/:id', ({ params, body }) => write('home', () => setFamilyNote(db, params.id, body))],
     ['PUT', '/api/home/checks', ({ body, actor }) => write('home', () => setCheck(db, body.key, !!body.done, actor))],

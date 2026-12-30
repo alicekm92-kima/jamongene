@@ -1,11 +1,9 @@
-// Kitchen home lists: medicine doses per child per day, household chores per period, and ticks.
+// Kitchen home lists: medicine doses per child per day, household chores (repeating by cycle, one-off to-dos), notes and ticks.
 import { UserError, need } from '../core/errors.mjs';
-import { addDays, isDay } from '../core/time.mjs';
+import { daysBetween, isDay } from '../core/time.mjs';
 
 export const SLOTS = ['morning', 'lunch', 'evening'];
 export const SLOT_KO = { morning: '아침', lunch: '점심', evening: '저녁' };
-export const PERIODS = ['daily', 'weekly', 'monthly'];
-export const PERIOD_KO = { daily: '오늘', weekly: '이번 주', monthly: '이번 달' };
 
 const given = name => (/^[가-힣]{3}$/.test(name) ? name.slice(1) : name);
 
@@ -69,45 +67,78 @@ export function setDose(db, id, { date, slot, done, actor = 'local' }, now = Dat
 
 // ---------- chores ----------
 
-const dow = day => new Date(`${day}T00:00:00Z`).getUTCDay();
-export function periodKey(period, day) {
-  if (period === 'daily') return day;
-  if (period === 'weekly') return addDays(day, -((dow(day) + 6) % 7));   // that week's Monday
-  return day.slice(0, 7);
-}
-
-/** Active chores grouped by period, each with whether it is done in the current period. */
+/**
+ * Repeating chores with days since last done and days left (overdue first; never-recorded last),
+ * and open one-off to-dos (a ticked one disappears).
+ */
 export function choresNow(db, day) {
-  const rows = db.prepare('SELECT * FROM chores WHERE active = 1 ORDER BY position, id').all();
-  const done = db.prepare('SELECT done_at FROM chore_checks WHERE chore_id = ? AND period_key = ?');
-  return PERIODS.map(period => ({
-    period, label: PERIOD_KO[period], key: periodKey(period, day),
-    items: rows.filter(r => r.period === period).map(r => ({ id: r.id, title: r.title, done_at: done.get(r.id, periodKey(period, day))?.done_at ?? null })),
-  }));
+  const rows = db.prepare('SELECT * FROM chores WHERE removed_at IS NULL ORDER BY created_at, id').all();
+  const repeat = rows.filter(r => r.kind === 'repeat').map(r => {
+    const since = r.last_done_on ? daysBetween(r.last_done_on, day) : null;
+    const left = since == null ? null : r.interval_days - since;
+    return { id: r.id, title: r.title, interval_days: r.interval_days, last_done_on: r.last_done_on, since, left,
+      done_today: r.last_done_on === day, state: left == null ? 'new' : left < 0 ? 'over' : left <= 1 ? 'soon' : 'ok' };
+  }).sort((a, b) => (a.left ?? Infinity) - (b.left ?? Infinity));
+  const once = rows.filter(r => r.kind === 'once' && !r.done_at).map(r => ({ id: r.id, title: r.title }));
+  return { repeat, once };
 }
 
-export function addChore(db, { title, period }) {
+function cleanTitle(title) {
   const t = String(title ?? '').trim().slice(0, 40);
   need(t, '할 일을 적어 주세요.');
-  need(PERIODS.includes(period), '주기(daily·weekly·monthly)를 골라 주세요.');
-  const pos = db.prepare('SELECT COALESCE(MAX(position), 0) + 1 AS p FROM chores WHERE period = ?').get(period).p;
-  const id = db.prepare('INSERT INTO chores (title, period, position) VALUES (?, ?, ?)').run(t, period, pos).lastInsertRowid;
-  return { id, title: t, period };
+  return t;
+}
+function cleanInterval(days) {
+  const n = Number(days);
+  need(Number.isInteger(n) && n >= 1 && n <= 366, '주기는 1~366일로 적어 주세요.');
+  return n;
 }
 
-/** Removing a chore keeps its history (active = 0). */
-export function removeChore(db, id) {
-  need(db.prepare('UPDATE chores SET active = 0 WHERE id = ? AND active = 1').run(id).changes, '할 일을 찾을 수 없어요.', 404);
+/** kind 'repeat' needs interval_days; last_done_on is optional (when it was last done before). */
+export function addChore(db, { title, kind = 'once', interval_days, last_done_on = null }, now = Date.now()) {
+  need(kind === 'repeat' || kind === 'once', 'kind는 repeat 또는 once예요.');
+  need(last_done_on == null || isDay(last_done_on), '마지막으로 한 날짜 형식이 맞지 않아요.');
+  const t = cleanTitle(title);
+  const id = db.prepare('INSERT INTO chores (title, kind, interval_days, last_done_on, created_at) VALUES (?, ?, ?, ?, ?)')
+    .run(t, kind, kind === 'repeat' ? cleanInterval(interval_days) : null, kind === 'repeat' ? last_done_on : null, now).lastInsertRowid;
+  return { id, title: t, kind };
+}
+
+export function updateChore(db, id, { title, interval_days, last_done_on }) {
+  const c = db.prepare('SELECT * FROM chores WHERE id = ? AND removed_at IS NULL').get(id);
+  need(c, '할 일을 찾을 수 없어요.', 404);
+  need(last_done_on === undefined || last_done_on === null || isDay(last_done_on), '마지막으로 한 날짜 형식이 맞지 않아요.');
+  db.prepare('UPDATE chores SET title = ?, interval_days = ?, last_done_on = ? WHERE id = ?').run(
+    title === undefined ? c.title : cleanTitle(title),
+    c.kind === 'repeat' && interval_days !== undefined ? cleanInterval(interval_days) : c.interval_days,
+    c.kind === 'repeat' && last_done_on !== undefined ? last_done_on : c.last_done_on, id);
   return { ok: true };
 }
 
-export function checkChore(db, id, { done, day, actor = 'local' }, now = Date.now()) {
-  const c = db.prepare('SELECT * FROM chores WHERE id = ? AND active = 1').get(id);
+/** Removing keeps the log. */
+export function removeChore(db, id, now = Date.now()) {
+  need(db.prepare('UPDATE chores SET removed_at = ? WHERE id = ? AND removed_at IS NULL').run(now, id).changes, '할 일을 찾을 수 없어요.', 404);
+  return { ok: true };
+}
+
+/**
+ * done: a repeating chore starts a new cycle today; a one-off disappears.
+ * undo: takes back today's tick (a repeating chore goes back to the time before).
+ */
+export function doneChore(db, id, { day, undo = false, actor = 'local' }, now = Date.now()) {
+  const c = db.prepare('SELECT * FROM chores WHERE id = ? AND removed_at IS NULL').get(id);
   need(c, '할 일을 찾을 수 없어요.', 404);
   need(isDay(day), 'day=YYYY-MM-DD가 필요해요.');
-  const key = periodKey(c.period, day);
-  if (done) db.prepare('INSERT OR REPLACE INTO chore_checks (chore_id, period_key, done_at, actor) VALUES (?, ?, ?, ?)').run(id, key, now, actor);
-  else db.prepare('DELETE FROM chore_checks WHERE chore_id = ? AND period_key = ?').run(id, key);
+  if (undo) {
+    db.prepare('DELETE FROM chore_log WHERE chore_id = ? AND done_on = ?').run(id, day);
+    const prev = db.prepare('SELECT MAX(done_on) AS d FROM chore_log WHERE chore_id = ?').get(id).d;
+    if (c.kind === 'repeat') db.prepare('UPDATE chores SET last_done_on = ? WHERE id = ?').run(c.last_done_on === day ? prev : c.last_done_on, id);
+    else db.prepare('UPDATE chores SET done_at = NULL WHERE id = ?').run(id);
+    return { ok: true };
+  }
+  db.prepare('INSERT INTO chore_log (chore_id, done_on, done_at, actor) VALUES (?, ?, ?, ?)').run(id, day, now, actor);
+  if (c.kind === 'repeat') db.prepare('UPDATE chores SET last_done_on = ? WHERE id = ?').run(day, id);
+  else db.prepare('UPDATE chores SET done_at = ? WHERE id = ?').run(now, id);
   return { ok: true };
 }
 

@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { openDb } from '../server/db/index.mjs';
 import { createApp } from '../server/server.mjs';
 import { createLlm } from '../server/core/llm.mjs';
-import { addChore, addFamilyNote, checkChore, choresNow, endMed, familyNotes, medsToday, periodKey, removeChore, setDose, setFamilyNote, startMed, updateMed } from '../server/home/household.mjs';
+import { addChore, addFamilyNote, choresNow, doneChore, endMed, familyNotes, medsToday, removeChore, setDose, setFamilyNote, startMed, updateChore, updateMed } from '../server/home/household.mjs';
 import { digestDocs, loadDigest, runDigest } from '../server/home/digest.mjs';
 import { buildNotes, suppliesFor } from '../server/home/notes.mjs';
 import { homeSnapshot, kidsMenuDay } from '../server/home/home.mjs';
@@ -22,30 +22,45 @@ function seed(db) {
   for (const n of ['어묵국', '멸치죽']) mark.run(db.prepare('SELECT id FROM menu_items WHERE name = ?').get(n).id);
 }
 
-test('chores: period keys, check per period, add and remove', () => {
+test('chores: repeating ones by cycle (days since, days left), one-off to-dos disappear when ticked', () => {
   const db = openDb();
-  assert.equal(periodKey('daily', '2026-12-30'), '2026-12-30');
-  assert.equal(periodKey('weekly', '2026-12-30'), '2026-12-28', 'Wednesday → that Monday');
-  assert.equal(periodKey('weekly', '2027-01-03'), '2026-12-28', 'Sunday belongs to the week before');
-  assert.equal(periodKey('monthly', '2026-12-30'), '2026-12');
-  const groups = choresNow(db, '2026-12-30');
-  assert.deepEqual(groups.map(g => g.period), ['daily', 'weekly', 'monthly']);
-  assert.ok(groups[0].items.length >= 3, 'starter list');
-  const weekly = groups[1].items[0];
-  checkChore(db, weekly.id, { done: true, day: '2026-12-30' });
-  assert.ok(choresNow(db, '2027-01-01')[1].items[0].done_at, 'still done later the same week');
-  assert.equal(choresNow(db, '2027-01-04')[1].items[0].done_at, null, 'a new week starts unchecked');
-  const daily = groups[0].items[0];
-  checkChore(db, daily.id, { done: true, day: '2026-12-30' });
-  assert.equal(choresNow(db, '2026-12-31')[0].items[0].done_at, null, 'daily resets the next day');
-  checkChore(db, daily.id, { done: false, day: '2026-12-30' });
-  assert.equal(choresNow(db, '2026-12-30')[0].items[0].done_at, null, 'untick');
-  const { id } = addChore(db, { title: ' 베란다 물청소 ', period: 'monthly' });
-  assert.ok(choresNow(db, '2026-12-30')[2].items.some(i => i.id === id && i.title === '베란다 물청소'));
-  removeChore(db, id);
-  assert.ok(!choresNow(db, '2026-12-30')[2].items.some(i => i.id === id));
-  assert.throws(() => addChore(db, { title: '', period: 'daily' }), { status: 400 });
-  assert.throws(() => addChore(db, { title: 'x', period: 'yearly' }), { status: 400 });
+  const start = choresNow(db, '2026-12-30');
+  assert.deepEqual(start.repeat.map(c => [c.title, c.interval_days, c.state]).slice(0, 2), [['침구 세탁', 14, 'new'], ['고양이 화장실 전체 모래 교체', 21, 'new']]);
+  assert.deepEqual(start.once, []);
+  const bed = start.repeat.find(c => c.title === '침구 세탁');
+
+  doneChore(db, bed.id, { day: '2026-12-20' });
+  let c = choresNow(db, '2026-12-30').repeat.find(x => x.id === bed.id);
+  assert.deepEqual([c.since, c.left, c.state], [10, 4, 'ok'], '10 days ago, 4 days left');
+  assert.equal(choresNow(db, '2027-01-02').repeat.find(x => x.id === bed.id).state, 'soon');
+  c = choresNow(db, '2027-01-06').repeat.find(x => x.id === bed.id);
+  assert.deepEqual([c.left, c.state], [-3, 'over']);
+  assert.equal(choresNow(db, '2027-01-06').repeat[0].id, bed.id, 'overdue first');
+
+  doneChore(db, bed.id, { day: '2026-12-30' });
+  c = choresNow(db, '2026-12-30').repeat.find(x => x.id === bed.id);
+  assert.deepEqual([c.since, c.left, c.done_today], [0, 14, true], 'a new cycle starts today');
+  doneChore(db, bed.id, { day: '2026-12-30', undo: true });
+  assert.equal(choresNow(db, '2026-12-30').repeat.find(x => x.id === bed.id).last_done_on, '2026-12-20', 'undo goes back to the time before');
+
+  updateChore(db, bed.id, { interval_days: 10, last_done_on: '2026-12-25' });
+  c = choresNow(db, '2026-12-30').repeat.find(x => x.id === bed.id);
+  assert.deepEqual([c.interval_days, c.left], [10, 5]);
+  assert.throws(() => updateChore(db, bed.id, { interval_days: 0 }), { status: 400 });
+
+  const todo = addChore(db, { title: ' 전구 갈기 ' });
+  assert.deepEqual(choresNow(db, '2026-12-30').once, [{ id: todo.id, title: '전구 갈기' }]);
+  doneChore(db, todo.id, { day: '2026-12-30' });
+  assert.deepEqual(choresNow(db, '2026-12-30').once, [], 'ticked to-dos disappear');
+  doneChore(db, todo.id, { day: '2026-12-30', undo: true });
+  assert.equal(choresNow(db, '2026-12-30').once.length, 1, 'undo brings it back');
+
+  const r = addChore(db, { title: '에어컨 필터', kind: 'repeat', interval_days: 30, last_done_on: '2026-12-01' });
+  assert.equal(choresNow(db, '2026-12-30').repeat.find(x => x.id === r.id).left, 1);
+  removeChore(db, r.id);
+  assert.ok(!choresNow(db, '2026-12-30').repeat.some(x => x.id === r.id));
+  assert.throws(() => addChore(db, { title: 'x', kind: 'repeat' }), { status: 400 });
+  assert.throws(() => addChore(db, { title: '', kind: 'once' }), { status: 400 });
 });
 
 test('medicine: 투약중 on, doses per day, settings, off', () => {
@@ -77,8 +92,10 @@ test('전달사항: daycare medicine, late doses, supplies, lunch flags only, we
       { child: '진휘', item: '지난 준비물', date: '2026-12-20', source_date: '2026-12-19' }],
     requests: [{ child: '진솔', text: '투약의뢰서 작성 부탁드려요', date: null, source_date: '2026-12-30' }],
   };
+  const bed = choresNow(db, '2026-12-30').repeat.find(c => c.title === '침구 세탁');
+  doneChore(db, bed.id, { day: '2026-12-13' });
   const args = { today: '2026-12-30', hour: 21, prepDay: '2026-12-31', weather: { pop: 70, pm10: 30, pm25: 10 },
-    meds: medsToday(db, '2026-12-30'), digest, menuKids: kidsMenuDay(db, '2026-12-31') };
+    meds: medsToday(db, '2026-12-30'), digest, menuKids: kidsMenuDay(db, '2026-12-31'), chores: choresNow(db, '2026-12-30') };
   const notes = buildNotes(db, args);
   const texts = notes.map(n => n.text);
   assert.ok(texts.includes('진솔 어린이집 약 챙기기 (감기약 · 점심) · 투약의뢰서'));
@@ -87,6 +104,7 @@ test('전달사항: daycare medicine, late doses, supplies, lunch flags only, we
   assert.ok(texts.includes('내일 진솔 점심 확인: 어묵국'), 'snack flag ignored');
   assert.ok(texts.includes('내일 비 70% · 우산 챙기기'));
   assert.ok(texts.includes('선생님: 진솔 투약의뢰서 작성 부탁드려요'));
+  assert.ok(texts.includes('집안일: 침구 세탁 3일 지남'), 'overdue chores; never-recorded ones are not nagged');
   assert.ok(!texts.some(t => t.includes('진휘')), '진휘 has no alerts on');
   const pack = notes.find(n => n.text.startsWith('진솔 어린이집 약'));
   assert.equal(pack.level, 'alert');
@@ -174,7 +192,7 @@ test('home snapshot and HTTP: notes, meds, chores, checks', async t => {
   seed(db);
   const snap = await homeSnapshot({ db, now: Date.parse('2026-12-30T12:00:00Z') });   // 21:00 Seoul
   assert.equal(snap.prep_day, '2026-12-31');
-  assert.ok(Array.isArray(snap.notes) && Array.isArray(snap.supplies) && snap.meds.length === 2 && snap.chores.length === 3);
+  assert.ok(Array.isArray(snap.notes) && Array.isArray(snap.supplies) && snap.meds.length === 2 && snap.chores.repeat.length === 4);
   assert.deepEqual(snap.family_notes, []);
 
   const server = createServer(createApp({ db, llm: null })).listen(0, '127.0.0.1');
@@ -189,8 +207,10 @@ test('home snapshot and HTTP: notes, meds, chores, checks', async t => {
   assert.equal((await call('PUT', `/api/meds/${med.id}/dose`, { date: '2026-12-30', slot: 'lunch', done: true })).status, 200);
   assert.equal((await call('PUT', `/api/meds/${med.id}/dose`, { date: 'x', slot: 'lunch', done: true })).status, 400);
   assert.equal((await call('POST', `/api/meds/${med.id}/end`)).status, 200);
-  const chore = (await call('POST', '/api/chores', { title: '창틀 닦기', period: 'weekly' })).body;
-  assert.equal((await call('PUT', `/api/chores/${chore.id}/check`, { done: true })).status, 200);
+  const chore = (await call('POST', '/api/chores', { title: '창틀 닦기', kind: 'repeat', interval_days: 7 })).body;
+  assert.equal((await call('POST', `/api/chores/${chore.id}/done`, {})).status, 200);
+  assert.equal((await call('PATCH', `/api/chores/${chore.id}`, { interval_days: 10 })).status, 200);
+  assert.equal((await call('POST', `/api/chores/${chore.id}/done`, { undo: true })).status, 200);
   assert.equal((await call('PUT', '/api/home/checks', { key: 'supply:진솔:장갑:2026-12-31', done: true })).status, 200);
   const note = (await call('POST', '/api/home/notes', { text: '오늘 하원 할머니' })).body;
   assert.equal((await call('PATCH', `/api/home/notes/${note.id}`, { done: true })).status, 200);

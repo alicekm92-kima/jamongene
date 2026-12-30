@@ -1,5 +1,5 @@
--- Kitchen home: medicine the kids are taking (doses checked per day), household chores checked per
--- period, the daycare notes (알림장) read for supplies to bring, parents' notes, and ticks.
+-- Kitchen home: medicine the kids are taking (doses checked per day), household chores (repeating or one-off) tracked
+-- by cycle, the daycare notes (알림장) read for supplies to bring, parents' notes, and ticks.
 
 CREATE TABLE meds (
   id          INTEGER PRIMARY KEY,
@@ -22,23 +22,27 @@ CREATE TABLE med_doses (
   PRIMARY KEY (med_id, date, slot)
 );
 
+-- Household chores. repeat: done every interval_days, shown as days since / days left.
+-- once: a to-do that disappears when ticked. The log keeps every time a chore was done (and undo).
 CREATE TABLE chores (
-  id          INTEGER PRIMARY KEY,
-  title       TEXT NOT NULL,
-  period      TEXT NOT NULL CHECK (period IN ('daily', 'weekly', 'monthly')),
-  position    INTEGER NOT NULL DEFAULT 0,
-  active      INTEGER NOT NULL DEFAULT 1,
-  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  id             INTEGER PRIMARY KEY,
+  title          TEXT NOT NULL,
+  kind           TEXT NOT NULL CHECK (kind IN ('repeat', 'once')),
+  interval_days  INTEGER CHECK ((kind = 'repeat' AND interval_days BETWEEN 1 AND 366) OR (kind = 'once' AND interval_days IS NULL)),
+  last_done_on   TEXT,                         -- repeat: the day it was last done (NULL = not recorded yet)
+  done_at        INTEGER,                      -- once: ticked
+  removed_at     INTEGER,
+  created_at     INTEGER NOT NULL
 );
 
--- period_key: the day (daily), the Monday of the week (weekly) or YYYY-MM (monthly).
-CREATE TABLE chore_checks (
-  chore_id    INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
-  period_key  TEXT NOT NULL,
-  done_at     INTEGER NOT NULL,
-  actor       TEXT,
-  PRIMARY KEY (chore_id, period_key)
+CREATE TABLE chore_log (
+  id        INTEGER PRIMARY KEY,
+  chore_id  INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+  done_on   TEXT NOT NULL,
+  done_at   INTEGER NOT NULL,
+  actor     TEXT
 );
+CREATE INDEX chore_log_chore ON chore_log(chore_id, done_on);
 
 -- Daycare notes as Kidsnote sent them (kept for a few weeks; the digest reads the last days).
 CREATE TABLE daycare_reports (
@@ -68,8 +72,9 @@ CREATE TABLE home_checks (
   actor    TEXT
 );
 
--- A starter list; edit it on the kitchen screen.
-INSERT INTO chores (title, period, position) VALUES
-  ('식기세척기 비우기', 'daily', 1), ('빨래 돌리고 널기', 'daily', 2), ('장난감 정리', 'daily', 3),
-  ('분리수거', 'weekly', 1), ('수건·이불 빨래', 'weekly', 2), ('화장실 청소', 'weekly', 3), ('냉장고 정리', 'weekly', 4), ('아이 손발톱 깎기', 'weekly', 5),
-  ('세탁조 청소', 'monthly', 1), ('공기청정기 필터 확인', 'monthly', 2);
+-- A starter list; edit it on the kitchen screen. Not recorded yet: tap "했어요" once to start the cycle.
+INSERT INTO chores (title, kind, interval_days, created_at) VALUES
+  ('침구 세탁', 'repeat', 14, 0),
+  ('고양이 화장실 전체 모래 교체', 'repeat', 21, 0),
+  ('로봇청소기 관리 (먼지통·브러시)', 'repeat', 7, 0),
+  ('어린이집 낮잠이불 세탁', 'repeat', 7, 0);
