@@ -1,6 +1,7 @@
 // Kitchen home lists: medicine doses per child per day, household chores (repeating by cycle, one-off to-dos), notes and ticks.
 import { UserError, need } from '../core/errors.mjs';
-import { daysBetween, isDay } from '../core/time.mjs';
+import { addDays, daysBetween, isDay, seoulDay } from '../core/time.mjs';
+const todayOf = now => seoulDay(new Date(now));
 
 export const SLOTS = ['morning', 'lunch', 'evening'];
 export const SLOT_KO = { morning: '아침', lunch: '점심', evening: '저녁' };
@@ -75,12 +76,41 @@ export function choresNow(db, day) {
   const rows = db.prepare('SELECT * FROM chores WHERE removed_at IS NULL ORDER BY created_at, id').all();
   const repeat = rows.filter(r => r.kind === 'repeat').map(r => {
     const since = r.last_done_on ? daysBetween(r.last_done_on, day) : null;
-    const left = since == null ? null : r.interval_days - since;
-    return { id: r.id, title: r.title, interval_days: r.interval_days, last_done_on: r.last_done_on, since, left,
+    const left = r.weekday != null ? weekdayLeft(r, day) : since == null ? null : r.interval_days - since;
+    return { id: r.id, title: r.title, interval_days: r.interval_days, weekday: r.weekday, every_weeks: r.every_weeks,
+      last_done_on: r.last_done_on, since, left,
       done_today: r.last_done_on === day, state: left == null ? 'new' : left < 0 ? 'over' : left <= 1 ? 'soon' : 'ok' };
   }).sort((a, b) => (a.left ?? Infinity) - (b.left ?? Infinity));
   const once = rows.filter(r => r.kind === 'once' && !r.done_at).map(r => ({ id: r.id, title: r.title }));
   return { repeat, once };
+}
+
+/**
+ * Days until a weekday chore is due. Each date it falls on owns the days around it
+ * (Thu–Wed for a weekly Sunday chore), so doing it a little early or late still counts
+ * for that date; once done, the next date is what's left. Negative = late this time.
+ */
+function weekdayLeft(r, day) {
+  const period = 7 * (r.every_weeks || 1), half = Math.floor(period / 2);
+  const k = Math.max(0, Math.floor((daysBetween(r.anchor_on, day) + half) / period));   // nothing before the first date
+  const due = addDays(r.anchor_on, k * period);
+  const done = r.last_done_on && daysBetween(addDays(due, -half), r.last_done_on) >= 0;
+  return daysBetween(day, done ? addDays(due, period) : due);
+}
+
+/** The first date on or after `day` that falls on `weekday` (0 = Sunday). */
+export function nextWeekday(day, weekday) {
+  const dow = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return addDays(day, (weekday - dow + 7) % 7);
+}
+
+function cleanSchedule({ weekday, every_weeks, anchor_on, interval_days }, day) {
+  if (weekday == null) return { weekday: null, every_weeks: null, anchor_on: null, interval_days: cleanInterval(interval_days) };
+  const w = Number(weekday), n = Number(every_weeks ?? 1);
+  need(Number.isInteger(w) && w >= 0 && w <= 6, '요일을 골라 주세요.');
+  need(n === 1 || n === 2, '매주 또는 격주만 고를 수 있어요.');
+  need(anchor_on == null || (isDay(anchor_on) && new Date(`${anchor_on}T00:00:00Z`).getUTCDay() === w), '시작 날짜가 고른 요일이 아니에요.');
+  return { weekday: w, every_weeks: n, anchor_on: anchor_on ?? nextWeekday(day, w), interval_days: 7 * n };
 }
 
 function cleanTitle(title) {
@@ -95,23 +125,31 @@ function cleanInterval(days) {
 }
 
 /** kind 'repeat' needs interval_days; last_done_on is optional (when it was last done before). */
-export function addChore(db, { title, kind = 'once', interval_days, last_done_on = null }, now = Date.now()) {
+export function addChore(db, { title, kind = 'once', interval_days, last_done_on = null, weekday = null, every_weeks, anchor_on }, now = Date.now(), day = todayOf(now)) {
   need(kind === 'repeat' || kind === 'once', 'kind는 repeat 또는 once예요.');
   need(last_done_on == null || isDay(last_done_on), '마지막으로 한 날짜 형식이 맞지 않아요.');
   const t = cleanTitle(title);
-  const id = db.prepare('INSERT INTO chores (title, kind, interval_days, last_done_on, created_at) VALUES (?, ?, ?, ?, ?)')
-    .run(t, kind, kind === 'repeat' ? cleanInterval(interval_days) : null, kind === 'repeat' ? last_done_on : null, now).lastInsertRowid;
+  const sc = kind === 'repeat' ? cleanSchedule({ weekday, every_weeks, anchor_on, interval_days }, day) : {};
+  const id = db.prepare('INSERT INTO chores (title, kind, interval_days, last_done_on, weekday, every_weeks, anchor_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(t, kind, sc.interval_days ?? null, kind === 'repeat' ? last_done_on : null, sc.weekday ?? null, sc.every_weeks ?? null, sc.anchor_on ?? null, now).lastInsertRowid;
   return { id, title: t, kind };
 }
 
-export function updateChore(db, id, { title, interval_days, last_done_on }) {
+/** weekday (0–6, or null for "every N days"), every_weeks (1|2) and anchor_on change the schedule. */
+export function updateChore(db, id, { title, interval_days, last_done_on, weekday, every_weeks, anchor_on }, day = todayOf(Date.now())) {
   const c = db.prepare('SELECT * FROM chores WHERE id = ? AND removed_at IS NULL').get(id);
   need(c, '할 일을 찾을 수 없어요.', 404);
   need(last_done_on === undefined || last_done_on === null || isDay(last_done_on), '마지막으로 한 날짜 형식이 맞지 않아요.');
-  db.prepare('UPDATE chores SET title = ?, interval_days = ?, last_done_on = ? WHERE id = ?').run(
-    title === undefined ? c.title : cleanTitle(title),
-    c.kind === 'repeat' && interval_days !== undefined ? cleanInterval(interval_days) : c.interval_days,
-    c.kind === 'repeat' && last_done_on !== undefined ? last_done_on : c.last_done_on, id);
+  let sc = { weekday: c.weekday, every_weeks: c.every_weeks, anchor_on: c.anchor_on, interval_days: c.interval_days };
+  if (c.kind === 'repeat' && (weekday !== undefined || interval_days !== undefined || every_weeks !== undefined || anchor_on !== undefined)) {
+    const w = weekday !== undefined ? weekday : c.weekday;
+    const sameDay = w != null && Number(w) === c.weekday && (every_weeks ?? c.every_weeks) === c.every_weeks;
+    sc = cleanSchedule({ weekday: w, every_weeks: every_weeks ?? c.every_weeks, anchor_on: anchor_on ?? (sameDay ? c.anchor_on : undefined),
+      interval_days: interval_days ?? c.interval_days }, day);
+  }
+  db.prepare('UPDATE chores SET title = ?, interval_days = ?, last_done_on = ?, weekday = ?, every_weeks = ?, anchor_on = ? WHERE id = ?').run(
+    title === undefined ? c.title : cleanTitle(title), sc.interval_days,
+    c.kind === 'repeat' && last_done_on !== undefined ? last_done_on : c.last_done_on, sc.weekday, sc.every_weeks, sc.anchor_on, id);
   return { ok: true };
 }
 

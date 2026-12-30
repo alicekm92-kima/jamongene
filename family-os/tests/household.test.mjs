@@ -234,3 +234,33 @@ test('home snapshot and HTTP: notes, meds, chores, checks', async t => {
   assert.equal((await call('POST', '/api/home/notes', { text: '' })).status, 400);
   assert.equal((await call('POST', '/api/home/digest/refresh')).status, 503, 'no Kidsnote in tests');
 });
+
+test('chores: weekday ones stay on their day (매주 일요일, 격주 일요일)', () => {
+  const db = openDb();
+  // 2026-12-30 is a Wednesday; the first Sunday after is 2027-01-03.
+  const sun = addChore(db, { title: '로봇청소기 관리', kind: 'repeat', weekday: 0 }, Date.now(), '2026-12-30');
+  const mop = addChore(db, { title: '물걸레청소기 관리', kind: 'repeat', weekday: 0, every_weeks: 2 }, Date.now(), '2026-12-30');
+  const get = (id, day) => choresNow(db, day).repeat.find(x => x.id === id);
+  let c = get(sun.id, '2026-12-30');
+  assert.deepEqual([c.left, c.state, c.interval_days, c.weekday], [4, 'ok', 7, 0], 'due Sunday even with no record');
+  assert.equal(get(sun.id, '2027-01-03').left, 0);
+  assert.deepEqual([get(sun.id, '2027-01-05').left, get(sun.id, '2027-01-05').state], [-2, 'over'], 'Tuesday after a missed Sunday');
+  // done late on Monday: the next one is still Sunday, not Monday + 7
+  doneChore(db, sun.id, { day: '2027-01-04' });
+  assert.equal(get(sun.id, '2027-01-04').left, 6, 'next Sunday 01-10');
+  assert.equal(get(sun.id, '2027-01-08').left, 2);
+  // done early on Saturday counts for Sunday
+  doneChore(db, sun.id, { day: '2027-01-09' });
+  assert.equal(get(sun.id, '2027-01-10').left, 7, 'Sunday 01-10 is covered, next 01-17');
+  // 격주: 01-03, then 01-17 (not 01-10)
+  assert.equal(get(mop.id, '2026-12-30').left, 4);
+  doneChore(db, mop.id, { day: '2027-01-03' });
+  assert.equal(get(mop.id, '2027-01-03').left, 14);
+  assert.equal(get(mop.id, '2027-01-10').left, 7, 'skips the in-between Sunday');
+  // switch a weekday chore back to plain "every N days"
+  updateChore(db, sun.id, { weekday: null, interval_days: 10 }, '2027-01-10');
+  c = get(sun.id, '2027-01-10');
+  assert.deepEqual([c.weekday, c.interval_days, c.left], [null, 10, 9]);
+  assert.throws(() => updateChore(db, sun.id, { weekday: 7 }), { status: 400 });
+  assert.throws(() => addChore(db, { title: 'x', kind: 'repeat', weekday: 0, every_weeks: 3 }), { status: 400 });
+});

@@ -149,8 +149,9 @@
   .chore { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); min-height:50px; }
   .chore:last-child { border-bottom:0; }
   .chore .t { flex:1; min-width:0; }
-  .chore .t b { display:block; font-size:16px; font-weight:600; }
-  .chore .t small { color:var(--muted); font-size:13px; }
+  .chore .t b { display:block; font-size:14px; font-weight:600; }
+  .chore .t small { color:var(--muted); font-size:12px; }
+  #chores .ck .t { font-size:14px; }
   .chore .left { font-weight:800; font-size:15px; white-space:nowrap; padding:3px 9px; border-radius:999px; background:#f1f1ee; }
   .chore.over .left { background:var(--red); color:#fff; } .chore.soon .left { background:var(--amberbg); color:var(--amber); }
   .chore.new .left { color:var(--muted); font-weight:600; }
@@ -175,6 +176,7 @@
   dialog label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; font-weight:600; }
   dialog input { width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; min-height:48px; font-size:20px; }
   dialog .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  dialog .dsel { width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; min-height:48px; font-size:17px; background:#fff; }
   dialog .acts { display:flex; gap:8px; margin-top:16px; justify-content:flex-end; }
   .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--red); color:#fff; padding:10px 18px; border-radius:12px; display:none; z-index:9; }
   @media (max-width: 900px) {
@@ -245,9 +247,11 @@
   <h2>집안일 수정</h2>
   <label>이름</label><input id="chTitle" maxlength="40" style="font-size:17px">
   <div class="grid2">
-    <div><label>며칠마다</label><input id="chDays" type="number" inputmode="numeric" min="1" max="366"></div>
-    <div><label>마지막으로 한 날</label><input id="chLast" type="date" style="font-size:17px"></div>
+    <div><label>반복</label><select id="chMode" class="dsel"><option value="days">며칠마다</option><option value="1">매주</option><option value="2">격주</option></select></div>
+    <div id="chDaysBox"><label>며칠마다</label><input id="chDays" type="number" inputmode="numeric" min="1" max="366"></div>
+    <div id="chDowBox"><label>요일</label><select id="chDow" class="dsel"></select></div>
   </div>
+  <label>마지막으로 한 날</label><input id="chLast" type="date" style="font-size:17px">
   <div class="acts"><button class="btn" id="chCancel">닫기</button><button class="btn main" id="chSave">저장</button></div>
 </dialog>
 <div id="night" aria-label="밤 모드 · 누르면 켜져요"><div class="nc" id="nightClock"><div class="c" id="nClock"></div><div class="d" id="nDate"></div><div class="w" id="nWx"></div></div></div>
@@ -482,10 +486,10 @@ function drawHouse() {
 
   $('#choreEdit').textContent = choreEditing ? '완료' : '편집';
   const ago = n => n === 0 ? '오늘 함' : n === 1 ? '어제 함' : `${n}일 전에 함`;
-  const leftWord = c => c.left == null ? '기록 없음' : c.left < 0 ? `${-c.left}일 지남` : c.left === 0 ? '오늘' : `${c.left}일 남음`;
+  const leftWord = c => c.left < 0 ? `${-c.left}일 지남` : c.left === 0 ? '오늘' : `${c.left}일 남음`;
   const rep = d.chores.repeat.map(c => `<div class="chore ${c.state} ${c.done_today ? 'today' : ''}">
-      <span class="t"><b>${esc(c.title)}</b><small>${c.interval_days}일마다 · ${c.since == null ? '아직 기록 없음' : ago(c.since)}</small></span>
-      <span class="left">${leftWord(c)}</span>
+      <span class="t"><b>${esc(c.title)}</b><small>${c.weekday != null ? `${c.every_weeks === 2 ? '격주' : '매주'} ${DOW[c.weekday]}요일` : `${c.interval_days}일마다`}${c.since == null ? '' : ' · ' + ago(c.since)}</small></span>
+      ${c.left == null ? '' : `<span class="left">${leftWord(c)}</span>`}
       ${choreEditing ? `<button class="btn go" data-choreset="${c.id}">수정</button><button class="x" data-chorerm="${c.id}">삭제</button>`
         : `<button class="btn go" data-chore="${c.id}" data-undo="${c.done_today ? 1 : 0}">${c.done_today ? '✓ 했어요' : '했어요'}</button>`}</div>`).join('');
   const once = d.chores.once.map(c => `<div class="ck" ${choreEditing ? '' : `data-chore="${c.id}" data-undo="0"`}><span class="box"></span><span class="t">${esc(c.title)}</span>
@@ -493,7 +497,7 @@ function drawHouse() {
   $('#chores').innerHTML = `<div class="sub">주기별</div>${rep || '<div class="empty">주기별 집안일이 없어요.</div>'}` +
     `<div class="sub" style="margin-top:10px">할 일 <span class="status">체크하면 사라져요</span></div>${once || '<div class="empty">할 일이 없어요.</div>'}` +
     `<div class="addrow"><input id="choreNew" placeholder="집안일 추가" maxlength="40">
-      <select id="chorePeriod"><option value="once">한 번</option><option value="7">7일마다</option><option value="14">14일마다</option><option value="30">30일마다</option><option value="custom">직접…</option></select>
+      <select id="chorePeriod"><option value="once">한 번</option><option value="7">7일마다</option><option value="14">14일마다</option><option value="30">30일마다</option><option value="w1-0">매주 일요일</option><option value="w2-0">격주 일요일</option><option value="custom">직접…</option></select>
       <button class="btn main" id="choreAdd">추가</button></div>`;
 }
 
@@ -512,7 +516,8 @@ document.addEventListener('click', e => {
   if (t.id === 'choreAdd') {
     let p = $('#chorePeriod').value;
     if (p === 'custom') { p = prompt('며칠마다 할까요? (1~366)', '10'); if (!p) return; }
-    const body = p === 'once' ? { title: $('#choreNew').value, kind: 'once' } : { title: $('#choreNew').value, kind: 'repeat', interval_days: Number(p) };
+    const w = /^w(\d)-(\d)$/.exec(p);
+    const body = w ? { title: $('#choreNew').value, kind: 'repeat', every_weeks: +w[1], weekday: +w[2] } : p === 'once' ? { title: $('#choreNew').value, kind: 'once' } : { title: $('#choreNew').value, kind: 'repeat', interval_days: Number(p) };
     return act(() => api('/api/chores', { method: 'POST', body }));
   }
   if (t.dataset.choreset) return openChore(data.chores.repeat.find(c => c.id === +t.dataset.choreset));
@@ -550,10 +555,19 @@ function openMed(k) {
 }
 $('#noteNew').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('#noteAdd').click(); });
 let choreSel = null;
-function openChore(c) { choreSel = c; $('#chTitle').value = c.title; $('#chDays').value = c.interval_days; $('#chLast').value = c.last_done_on || ''; $('#choreDlg').showModal(); }
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+$('#chDow').innerHTML = DOW.map((d, i) => `<option value="${i}">${d}요일</option>`).join('');
+function chModeShow() { const days = $('#chMode').value === 'days'; $('#chDaysBox').style.display = days ? '' : 'none'; $('#chDowBox').style.display = days ? 'none' : ''; }
+$('#chMode').onchange = chModeShow;
+function openChore(c) {
+  choreSel = c; $('#chTitle').value = c.title; $('#chDays').value = c.interval_days; $('#chLast').value = c.last_done_on || '';
+  $('#chMode').value = c.weekday != null ? String(c.every_weeks || 1) : 'days'; $('#chDow').value = String(c.weekday ?? 0);
+  chModeShow(); $('#choreDlg').showModal();
+}
 $('#chCancel').onclick = () => $('#choreDlg').close();
 $('#chSave').onclick = () => { $('#choreDlg').close();
-  act(() => api(`/api/chores/${choreSel.id}`, { method: 'PATCH', body: { title: $('#chTitle').value, interval_days: Number($('#chDays').value), last_done_on: $('#chLast').value || null } })); };
+  act(() => api(`/api/chores/${choreSel.id}`, { method: 'PATCH', body: { title: $('#chTitle').value, last_done_on: $('#chLast').value || null,
+    ...($('#chMode').value === 'days' ? { weekday: null, interval_days: Number($('#chDays').value) } : { weekday: Number($('#chDow').value), every_weeks: Number($('#chMode').value) }) } })); };
 $('#mSlots').onclick = e => { const b = e.target.closest('[data-mslot]'); if (b) b.classList.toggle('done'); };
 $('#mCancel').onclick = () => $('#medDlg').close();
 $('#mSave').onclick = () => { const slots = [...$('#mSlots').querySelectorAll('.done')].map(b => b.dataset.mslot);
