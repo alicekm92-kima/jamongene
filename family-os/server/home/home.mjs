@@ -1,4 +1,5 @@
 // Kitchen home screen: one call that gathers what the kitchen iPad shows.
+import { pantryBoard } from '../pantry/board.mjs';
 import { addDays, seoulDay } from '../core/time.mjs';
 import { fetchDayWeather } from '../core/weather.mjs';
 import { dueSoon } from '../pantry/inventory.mjs';
@@ -75,6 +76,7 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, noteK
     timers: { screen: listTimers(db, now), google: g.timers, google_status: g.status, google_error: g.error ?? null },
     agenda,
     kids: kidsFood(db, today),
+    pantry: pantryBoard(db),
     due: dueSoon(db, { today, withinDays: 2 }).slice(0, 8),
     menu: { day: menuDay, kids: menuKids },
     prep_day: prepDay,
