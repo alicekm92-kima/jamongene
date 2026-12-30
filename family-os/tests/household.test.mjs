@@ -6,7 +6,7 @@ import { createApp } from '../server/server.mjs';
 import { createLlm } from '../server/core/llm.mjs';
 import { addChore, addFamilyNote, choresNow, doneChore, endMed, familyNotes, medsToday, removeChore, setDose, setFamilyNote, startMed, updateChore, updateMed } from '../server/home/household.mjs';
 import { digestDocs, loadDigest, runDigest } from '../server/home/digest.mjs';
-import { buildNotes, suppliesFor } from '../server/home/notes.mjs';
+import { buildNotes, calendarNotes, suppliesFor } from '../server/home/notes.mjs';
 import { homeSnapshot, kidsMenuDay } from '../server/home/home.mjs';
 
 function seed(db) {
@@ -130,6 +130,23 @@ const fakeKidsnote = reports => ({
   reports: async id => reports.filter(r => r.child === id),
   notices: async () => [{ created: '2026-12-29T09:00:00', title: '<겨울 준비물 안내>', content: '다음 주 월요일 여벌 내복을 보내 주세요.' },
     { created: '2026-11-01T09:00:00', title: '오래된 공지', content: '...' }],
+});
+
+test('전달사항 from the parents\' calendars: only 회식·튼튼영어·짐보리, today (not yet over) and tomorrow', () => {
+  const at = (day, hm) => Date.parse(`${day}T${hm}:00+09:00`);
+  const ev = (title, day, s, e, who = '아빠') => ({ title, who, all_day: false, start: at(day, s), end: at(day, e), start_day: day });
+  const agenda = { calendars: [{ name: '아빠', ok: true }, { name: '엄마', ok: false, error: 'HTTP 404' }], events: [
+    ev('팀 회식', '2026-12-30', '19:00', '22:00'),
+    ev('진솔 튼튼영어', '2026-12-30', '10:00', '10:40', '엄마'),          // already over
+    ev('치과', '2026-12-31', '09:00', '10:00'),                          // no keyword
+    ev('진휘 짐보리', '2026-12-31', '10:30', '11:20', '엄마'),
+    { title: '짐보리 휴강', who: '엄마', all_day: true, start_day: '2026-12-31' },
+    ev('송년 회식', '2027-01-02', '19:00', '22:00'),                     // too far
+  ] };
+  const lines = calendarNotes(agenda, { today: '2026-12-30', now: at('2026-12-30', '13:00') }).map(n => n.text);
+  assert.deepEqual(lines, ['오늘 19:00 아빠 · 팀 회식', '내일 엄마 · 짐보리 휴강', '내일 10:30 엄마 · 진휘 짐보리', '엄마 일정을 못 읽었어요 (회식·수업 확인 불가)']);
+  assert.deepEqual(calendarNotes(null, { today: '2026-12-30', now: 0 }), [], 'no calendars set up: nothing');
+  assert.deepEqual(calendarNotes(agenda, { today: '2026-12-30', now: at('2026-12-30', '13:00'), keywords: ['치과'] }).map(n => n.text).slice(0, 1), ['내일 09:00 아빠 · 치과']);
 });
 
 test("parents' notes: add, tick (struck through that day), remove", () => {

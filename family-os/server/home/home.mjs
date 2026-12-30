@@ -50,7 +50,7 @@ export function createWeatherCache({ latitude, longitude, fetchImpl = fetch } = 
   };
 }
 
-export async function homeSnapshot({ db, googleTimers, calendars, weather, now = Date.now() }) {
+export async function homeSnapshot({ db, googleTimers, calendars, weather, noteKeywords, now = Date.now() }) {
   const today = seoulDay(new Date(now));
   const tomorrow = addDays(today, 1);
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }).format(new Date(now)));
@@ -66,7 +66,7 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, now =
   const meds = medsToday(db, today);
   const digest = loadDigest(db);
   const chores = choresNow(db, today);
-  const notes = buildNotes(db, { today, hour, prepDay, weather: prepDay === today ? wxToday : wxPrep, meds, digest, menuKids, chores });
+  const notes = buildNotes(db, { today, hour, prepDay, weather: prepDay === today ? wxToday : wxPrep, meds, digest, menuKids, chores, agenda, now, keywords: noteKeywords });
   return {
     now, today, tomorrow,
     weather: wxToday && { code: wxToday.code, max: wxToday.max, min: wxToday.min, pop: wxToday.pop, pm10: wxToday.pm10, pm25: wxToday.pm25,

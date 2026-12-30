@@ -23,7 +23,7 @@ import { seoulDay } from './core/time.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null, onChange = null, digestJob = null }) {
+export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTimers = null, calendars = null, weather = null, onChange = null, digestJob = null, noteKeywords = undefined }) {
   const clients = new Set();
   const changed = topic => {
     for (const res of clients) res.write(`event: changed\ndata: ${JSON.stringify({ topic, at: Date.now() })}\n\n`);
@@ -33,7 +33,7 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTime
   const routes = [
     ['GET', '/api/health', () => ({ ok: true, schema: db.prepare('PRAGMA user_version').get().user_version })],
 
-    ['GET', '/api/home', () => homeSnapshot({ db, googleTimers, calendars, weather })],
+    ['GET', '/api/home', () => homeSnapshot({ db, googleTimers, calendars, weather, noteKeywords })],
     ['POST', '/api/timers', ({ body, actor }) => write('timers', () => startTimer(db, { ...body, actor }))],
     ['POST', '/api/timers/:id/end', ({ params }) => write('timers', () => endTimer(db, params.id))],
     ['POST', '/api/meds', ({ body, actor }) => write('home', () => startMed(db, { ...body, actor }, seoulDay()))],
@@ -213,7 +213,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const eslScreens = createEslScreens({ db, ha, config: config.esl ?? {}, getWeather: weather });
   const llm = createLlm(db), kidsnote = createKidsnote();
   const digestJob = createDigestJob({ db, llm, kidsnote, onChange: topic => app?.changed(topic) });
-  app = createApp({ db, llm, kidsnote, dataDir, googleTimers, calendars, weather, digestJob,
+  app = createApp({ db, llm, kidsnote, dataDir, googleTimers, calendars, weather, digestJob, noteKeywords: config.home?.note_keywords,
     onChange: topic => eslScreens.notify(topic) });
   digestJob.start();
   googleTimers.start();

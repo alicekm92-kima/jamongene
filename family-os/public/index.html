@@ -198,7 +198,6 @@
   </div>
 
   <div class="col">
-    <section class="card" id="agendaCard"><h3>일정</h3><div id="agenda" class="empty">불러오는 중…</div></section>
     <section class="card" id="timerCard">
       <h3>타이머 <small id="gstatus" class="status"></small></h3>
       <div class="timers" id="timers"></div>
@@ -210,7 +209,6 @@
 
   <div class="col">
     <section class="card"><h3>아이 먹거리 <a href="/inventory.html#tab=kids">재고</a></h3><div id="kids"></div></section>
-    <section class="card"><h3>먼저 먹을 것 <small>표시 기한 · (예상)</small></h3><div id="due"></div></section>
     <section class="card"><h3>집안일 <button class="linkbtn" id="choreEdit">편집</button></h3><div id="chores"></div></section>
   </div>
 </div>
@@ -426,27 +424,6 @@ function drawStatic() {
   $('#gstatus').textContent = gs;
   $('#gstatus').className = 'status' + (g.google_status === 'error' ? ' bad' : '');
 
-  // agenda
-  const a = data.agenda;
-  if (!a) $('#agenda').innerHTML = '<div class="empty">부모 일정 연결 전이에요. 구글 캘린더 비공개 주소를 넣으면 오늘·내일 일정이 보여요.</div>';
-  else {
-    const now = serverNow();
-    const day = (d, title) => {
-      const ev = a.events.filter(e => e.start_day <= d && e.end_day >= d);
-      return `<div class="sub">${title}</div>` + (ev.length ? ev.map(e => {
-        const past = !e.all_day && e.end <= now, on = !e.all_day && e.start <= now && e.end > now;
-        const time = e.all_day ? '종일' : e.start_day < d ? '~' + hm(e.end) : hm(e.start);
-        return `<div class="row ${past ? 'past' : ''} ${on ? 'nowon' : ''}"><span class="tm">${time}</span>
-          <span class="who-chip" style="background:${esc(e.color || '#6b7570')}">${esc(e.who)}</span>
-          <span class="n">${esc(e.title)}</span></div>`;
-      }).join('') : '<div class="empty">일정 없음</div>');
-    };
-    const bad = a.calendars.filter(c => c.error);
-    $('#agenda').className = '';
-    $('#agenda').innerHTML = day(data.today, '오늘') + day(data.tomorrow, '내일') +
-      (bad.length ? `<div class="note" style="color:var(--red)">${bad.map(c => `${esc(c.name)}: ${esc(c.error)}${c.ok ? ' (이전 일정 표시 중)' : ''}`).join('<br>')}</div>` : '');
-  }
-
   // daycare menu
   const m = data.menu;
   $('#menuTitle').textContent = `어린이집 식단 · ${m.day === data.today ? '오늘' : '내일'}`;
@@ -462,13 +439,6 @@ function drawStatic() {
     (kf.cook.length ? '<div class="sub">바로 조리하기</div>' + kf.cook.map(krow).join('') : '') ||
     '<div class="empty">등록된 아이 먹거리가 없어요.</div>';
 
-  // due
-  $('#due').innerHTML = data.due.length ? data.due.map(l => {
-    const left = Math.round((Date.parse(l.due) - Date.parse(data.today)) / 86400000);
-    const word = left < 0 ? `${-left}일 지남` : left === 0 ? '오늘까지' : left === 1 ? '내일까지' : `${l.due.slice(5).replace('-', '/')}까지`;
-    return `<div class="row"><span class="n">${esc(l.name)}</span><span class="chip ${left <= 0 ? 'warn' : 'soon-c'}">${word}${l.due_is_estimate ? ' (예상)' : ''}</span>
-      <span class="q">${l.qty != null ? `${+l.qty}${l.measure === 'weight_g' ? 'g' : esc(l.unit_label || '')}` : esc(l.status || '')}</span></div>`;
-  }).join('') : '<div class="empty">이틀 안에 기한이 끝나는 것이 없어요. 기한을 모르는 것은 여기에 나오지 않아요.</div>';
 }
 
 

@@ -6,6 +6,23 @@ import { eventsBetween } from '../kids/events.mjs';
 import { checked, SLOT_KO } from './household.mjs';
 
 const given = name => (/^[가-힣]{3}$/.test(name) ? name.slice(1) : name);
+// Parents' calendar events worth a line (the agenda itself is not shown): a match on the title.
+export const NOTE_KEYWORDS = ['회식', '튼튼영어', '짐보리'];
+const hmSeoul = ms => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+
+/** Today's events that have not ended yet and tomorrow's, whose title has one of the keywords. */
+export function calendarNotes(agenda, { today, now, keywords = NOTE_KEYWORDS }) {
+  const tomorrow = addDays(today, 1);
+  return (agenda?.events ?? [])
+    .filter(e => keywords.some(k => e.title.includes(k)))
+    .filter(e => (e.start_day === today && (e.all_day || e.end > now)) || e.start_day === tomorrow)
+    .sort((a, b) => (a.start_day + (a.all_day ? '' : hmSeoul(a.start))).localeCompare(b.start_day + (b.all_day ? '' : hmSeoul(b.start))))
+    .map(e => ({ level: 'info', text: `${e.start_day === today ? '오늘' : '내일'}${e.all_day ? '' : ` ${hmSeoul(e.start)}`} ${e.who ? `${e.who} · ` : ''}${e.title}` }))
+    // Without this, a calendar that cannot be read would look like "no events".
+    .concat((agenda?.calendars ?? []).filter(c => !c.ok).map(c => ({ level: 'info', text: `${c.name} 일정을 못 읽었어요 (회식·수업 확인 불가)` })))
+    .concat(agenda?.error ? [{ level: 'info', text: '부모 일정을 못 읽었어요 (회식·수업 확인 불가)' }] : []);
+}
+
 export const supplyKey = s => `supply:${s.child}:${s.item}:${s.date ?? s.source_date}`;
 
 /** Supplies to show: for today up to the prep day, or undated ones from the last two days. */
@@ -20,7 +37,7 @@ export function suppliesFor(db, digest, { today, prepDay }) {
  * notes: [{ level: 'alert' | 'info', text, key? }] — key makes a line tickable (packed, done).
  * prepDay: the day being prepared for (today until 15:00, then tomorrow).
  */
-export function buildNotes(db, { today, hour, prepDay, weather, meds, digest, menuKids, chores = null }) {
+export function buildNotes(db, { today, hour, prepDay, weather, meds, digest, menuKids, chores = null, agenda = null, now = Date.now(), keywords }) {
   const notes = [];
   const isOpen = day => upcomingDaycareDays(db, day, 1, 1).length > 0;
   const open = isOpen(prepDay), openToday = prepDay === today ? open : isOpen(today);
@@ -55,6 +72,8 @@ export function buildNotes(db, { today, hour, prepDay, weather, meds, digest, me
     if (weather.pop >= 60) notes.push({ level: 'info', text: `${when} 비 ${weather.pop}% · 우산 챙기기` });
     if ((weather.pm10 ?? 0) > 80 || (weather.pm25 ?? 0) > 35) notes.push({ level: 'info', text: `${when} 미세먼지 나쁨 · 마스크` });
   }
+
+  notes.push(...calendarNotes(agenda, { today, now, keywords }));
 
   const due = (chores?.repeat ?? []).filter(c => c.left != null && c.left <= 0);
   if (due.length) notes.push({ level: 'info', text: `집안일: ${due.map(c => `${c.title} ${c.left === 0 ? '오늘' : `${-c.left}일 지남`}`).join(', ')}` });
