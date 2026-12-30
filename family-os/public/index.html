@@ -146,16 +146,18 @@
   .addrow { display:flex; gap:6px; margin-top:8px; }
   .addrow input { flex:1; min-width:0; border:1px solid var(--line); border-radius:12px; padding:8px 10px; min-height:44px; }
   .addrow select { border:1px solid var(--line); border-radius:12px; padding:0 8px; background:#fafaf7; font:inherit; }
-  .chore { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); min-height:50px; }
+  .chore { display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px solid var(--line); min-height:42px; }
   .chore:last-child { border-bottom:0; }
-  .chore .t { flex:1; min-width:0; }
-  .chore .t b { display:block; font-size:14px; font-weight:600; }
-  .chore .t small { color:var(--muted); font-size:12px; }
+  .chore .t { flex:1; min-width:0; display:flex; align-items:baseline; gap:6px; white-space:nowrap; overflow:hidden; }
+  .chore .t b { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .chore .t b { flex:none; max-width:100%; }
+  .chore .t small { color:var(--muted); font-size:11px; flex:0 100 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }   /* the schedule gives way before the title */
   #chores .ck .t { font-size:14px; }
-  .chore .left { font-weight:800; font-size:15px; white-space:nowrap; padding:3px 9px; border-radius:999px; background:#f1f1ee; }
+  .chore .left { font-weight:800; font-size:12px; white-space:nowrap; padding:2px 7px; border-radius:999px; background:#f1f1ee; }
   .chore.over .left { background:var(--red); color:#fff; } .chore.soon .left { background:var(--amberbg); color:var(--amber); }
   .chore.new .left { color:var(--muted); font-weight:600; }
-  .chore .go { min-height:42px; padding:6px 12px; }
+  .chore .go { min-height:32px; padding:3px 9px; font-size:13px; white-space:nowrap; }
+  .chore .x { padding:4px 8px; font-size:13px; }
   .chore.today .go { background:var(--green); border-color:var(--green); color:#fff; }
   /* night mode: a dim clock on black that drifts a little every minute; a tap wakes the screen */
   #night { position:fixed; inset:0; background:#000; z-index:20; display:none; cursor:pointer; }
@@ -164,7 +166,12 @@
   #night .nc .c { font-size:120px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-4px; line-height:1; }
   #night .nc .d { font-size:22px; margin-top:6px; }
   #night .nc .w { font-size:18px; margin-top:4px; color:#4a524f; }
-  .eat { min-height:38px; padding:4px 10px; font-size:14px; }
+  .eat { min-height:34px; padding:3px 10px; font-size:14px; }
+  .freshes { display:flex; flex-wrap:wrap; gap:6px; padding:4px 0 2px; }
+  .fresh { border:0; border-radius:999px; padding:6px 12px; font-size:14px; font-weight:700; cursor:pointer; }
+  .fresh.veg, .fadd.veg { background:var(--greenbg); color:var(--green); }
+  .fresh.meat, .fadd.meat { background:#fbe4e1; color:#b23a2e; }
+  .fadd { border:0; min-height:40px; padding:6px 10px; }
   .toast.ok { background:var(--ink); display:none; align-items:center; gap:12px; }
   .toast.ok button { border:0; background:#fff3; color:#fff; border-radius:8px; padding:6px 10px; font-weight:700; }
   .linkbtn { border:0; background:none; color:var(--muted); font-size:12px; font-weight:500; text-decoration:underline; padding:0; cursor:pointer; }
@@ -221,7 +228,7 @@
   </div>
 
   <div class="col">
-    <section class="card"><h3>아이 먹거리 <a href="/inventory.html#tab=kids">재고</a></h3><div id="kids"></div></section>
+    <section class="card"><h3>식재료 <a href="/inventory.html#tab=냉장">재고</a></h3><div id="kids"></div></section>
     <section class="card"><h3>집안일 <button class="linkbtn" id="choreEdit">편집</button></h3><div id="chores"></div></section>
   </div>
 </div>
@@ -448,14 +455,17 @@ function drawStatic() {
   else $('#menu').innerHTML = menuOnce(m.kids);
 
   // kids food
-  const kf = data.kids;
-  const first = new Set(kf.eat_first);
+  const pb = data.pantry, first = new Set(data.kids.eat_first);
   const krow = i => `<div class="row"><span class="n">${esc(i.name)} ${first.has(i.lot_id) ? '<span class="chip soon-c">먼저</span>' : ''}</span>
-    <span class="chip c-${i.location}">${i.location}</span><span class="q">${i.qty != null ? `${+i.qty}${esc(i.unit)}` : esc(i.status)}</span>
-    <button class="btn eat" data-eat="${i.lot_id}" data-one="${i.qty != null && i.qty >= 1 ? 1 : 0}">${i.qty != null && i.qty >= 1 ? '먹음 −1' : '다 먹음'}</button></div>`;
-  $('#kids').innerHTML = (kf.ready.length ? '<div class="sub">바로 데우기</div>' + kf.ready.map(krow).join('') : '') +
-    (kf.cook.length ? '<div class="sub">바로 조리하기</div>' + kf.cook.map(krow).join('') : '') ||
-    '<div class="empty">등록된 아이 먹거리가 없어요.</div>';
+    <span class="q">${i.qty != null ? `${+i.qty}${esc(i.unit)}` : esc(i.status)}</span>
+    <button class="btn eat" data-eat="${i.lot_id}" data-one="${i.qty != null && i.qty >= 1 ? 1 : 0}">${i.qty != null && i.qty >= 1 ? '−1' : '다 먹음'}</button></div>`;
+  const group = (title, items) => `<div class="sub">${title} <span class="status">${items.length ? items.length + '가지' : ''}</span></div>` +
+    (items.length ? items.map(krow).join('') : '<div class="empty" style="padding:4px 0">없어요</div>');
+  const fresh = pb.fresh.map(f => `<button class="fresh ${f.type}" data-fresh="${f.lot_id}">${esc(f.name)}</button>`).join('');
+  $('#kids').innerHTML = group('냉동', pb.frozen) + group('조리 (냉장)', pb.cooked) +
+    `<div class="sub">야채 · 고기 <span class="status">야채 ${pb.counts.veg} · 고기 ${pb.counts.meat} · 다 먹으면 눌러요</span></div>
+     <div class="freshes">${fresh || '<div class="empty" style="padding:4px 0">없어요</div>'}</div>
+     <div class="addrow"><input id="freshNew" placeholder="야채·고기 추가" maxlength="30"><button class="btn fadd veg" data-freshadd="veg">야채</button><button class="btn fadd meat" data-freshadd="meat">고기</button></div>`;
 
 }
 
@@ -507,7 +517,7 @@ function eatDone(msg, tx) {
 }
 async function act(fn) { try { await fn(); await load(); } catch (e) { toast(e.message); } }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-eat],#eatUndo,[data-choreset],[data-noterm],[data-note],[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn,#noteAdd');
+  const t = e.target.closest('[data-fresh],[data-freshadd],[data-eat],#eatUndo,[data-choreset],[data-noterm],[data-note],[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn,#noteAdd');
   if (!t) return;
   if (t.id === 'noteAdd') return act(() => api('/api/home/notes', { method: 'POST', body: { text: $('#noteNew').value } }).then(() => { $('#noteNew').value = ''; }));
   if (t.dataset.noterm) return act(() => api(`/api/home/notes/${t.dataset.noterm}`, { method: 'PATCH', body: { removed: true } }));
@@ -525,7 +535,7 @@ document.addEventListener('click', e => {
   if (t.dataset.chorerm) return act(() => api(`/api/chores/${t.dataset.chorerm}/remove`, { method: 'POST' }));
   if (t.dataset.chore) return act(() => api(`/api/chores/${t.dataset.chore}/done`, { method: 'POST', body: { undo: t.dataset.undo === '1' } }));
   if (t.dataset.eat) {
-    const item = [...data.kids.ready, ...data.kids.cook].find(i => i.lot_id === +t.dataset.eat);
+    const item = [...data.pantry.frozen, ...data.pantry.cooked].find(i => i.lot_id === +t.dataset.eat);
     const one = t.dataset.one === '1';
     t.disabled = true;
     return act(async () => {
@@ -533,6 +543,12 @@ document.addEventListener('click', e => {
       eatDone(`${item?.name ?? ''} ${one ? `1${item?.unit ?? ''} 먹음` : '다 먹음'}`, r.transaction_id);
     });
   }
+  if (t.dataset.fresh) {
+    const f = data.pantry.fresh.find(x => x.lot_id === +t.dataset.fresh);
+    t.disabled = true;
+    return act(async () => { const r = await api(`/api/inventory/lots/${t.dataset.fresh}/actions`, { method: 'POST', body: { kind: 'finish' } }); eatDone(`${f?.name ?? ''} 다 먹음`, r.transaction_id); });
+  }
+  if (t.dataset.freshadd) return act(() => api('/api/pantry/fresh', { method: 'POST', body: { name: $('#freshNew').value, type: t.dataset.freshadd } }).then(() => { $('#freshNew').value = ''; }));
   if (t.id === 'eatUndo') {
     const id = eatDone.tx; eatDone.tx = null; $('#eatToast').style.display = 'none';
     if (id) return act(() => api(`/api/transactions/${id}/undo`, { method: 'POST' }));

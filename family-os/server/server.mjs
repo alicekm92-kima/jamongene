@@ -8,6 +8,7 @@ import { createLlm } from './core/llm.mjs';
 import { createIngredient, listIngredients, updateIngredient } from './pantry/ingredients.mjs';
 import { applyAction, createLot, dueSoon, getLot, history, listLots, recentTransactions, stockOverview, undo } from './pantry/inventory.mjs';
 import { cookBatch, kidsFood, upsertPreparedFood } from './pantry/prepared.mjs';
+import { addFresh, pantryBoard } from './pantry/board.mjs';
 import { mapTitles, saveUserMapping } from './pantry/mapping.mjs';
 import { getMonth, importMonth, isMonth, listKids, markItem } from './kids/menu.mjs';
 import { createKidsnote } from './kids/kidsnote.mjs';
@@ -76,6 +77,8 @@ export function createApp({ db, llm, kidsnote = null, dataDir = null, googleTime
     ['POST', '/api/prepared-foods', ({ body }) => write('prepared', () => upsertPreparedFood(db, body))],
     ['POST', '/api/cook', ({ body, actor }) => write('inventory', () => cookBatch(db, { ...body, actor }))],
     ['GET', '/api/kids-food', () => kidsFood(db)],
+    ['GET', '/api/pantry/board', () => pantryBoard(db)],
+    ['POST', '/api/pantry/fresh', ({ body, actor }) => write('inventory', () => addFresh(db, { ...body, actor }))],
 
     ['POST', '/api/mappings/preview', async ({ body }) => {
       need(Array.isArray(body.titles) && body.titles.length <= 200, 'titles(최대 200개)가 필요해요.');
