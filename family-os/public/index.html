@@ -261,12 +261,12 @@ function menuOnce(kids) {
     const slots = {};
     for (const i of items) (slots[i.slot_label] ??= []).push(i);
     const flagged = items.filter(i => i.verdict).length;
-    const head = `<div class="sub">${esc(watch.map(k => given(k.child)).join('·'))} 기준 ${flagged ? `<span class="chip warn">확인 ${flagged}</span>` : ''}</div>`;
+    const head = flagged ? `<div class="sub"><span class="chip warn">확인 ${flagged}</span></div>` : '';
     const notes = group.flatMap(k => [k.warning, k.unreadable && `식단표에서 못 읽은 부분: ${k.unreadable}`].filter(Boolean));
     return head + Object.entries(slots).map(([s, list]) => `<div style="font-size:13px;color:var(--muted)">${esc(s)}</div><div>${list.map(i =>
       `<span class="menu-item ${i.verdict || ''}">${esc(i.name)}${i.verdict ? ` · ${esc(i.who.join('·'))}` : ''}${i.verdict && !i.confirmed ? ' ?' : ''}</span>`).join('')}</div>`).join('') +
       [...new Set(notes)].map(n => `<div class="note" style="color:var(--amber)">${esc(n)}</div>`).join('');
-  }).join('') + '<div class="note">빨강·노랑은 자동 표시(?는 아직 확인 전)예요. 표시가 없다고 안전하다는 뜻은 아니에요.</div>';
+  }).join('');
 }
 
 const $ = s => document.querySelector(s);
