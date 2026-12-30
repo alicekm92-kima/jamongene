@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { transaction } from '../db/index.mjs';
 import { fail, need } from '../core/errors.mjs';
 import { addDays, isDay, seoulDay } from '../core/time.mjs';
+import { checkUnit } from './ingredients.mjs';
 
 export const LOCATIONS = ['냉장', '냉동', '실온'];
 export const NUMERIC = new Set(['count', 'weight_g', 'portion']);
@@ -48,7 +49,7 @@ export function createLot(db, input) {
                                   expiry_date, est_use_by, made_on, source, source_ref)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       prepared ? 'prepared' : 'general', prepared ? null : base.id, prepared ? base.id : null,
-      measure, input.unit_label ?? base.unit_label ?? null, location, input.spot ?? null,
+      measure, checkUnit(input.unit_label) ?? base.unit_label ?? null, location, input.spot ?? null,
       input.expiry_date ?? null, estimateUseBy(base, prepared, location, input.made_on),
       input.made_on ?? null, input.source ?? 'manual', input.source_ref ?? null);
 

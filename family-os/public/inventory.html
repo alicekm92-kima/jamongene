@@ -76,6 +76,12 @@
   .toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:#fff;
            padding:10px 10px 10px 18px; border-radius:14px; display:none; align-items:center; gap:14px; z-index:9; box-shadow:0 8px 24px #0004; max-width:calc(100% - 24px); }
   .toast.err { background:var(--red); padding-right:18px; }
+  .qrow { display:flex; gap:8px; align-items:center; }
+  .qrow input { flex:1; }
+  .qrow select { width:96px; }
+  .qunit { font-weight:700; min-width:40px; }
+  .derr { color:var(--red); font-weight:700; margin-top:10px; min-height:0; }
+  .derr:empty { display:none; }
   .toast button { background:#fff; color:var(--ink); border:0; border-radius:10px; padding:8px 14px; font-weight:700; min-height:40px; cursor:pointer; }
   @media (max-width: 700px) {
     body { grid-template-columns:1fr; }
@@ -116,6 +122,7 @@ const TABS = [
   ['kids', '아이 먹거리'], ['first', '먼저 먹기'], ['냉장', '냉장'], ['냉동', '냉동'], ['실온', '실온'], ['low', '부족'], ['log', '기록'],
 ];
 const KIND = { add: '넣음', use: '사용', finish: '다 먹음', mark_low: '부족 표시', discard: '버림', move: '옮김', adjust: '수량 고침', status: '상태', undo: '취소' };
+const UNITS = ['개', '팩', '봉', '병', '캔', '통', '장', '줄', '알'];
 const MEASURE = { count: '개수', weight_g: '무게(g)', portion: '회분', status: '있음·부족·없음', presence: '있음·없음' };
 const NUMERIC = new Set(['count', 'weight_g', 'portion']);
 let tab = new URLSearchParams(location.hash.slice(1)).get('tab') || 'kids';
@@ -138,7 +145,8 @@ function unitOf(l) {
   if (l.measure === 'weight_g') return 'g';
   return l.unit_label || (l.measure === 'portion' ? '회분' : '개');
 }
-const qtyText = l => NUMERIC.has(l.measure) ? `${+(+l.qty).toFixed(2)}${unitOf(l)}` : (l.status || '있음');
+const unitSep = u => /^[\d.]/.test(u) ? ' ' + u : u;
+const qtyText = l => NUMERIC.has(l.measure) ? `${+(+l.qty).toFixed(2)}${unitSep(unitOf(l))}` : (l.status || '있음');
 
 function dueChip(l) {
   const due = l.expiry_date || l.est_use_by;
@@ -218,13 +226,13 @@ function render() {
   } else if (tab === 'low') {
     const rows = overview.filter(o => o.low && matches(o.name)).map(o => `<div class="row"><div class="n"><div>${esc(o.name)}</div>
       <small>${o.locations.map(x => `<span class="chip c-${x}">${x}</span>`).join(' ')} ${o.min_stock != null ? `최소 ${o.min_stock}${o.measure === 'weight_g' ? 'g' : esc(o.unit_label || '')}` : ''}</small></div>
-      <span class="q">${o.qty != null ? `${o.qty}${o.measure === 'weight_g' ? 'g' : esc(o.unit_label || '')}` : esc(o.status)}</span>
+      <span class="q">${o.qty != null ? `${o.qty}${o.measure === 'weight_g' ? 'g' : esc(unitSep(o.unit_label || ''))}` : esc(o.status)}</span>
       <span class="acts"><button class="btn small" data-addfor="${o.id}">＋ 넣기</button></span></div>`).join('');
     html = card('부족하거나 없는 것', rows, '최소 재고 기준 · 부족 표시') +
       `<section class="card"><h3>장보기</h3><div class="note">장보기 목록 연결은 다음 단계에서 붙여요. 지금은 여기서 확인만 할 수 있어요.</div></section>`;
   } else if (tab === 'log') {
     const rows = (cache.log || []).filter(t => matches(t.name)).map(t => {
-      const amt = t.qty_delta ? ` ${t.qty_delta > 0 ? '+' : ''}${+(+t.qty_delta).toFixed(2)}${t.measure === 'weight_g' ? 'g' : esc(t.unit_label || '')}` : '';
+      const amt = t.qty_delta ? ` ${t.qty_delta > 0 ? '+' : ''}${+(+t.qty_delta).toFixed(2)}${t.measure === 'weight_g' ? 'g' : esc(unitSep(t.unit_label || ''))}` : '';
       const detail = (t.status_to ? ` → ${esc(t.status_to)}` : '') + (t.kind === 'move' && t.location_to ? ` → ${t.location_to}` : '');
       const when = new Date(t.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       const canUndo = t.kind !== 'undo' && !t.undone;
@@ -241,6 +249,9 @@ function render() {
 let undoId = null, toastTimer;
 function toast(msg, txId = null, err = false) {
   undoId = txId;
+  // An error while a dialog is open is shown inside it too: the bottom toast is easy to miss on the iPad.
+  const box = document.querySelector('dialog[open] .derr');
+  if (box) box.textContent = err ? msg : '';
   $('#toastMsg').textContent = msg;
   $('#toastUndo').style.display = txId ? '' : 'none';
   $('#toast').className = 'toast' + (err ? ' err' : '');
@@ -291,11 +302,12 @@ async function openLot(id) {
       ${l.made_on ? ` · ${l.kind === 'prepared' ? '조리' : '넣은'} 날 ${l.made_on}` : ''}</p>
     ${num ? `<div class="grid2">
       <div><label>쓴 양 (${u})</label><input id="dUse" type="number" inputmode="decimal" min="0" step="any" placeholder="예: ${l.measure === 'weight_g' ? 200 : 1}"></div>
-      <div><label>실제 남은 양으로 고치기</label><input id="dAdj" type="number" inputmode="decimal" min="0" step="any" placeholder="${+(+l.qty).toFixed(2)}"></div>
+      <div><label>실제 남은 양으로 고치기</label><input id="dAdj" type="number" inputmode="decimal" min="0" step="any" placeholder="지금 ${+(+l.qty).toFixed(2)}${esc(u)}"></div>
     </div>` : ''}
     <label>옮기기</label>
     <div class="picks">${['냉장', '냉동', '실온'].map(x => `<button class="pick ${x === l.location ? 'on' : ''}" data-move="${x}">${x}</button>`).join('')}
       <input id="dSpot" placeholder="칸 (선택)" value="${esc(l.spot || '')}" style="width:140px;min-height:38px"></div>
+    <div class="derr"></div>
     <div class="acts">
       ${num ? '<button class="btn" id="dUseBtn">사용</button><button class="btn" id="dAdjBtn">수량 고치기</button>' : ''}
       <button class="btn" id="dFinish">다 먹음</button>
@@ -305,7 +317,7 @@ async function openLot(id) {
     </div>
     <div class="note">버림은 상했거나 못 먹게 된 것. 먹어서 없어진 건 ‘다 먹음’을 눌러 주세요.</div>
     <div class="hist">${hist.map(h => `<div class="${h.undone ? 'undone' : ''}"><b>${KIND[h.kind] || h.kind}</b>
-      ${h.qty_delta ? `${h.qty_delta > 0 ? '+' : ''}${+(+h.qty_delta).toFixed(2)}${u}` : ''}${h.status_to ? ' → ' + esc(h.status_to) : ''}${h.kind === 'move' ? ' → ' + esc(h.location_to) : ''}
+      ${h.qty_delta ? `${h.qty_delta > 0 ? '+' : ''}${+(+h.qty_delta).toFixed(2)}${unitSep(u)}` : ''}${h.status_to ? ' → ' + esc(h.status_to) : ''}${h.kind === 'move' ? ' → ' + esc(h.location_to) : ''}
       <span style="margin-left:auto">${new Date(h.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')}</div>`;
   const done = async (body, label) => { const r = await act(id, body, label); if (r) dlg.close(); };
   dlg.querySelector('#dClose').onclick = () => dlg.close();
@@ -341,7 +353,6 @@ async function openAdd(preselectId) {
       <div class="note">처음 넣는 식재료예요. 어떻게 관리할지 골라 주세요.</div>
       <div class="grid2">
         <div><label>세는 방법</label><select id="aMeasure">${Object.entries(MEASURE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-        <div><label>단위 (개수일 때)</label><input id="aUnit" placeholder="개, 팩, 장 …"></div>
         <div><label>종류</label><input id="aCat" placeholder="유제품, 채소, 육류 …" list="aCats"></div>
         <div><label>누구 것</label><select id="aAud"><option value="family">가족</option><option value="kids">아이용</option></select></div>
       </div>
@@ -352,6 +363,7 @@ async function openAdd(preselectId) {
       <input id="aSpot" placeholder="칸 (선택)" style="width:140px;min-height:38px"></div>
     <label>제품에 적힌 기한 (선택)</label><input id="aExp" type="date">
     <div class="note">모르면 비워 두세요. 날짜를 지어내지 않고, 보관 일수가 있으면 (예상)으로만 보여 줘요.</div>
+    <div class="derr"></div>
     <div class="acts"><span class="grow"></span><button class="btn" id="aCancel">닫기</button><button class="btn main" id="aSave">넣기</button></div>`;
   let loc = null;
   const measureNow = () => chosen ? chosen.measure : dlg.querySelector('#aMeasure').value;
@@ -359,7 +371,10 @@ async function openAdd(preselectId) {
   const drawAmount = () => {
     const m = measureNow();
     dlg.querySelector('#aAmount').innerHTML = NUMERIC.has(m)
-      ? `<label>얼마나 (${m === 'weight_g' ? 'g' : (chosen?.unit_label || dlg.querySelector('#aUnit').value || (m === 'portion' ? '회분' : '개'))})</label><input id="aQty" type="number" inputmode="decimal" min="0" step="any" placeholder="예: ${m === 'weight_g' ? 500 : 2}">`
+      ? `<label>얼마나</label><div class="qrow"><input id="aQty" type="number" inputmode="decimal" min="0" step="any" placeholder="예: ${m === 'weight_g' ? 500 : 2}">${
+          m === 'count' && !chosen
+            ? `<select id="aUnit" aria-label="단위">${UNITS.map(x => `<option>${x}</option>`).join('')}</select>`
+            : `<span class="qunit">${m === 'weight_g' ? 'g' : esc(chosen?.unit_label || (m === 'portion' ? '회분' : '개'))}</span>`}</div>`
       : `<label>상태</label><div class="picks">${(m === 'status' ? ['있음', '부족'] : ['있음']).map((v, i) => `<button class="pick ${i ? '' : 'on'}" data-st="${v}">${v}</button>`).join('')}</div>`;
     dlg.querySelectorAll('[data-st]').forEach(b => b.onclick = () => dlg.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', x === b)));
   };
@@ -375,7 +390,6 @@ async function openAdd(preselectId) {
   };
   dlg.querySelector('#aName').oninput = search;
   dlg.querySelector('#aMeasure').onchange = drawAmount;
-  dlg.querySelector('#aUnit').oninput = drawAmount;
   dlg.querySelectorAll('[data-loc]').forEach(b => b.onclick = () => setLoc(b.dataset.loc));
   dlg.querySelector('#aCancel').onclick = () => dlg.close();
   dlg.querySelector('#aSave').onclick = async () => {
@@ -389,7 +403,7 @@ async function openAdd(preselectId) {
         ing = await api('/api/ingredients', { method: 'POST', body: {
           name, measure: m, storage: loc, audience: dlg.querySelector('#aAud').value,
           category: dlg.querySelector('#aCat').value.trim() || null,
-          unit_label: m === 'weight_g' ? 'g' : m === 'portion' ? '회분' : (dlg.querySelector('#aUnit').value.trim() || (m === 'count' ? '개' : null)),
+          unit_label: m === 'weight_g' ? 'g' : m === 'portion' ? '회분' : (dlg.querySelector('#aUnit')?.value || (m === 'count' ? '개' : null)),
         } });
       }
       const body = { ingredient_id: ing.id, location: loc, spot: dlg.querySelector('#aSpot').value.trim() || null,
@@ -438,6 +452,7 @@ async function openCook() {
       <div class="n"><div>${esc(l.name)}</div><small>${esc(qtyText(l))} · ${l.location}</small></div>
       <input type="number" inputmode="decimal" min="0" step="any" data-raw="${l.id}" placeholder="${unitOf(l)}"></div>`).join('')}</div>
       <div class="note">넣은 양만큼 재료 재고에서 빠지고, 취소하면 함께 돌아와요.</div>` : ''}
+    <div class="derr"></div>
     <div class="acts"><span class="grow"></span><button class="btn" id="cCancel">닫기</button><button class="btn main" id="cSave">넣기</button></div>`;
   const foodByName = n => foods.find(f => f.name === n);
   const sync = () => { const f = foodByName(dlg.querySelector('#cName').value.trim()); if (f) { dlg.querySelector('#cReady').value = f.ready; dlg.querySelector('#cUnit').value = f.unit_label === '회분' ? '' : f.unit_label; } };
