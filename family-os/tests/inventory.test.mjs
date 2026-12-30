@@ -150,3 +150,16 @@ test('recent transactions show names and undone state', () => {
   assert.equal(use.name, '우유');
   assert.equal(use.undone, 1);
 });
+
+test('a bare number is refused as a unit (5 + "5" showed as 55)', async () => {
+  const { openDb } = await import('../server/db/index.mjs');
+  const { createIngredient, updateIngredient } = await import('../server/pantry/ingredients.mjs');
+  const { createLot } = await import('../server/pantry/inventory.mjs');
+  const db = openDb(':memory:');
+  assert.throws(() => createIngredient(db, { name: '라구소스', measure: 'count', storage: '냉동', unit_label: '5' }), /단위/);
+  const ing = createIngredient(db, { name: '라구소스', measure: 'count', storage: '냉동', unit_label: ' 팩 ' });
+  assert.equal(ing.unit_label, '팩');
+  assert.throws(() => updateIngredient(db, ing.id, { unit_label: '2.5' }), /단위/);
+  assert.throws(() => createLot(db, { ingredient_id: ing.id, location: '냉동', qty: 5, unit_label: '5' }), /단위/);
+  assert.equal(createLot(db, { ingredient_id: ing.id, location: '냉동', qty: 5 }).unit_label, '팩');
+});

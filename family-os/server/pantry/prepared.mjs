@@ -4,11 +4,13 @@ import { transaction } from '../db/index.mjs';
 import { need } from '../core/errors.mjs';
 import { daysBetween, seoulDay } from '../core/time.mjs';
 import { applyAction, createLot, listLots } from './inventory.mjs';
+import { checkUnit } from './ingredients.mjs';
 
 export function upsertPreparedFood(db, food) {
   need(food?.name?.trim(), '음식 이름을 입력해 주세요.');
   need(!food.ready || ['ready', 'cook'].includes(food.ready), "ready는 'ready'(바로 데우기) 또는 'cook'(바로 조리하기)이에요.");
   const name = food.name.trim();
+  food = { ...food, unit_label: checkUnit(food.unit_label) ?? undefined };
   db.prepare(`
     INSERT INTO prepared_foods (name, category, ready, unit_label, allergens, how_to, keep_days_fridge, keep_days_freezer)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
