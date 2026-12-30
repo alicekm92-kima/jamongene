@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { openDb } from '../server/db/index.mjs';
 import { createApp } from '../server/server.mjs';
 import { createLlm } from '../server/core/llm.mjs';
-import { addChore, checkChore, choresNow, endMed, medsToday, periodKey, removeChore, setDose, startMed, updateMed } from '../server/home/household.mjs';
+import { addChore, addFamilyNote, checkChore, choresNow, endMed, familyNotes, medsToday, periodKey, removeChore, setDose, setFamilyNote, startMed, updateMed } from '../server/home/household.mjs';
 import { digestDocs, loadDigest, runDigest } from '../server/home/digest.mjs';
 import { buildNotes, suppliesFor } from '../server/home/notes.mjs';
 import { homeSnapshot, kidsMenuDay } from '../server/home/home.mjs';
@@ -76,7 +76,6 @@ test('전달사항: daycare medicine, late doses, supplies, lunch flags only, we
       { child: '공통', item: '개인 컵', date: null, source_date: '2026-12-30' },
       { child: '진휘', item: '지난 준비물', date: '2026-12-20', source_date: '2026-12-19' }],
     requests: [{ child: '진솔', text: '투약의뢰서 작성 부탁드려요', date: null, source_date: '2026-12-30' }],
-    summary: [],
   };
   const args = { today: '2026-12-30', hour: 21, prepDay: '2026-12-31', weather: { pop: 70, pm10: 30, pm25: 10 },
     meds: medsToday(db, '2026-12-30'), digest, menuKids: kidsMenuDay(db, '2026-12-31') };
@@ -115,6 +114,22 @@ const fakeKidsnote = reports => ({
     { created: '2026-11-01T09:00:00', title: '오래된 공지', content: '...' }],
 });
 
+test("parents' notes: add, tick (struck through that day), remove", () => {
+  const db = openDb();
+  const day = Date.parse('2026-12-30T00:00:00+09:00');
+  const a = addFamilyNote(db, { text: ' 오늘 하원 할머니 ' }, day + 1000);
+  addFamilyNote(db, { text: '택배 받기' }, day + 2000);
+  assert.deepEqual(familyNotes(db, day).map(n => n.text), ['오늘 하원 할머니', '택배 받기']);
+  setFamilyNote(db, a.id, { done: true }, day + 3000);
+  assert.ok(familyNotes(db, day)[0].done_at, 'ticked notes stay the same day');
+  assert.deepEqual(familyNotes(db, day + 86400_000).map(n => n.text), ['택배 받기'], 'and are gone the next day');
+  setFamilyNote(db, a.id, { done: false });
+  setFamilyNote(db, a.id, { removed: true });
+  assert.deepEqual(familyNotes(db, day).map(n => n.text), ['택배 받기']);
+  assert.throws(() => addFamilyNote(db, { text: '  ' }), { status: 400 });
+  assert.throws(() => setFamilyNote(db, a.id, { done: true }), { status: 404 });
+});
+
 test('알림장 digest: reads recent notes and notices, asks once, keeps the last result on failure', async () => {
   const db = openDb();
   seed(db);
@@ -126,8 +141,7 @@ test('알림장 digest: reads recent notes and notices, asks once, keeps the las
   const asked = [];
   const runner = async ({ prompt }) => {
     asked.push(prompt);
-    return { output: { supplies: [{ child: '진솔', item: '장갑', date: '2026-12-31', source_date: '2026-12-30' }], requests: [],
-      summary: [{ child: '진솔', date: '2026-12-30', text: '눈놀이를 즐겼어요' }] }, model: 'test' };
+    return { output: { supplies: [{ child: '진솔', item: '장갑', date: '2026-12-31', source_date: '2026-12-30' }], requests: [] }, model: 'test' };
   };
   const llm = createLlm(db, { runner, enabled: true });
   const now = Date.parse('2026-12-30T10:00:00Z');   // 19:00 in Seoul
@@ -161,6 +175,7 @@ test('home snapshot and HTTP: notes, meds, chores, checks', async t => {
   const snap = await homeSnapshot({ db, now: Date.parse('2026-12-30T12:00:00Z') });   // 21:00 Seoul
   assert.equal(snap.prep_day, '2026-12-31');
   assert.ok(Array.isArray(snap.notes) && Array.isArray(snap.supplies) && snap.meds.length === 2 && snap.chores.length === 3);
+  assert.deepEqual(snap.family_notes, []);
 
   const server = createServer(createApp({ db, llm: null })).listen(0, '127.0.0.1');
   t.after(() => server.close());
@@ -177,5 +192,8 @@ test('home snapshot and HTTP: notes, meds, chores, checks', async t => {
   const chore = (await call('POST', '/api/chores', { title: '창틀 닦기', period: 'weekly' })).body;
   assert.equal((await call('PUT', `/api/chores/${chore.id}/check`, { done: true })).status, 200);
   assert.equal((await call('PUT', '/api/home/checks', { key: 'supply:진솔:장갑:2026-12-31', done: true })).status, 200);
+  const note = (await call('POST', '/api/home/notes', { text: '오늘 하원 할머니' })).body;
+  assert.equal((await call('PATCH', `/api/home/notes/${note.id}`, { done: true })).status, 200);
+  assert.equal((await call('POST', '/api/home/notes', { text: '' })).status, 400);
   assert.equal((await call('POST', '/api/home/digest/refresh')).status, 503, 'no Kidsnote in tests');
 });

@@ -111,6 +111,26 @@ export function checkChore(db, id, { done, day, actor = 'local' }, now = Date.no
   return { ok: true };
 }
 
+// ---------- parents' notes ----------
+
+/** Open notes, and notes ticked today (struck through until the day ends). */
+export function familyNotes(db, dayStartMs) {
+  return db.prepare(`SELECT id, text, created_at, done_at FROM family_notes
+    WHERE removed_at IS NULL AND (done_at IS NULL OR done_at >= ?) ORDER BY created_at`).all(dayStartMs);
+}
+export function addFamilyNote(db, { text, actor = 'local' }, now = Date.now()) {
+  const t = String(text ?? '').trim().slice(0, 80);
+  need(t, '전달사항을 적어 주세요.');
+  const id = db.prepare('INSERT INTO family_notes (text, created_at, actor) VALUES (?, ?, ?)').run(t, now, actor).lastInsertRowid;
+  return { id, text: t };
+}
+export function setFamilyNote(db, id, { done, removed }, now = Date.now()) {
+  need(db.prepare('SELECT 1 FROM family_notes WHERE id = ? AND removed_at IS NULL').get(id), '전달사항을 찾을 수 없어요.', 404);
+  if (removed) db.prepare('UPDATE family_notes SET removed_at = ? WHERE id = ?').run(now, id);
+  else db.prepare('UPDATE family_notes SET done_at = ? WHERE id = ?').run(done ? now : null, id);
+  return { ok: true };
+}
+
 // ---------- ticks ----------
 
 export function setCheck(db, key, done, actor = 'local', now = Date.now()) {

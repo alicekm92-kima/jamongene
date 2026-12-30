@@ -39,16 +39,18 @@ npm start                      # http://127.0.0.1:39200
   ```
   10분마다 읽고, 실패하면 직전 일정을 최대 6시간 보여 주며 이름 옆에 오류 표시. 비공개 주소는 로그·화면에 나오지 않음.
 - 아이패드 설정 → 디스플레이 → 자동 잠금 "안 함" 권장(화면을 누르면 화면 꺼짐 방지도 요청함).
-- **전달사항**(규칙, AI 아님): 투약 중이고 점심 약을 어린이집에서 먹으면 등원일마다 "어린이집 약 챙기기 · 투약의뢰서", 때가 지났는데 체크 안 한 약,
+- **전달사항**: 위에는 자동으로 만든 **AI 요약**(아래 항목), 그 밑에 부모가 화면에서 적은 것이 파란색으로. 적은 것은 누르면 완료 표시(그날까지 줄 긋기), ✕로 지우기.
+  타이머가 돌고 있으면 타이머 카드가 시계 바로 아래로 올라옴.
+- AI 요약 항목(대부분 규칙, 준비물·선생님 요청만 Codex가 알림장에서 읽음): 투약 중이고 점심 약을 어린이집에서 먹으면 등원일마다 "어린이집 약 챙기기 · 투약의뢰서", 때가 지났는데 체크 안 한 약,
   챙기지 않은 준비물, 알림 켠 아이의 점심 표시 메뉴, 생일파티·행사(행사표), 비 60% 이상 우산, 미세먼지 나쁨, 선생님 요청. 누르면 챙김 표시되는 줄도 있음.
-- **AI 요약 · 준비물**: 아이마다 최근 4일 알림장과 최근 7일 원 공지를 07:00~21:30 사이 30분마다 키즈노트에서 읽어(`daycare_reports`), 내용이 바뀌었을 때만
-  Codex가 준비물·선생님 요청·아이별 한 줄 요약으로 정리(`home.digest`). 준비물은 문서에 있는 것만, 없으면 빈 목록. 실패하면 직전 결과를 두고 "읽기 실패" 표시.
+- **준비물**: 아이마다 최근 4일 알림장과 최근 7일 원 공지를 07:00~21:30 사이 30분마다 키즈노트에서 읽어(`daycare_reports`), 내용이 바뀌었을 때만
+  Codex가 준비물·선생님 요청으로 정리(`home.digest`). 준비물은 문서에 있는 것만, 없으면 빈 목록. 실패하면 직전 결과를 두고 "읽기 실패" 표시.
   `알림장 다시 읽기`로 바로 읽기.
 - **투약**: 아이마다 `투약중`을 누르면 그날 아침·점심·저녁 체크(날마다 새로). 약 이름·먹는 때·"점심은 어린이집" 설정, `투약 끝`으로 종료.
 - **집안일**: 매일·매주(월요일 시작)·매달 주기로 체크가 새로 시작. `편집`으로 추가·삭제(삭제해도 기록은 남음). 처음엔 예시 목록이 들어 있음.
 - API: `GET /api/home`, `POST /api/timers {seconds, label}`, `POST /api/timers/:id/end`, `POST /api/meds {child_id}`, `PATCH /api/meds/:id`,
   `POST /api/meds/:id/end`, `PUT /api/meds/:id/dose {date, slot, done}`, `POST /api/chores {title, period}`, `POST /api/chores/:id/remove`,
-  `PUT /api/chores/:id/check {done}`, `PUT /api/home/checks {key, done}`, `POST /api/home/digest/refresh`.
+  `PUT /api/chores/:id/check {done}`, `POST /api/home/notes {text}`, `PATCH /api/home/notes/:id {done|removed}`, `PUT /api/home/checks {key, done}`, `POST /api/home/digest/refresh`.
 
 ## 냉장고 재고 (iPad)
 

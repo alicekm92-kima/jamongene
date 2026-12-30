@@ -5,7 +5,7 @@ import { dueSoon } from '../pantry/inventory.mjs';
 import { kidsFood } from '../pantry/prepared.mjs';
 import { getMonth, listKids, SLOT_LABEL } from '../kids/menu.mjs';
 import { listTimers } from './timers.mjs';
-import { choresNow, medsToday } from './household.mjs';
+import { choresNow, familyNotes, medsToday } from './household.mjs';
 import { loadDigest } from './digest.mjs';
 import { buildNotes, suppliesFor } from './notes.mjs';
 
@@ -77,7 +77,8 @@ export async function homeSnapshot({ db, googleTimers, calendars, weather, now =
     menu: { day: menuDay, kids: menuKids },
     prep_day: prepDay,
     notes,
-    digest: digest && { at: digest.at, ok: digest.ok, error: digest.error, summary: digest.summary ?? [] },
+    digest: digest && { at: digest.at, ok: digest.ok, error: digest.error },
+    family_notes: familyNotes(db, Date.parse(`${today}T00:00:00+09:00`)),   // Seoul has no DST
     supplies: suppliesFor(db, digest, { today, prepDay }),
     meds,
     chores: choresNow(db, today),

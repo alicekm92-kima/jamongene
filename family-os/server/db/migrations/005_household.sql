@@ -1,5 +1,5 @@
 -- Kitchen home: medicine the kids are taking (doses checked per day), household chores checked per
--- period, the daycare notes (알림장) read for supplies to bring, and checks on those supplies.
+-- period, the daycare notes (알림장) read for supplies to bring, parents' notes, and ticks.
 
 CREATE TABLE meds (
   id          INTEGER PRIMARY KEY,
@@ -50,6 +50,16 @@ CREATE TABLE daycare_reports (
   fetched_at   INTEGER NOT NULL
 );
 CREATE INDEX daycare_reports_date ON daycare_reports(date);
+
+-- Notes the parents write on the kitchen screen (shown after the automatic summary, in another colour).
+CREATE TABLE family_notes (
+  id          INTEGER PRIMARY KEY,
+  text        TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  done_at     INTEGER,                         -- ticked: shown struck through until the end of that day
+  removed_at  INTEGER,
+  actor       TEXT
+);
 
 -- Ticks on things that are not stored as rows of their own (supplies from the digest).
 CREATE TABLE home_checks (

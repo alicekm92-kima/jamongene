@@ -68,6 +68,8 @@
   .bolt { position:absolute; right:22px; bottom:18px; font-size:46px; text-shadow:none; animation:flash 4s steps(1) infinite; }
   @keyframes flash { 0%, 92% { opacity:0; } 93%, 97% { opacity:1; } }
   @media (prefers-reduced-motion: reduce) { .hero * { animation:none !important; } }
+  /* a running timer moves up right under the clock, above 전달사항 */
+  .hero { order:-2; } #timerCard.running { order:-1; }
   .col { display:flex; flex-direction:column; gap:14px; min-height:0; overflow:auto; }
   .card { background:var(--card); border-radius:18px; padding:12px 16px; box-shadow:0 1px 0 var(--line); }
   .card h3 { margin:0 0 8px; font-size:15px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -121,8 +123,10 @@
   .notes .nt .b { width:8px; height:8px; border-radius:50%; margin-top:8px; flex:none; background:var(--muted); }
   .notes .nt.alert .b { background:var(--red); } .notes .nt.alert { color:var(--red); }
   .nt.done, .ck.done { opacity:.45; text-decoration:line-through; }
-  .ai { margin-top:8px; padding:8px 10px; border-radius:12px; background:#f4f2ec; font-size:14px; }
-  .ai .h { font-size:12px; color:var(--muted); font-weight:700; margin-bottom:2px; display:flex; justify-content:space-between; }
+  .notes .lbl { font-size:12px; color:var(--muted); font-weight:700; margin:2px 0; display:flex; justify-content:space-between; }
+  .notes .nt.fam { color:var(--blue); } .notes .nt.fam .b { background:var(--blue); border-radius:2px; }
+  .notes .nt .tx { flex:1; }
+  .notes .nt .x { border:0; background:none; color:var(--muted); font-size:18px; padding:0 4px; cursor:pointer; }
   .ck { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); min-height:44px; cursor:pointer; user-select:none; }
   .ck:last-child { border-bottom:0; }
   .ck .box { width:26px; height:26px; border-radius:8px; border:2px solid #c9cdc8; flex:none; display:grid; place-items:center; font-weight:800; color:#fff; }
@@ -180,8 +184,9 @@
       <div class="date" id="date"></div>
       <div id="wx"></div>
     </section>
-    <section class="card"><h3><span id="notesTitle">전달사항</span><small id="notesWhen"></small></h3><div id="notes" class="notes"></div><div id="ai"></div></section>
-    <section class="card">
+    <section class="card"><h3><span id="notesTitle">전달사항</span><small id="notesWhen"></small></h3><div id="notes" class="notes"></div>
+      <div class="addrow"><input id="noteNew" placeholder="전달사항 적기 (예: 오늘 하원 할머니)" maxlength="80"><button class="btn main" id="noteAdd">추가</button></div></section>
+    <section class="card" id="timerCard">
       <h3>타이머 <small id="gstatus" class="status"></small></h3>
       <div class="timers" id="timers"></div>
       <div class="quick" id="quick"></div>
@@ -313,6 +318,7 @@ function drawTimers() {
   const box = $('#timers');
   if (sig !== lastSig) {
     lastSig = sig;
+    $('#timerCard').classList.toggle('running', list.length > 0);
     box.innerHTML = list.length ? list.map((t, i) => `<div class="timer ${list.length === 1 ? 'big' : ''}" data-key="${esc(t.source + t.id)}">
       <div><div class="t" data-t></div>
         <div class="who">${t.source === 'google' ? '🗣 ' + esc(t.device || '구글') : '👆 화면'} · <b>${esc(t.label || fmtDur(t.seconds || 0))}</b>${t.label && t.seconds ? ' · ' + fmtDur(t.seconds) : ''}${t.status === 'paused' ? ' · 일시정지' : ''}</div></div>
@@ -457,13 +463,14 @@ let choreEditing = false, medEditing = null;
 function drawHouse() {
   const d = data, prepWord = d.prep_day === d.today ? '오늘' : '내일';
   $('#notesTitle').textContent = `전달사항 · ${prepWord}`;
-  $('#notes').innerHTML = d.notes.length ? d.notes.map(n =>
-    `<div class="nt ${n.level} ${n.done ? 'done' : ''}" ${n.key ? `data-check="${esc(n.key)}" data-done="${n.done ? 1 : 0}" style="cursor:pointer"` : ''}><span class="b"></span><span>${esc(n.text)}</span></div>`).join('')
-    : '<div class="empty">챙길 것이 없어요.</div>';
+  const autoRows = d.notes.map(n =>
+    `<div class="nt ${n.level} ${n.done ? 'done' : ''}" ${n.key ? `data-check="${esc(n.key)}" data-done="${n.done ? 1 : 0}" style="cursor:pointer"` : ''}><span class="b"></span><span class="tx">${esc(n.text)}</span></div>`).join('');
+  const famRows = d.family_notes.map(n =>
+    `<div class="nt fam ${n.done_at ? 'done' : ''}" data-note="${n.id}" data-done="${n.done_at ? 1 : 0}" style="cursor:pointer"><span class="b"></span><span class="tx">${esc(n.text)}</span><button class="x" data-noterm="${n.id}" aria-label="지우기">✕</button></div>`).join('');
   const g = d.digest;
-  $('#ai').innerHTML = g ? `<div class="ai"><div class="h"><span>AI 요약 · 알림장</span><span>${g.at ? hm(g.at) : ''}${g.ok === false ? ' · 읽기 실패' : ''}</span></div>${
-    g.summary.length ? g.summary.map(x => `<div><b>${esc(x.child)}</b> ${esc(x.text)} <span style="color:var(--muted);font-size:12px">${md(x.date)}</span></div>`).join('') : '<div style="color:var(--muted)">최근 알림장이 없어요.</div>'}</div>`
-    : '<div class="ai"><div class="h">AI 요약 · 알림장</div><div style="color:var(--muted)">아직 알림장을 읽지 않았어요.</div></div>';
+  $('#notes').innerHTML = `<div class="lbl"><span>AI 요약</span><span>${g?.ok === false ? '알림장 읽기 실패' : g?.at ? `알림장 ${hm(g.at)}` : ''}</span></div>` +
+    (autoRows || '<div class="empty">챙길 것이 없어요.</div>') +
+    (famRows ? `<div class="lbl" style="margin-top:8px"><span style="color:var(--blue)">우리가 적은 것</span></div>${famRows}` : '');
 
   $('#supTitle').textContent = `어린이집 준비물 · ${prepWord}`;
   $('#supplies').innerHTML = d.supplies.length ? d.supplies.map(s =>
@@ -494,8 +501,11 @@ function drawHouse() {
 
 async function act(fn) { try { await fn(); await load(); } catch (e) { toast(e.message); } }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn');
+  const t = e.target.closest('[data-noterm],[data-note],[data-check],[data-medtog],[data-medset],[data-dose],[data-chore],[data-chorerm],#choreAdd,#choreEdit,#digestBtn,#noteAdd');
   if (!t) return;
+  if (t.id === 'noteAdd') return act(() => api('/api/home/notes', { method: 'POST', body: { text: $('#noteNew').value } }).then(() => { $('#noteNew').value = ''; }));
+  if (t.dataset.noterm) return act(() => api(`/api/home/notes/${t.dataset.noterm}`, { method: 'PATCH', body: { removed: true } }));
+  if (t.dataset.note) return act(() => api(`/api/home/notes/${t.dataset.note}`, { method: 'PATCH', body: { done: t.dataset.done !== '1' } }));
   if (t.id === 'choreEdit') { choreEditing = !choreEditing; return drawHouse(); }
   if (t.id === 'choreAdd') return act(() => api('/api/chores', { method: 'POST', body: { title: $('#choreNew').value, period: $('#chorePeriod').value } }));
   if (t.id === 'digestBtn') { t.textContent = '읽는 중…'; return act(async () => { const r = await api('/api/home/digest/refresh', { method: 'POST' }); if (!r.ok) toast('알림장을 읽지 못했어요: ' + (r.error || '')); }); }
@@ -517,6 +527,7 @@ function openMed(k) {
   $('#mSlots').innerHTML = ['morning', 'lunch', 'evening'].map(s => `<button type="button" class="dose ${k.med.slots.includes(s) ? 'done' : ''}" data-mslot="${s}">${SLOT_KO[s]}</button>`).join('');
   $('#medDlg').showModal();
 }
+$('#noteNew').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('#noteAdd').click(); });
 $('#mSlots').onclick = e => { const b = e.target.closest('[data-mslot]'); if (b) b.classList.toggle('done'); };
 $('#mCancel').onclick = () => $('#medDlg').close();
 $('#mSave').onclick = () => { const slots = [...$('#mSlots').querySelectorAll('.done')].map(b => b.dataset.mslot);

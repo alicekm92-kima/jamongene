@@ -1,9 +1,9 @@
-// Daycare notes (알림장) and recent notices, read by Codex into what to bring (준비물), what the
-// teachers asked, and a one-line summary per child. Nothing is invented when the notes say nothing:
+// Daycare notes (알림장) and recent notices, read by Codex into what to bring (준비물) and what the
+// teachers asked. Nothing is invented when the notes say nothing:
 // an empty list means "none found", and the screen says it was read automatically.
 import { addDays, seoulDay } from '../core/time.mjs';
 
-export const DIGEST_VERSION = 'digest-v1';
+export const DIGEST_VERSION = 'digest-v2';
 const KEY = 'home.digest';
 const REPORT_DAYS = 4, NOTICE_DAYS = 7, KEEP_DAYS = 30;
 
@@ -13,7 +13,6 @@ const obj = props => ({ type: 'object', additionalProperties: false, required: O
 export const DIGEST_SCHEMA = obj({
   supplies: { type: 'array', items: obj({ child: str, item: str, date: day, source_date: str }) },
   requests: { type: 'array', items: obj({ child: str, text: str, date: day, source_date: str }) },
-  summary: { type: 'array', items: obj({ child: str, date: str, text: str }) },
 });
 
 const given = name => (/^[가-힣]{3}$/.test(name) ? name.slice(1) : name);
@@ -26,7 +25,6 @@ export function digestPrompt(names) {
     'supplies: 선생님이 보내 달라고 한 준비물만 (예: 여벌옷, 내복, 개인 컵, 행사 준비물). item은 짧게(예: "여벌 내복 1벌").',
     '  date는 가져갈 날(YYYY-MM-DD). "내일", "다음 주 월요일" 같은 말은 그 문서 날짜 기준으로 계산하세요. 날짜가 없으면 null.',
     'requests: 준비물이 아닌 부탁·확인 요청 (예: 답장, 동의서, 하원 시간 알려 주기, 투약의뢰서). text는 한 줄로.',
-    'summary: 아이마다 가장 최근 알림장 하루를 40자 안쪽 한 문장으로 (무엇을 하고 어땠는지). 알림장이 없는 아이는 넣지 마세요.',
     '부모가 보낸 글은 참고만 하고 준비물·요청으로 만들지 마세요. 문서에 없는 준비물은 절대 지어내지 말고, 없으면 빈 배열로 두세요.',
   ].join('\n');
 }
@@ -82,7 +80,7 @@ export async function runDigest(db, { llm, kidsnote, now = Date.now() }) {
     const centers = db.prepare('SELECT DISTINCT center_id FROM kids').all().map(r => r.center_id);
     const notices = (await Promise.all(centers.map(c => kidsnote.notices(c, 15)))).flat();
     const { names, docs } = digestDocs(db, today, notices);
-    let out = { supplies: [], requests: [], summary: [] };
+    let out = { supplies: [], requests: [] };
     if (docs.length) {
       const prompt = `${digestPrompt(names)}\n\n${docs.map(d => `[${d.date} · ${d.child} · ${d.kind}]\n${d.text}`).join('\n\n---\n\n')}`;
       out = (await llm.ask({ task: 'home_digest', version: DIGEST_VERSION, input: { names, docs }, prompt, schema: DIGEST_SCHEMA })).output;
@@ -91,7 +89,7 @@ export async function runDigest(db, { llm, kidsnote, now = Date.now() }) {
     saveDigest(db, value);
     return value;
   } catch (failure) {
-    const value = { ...(prev ?? { supplies: [], requests: [], summary: [] }), ok: false, error: failure.message, failed_at: now };
+    const value = { ...(prev ?? { supplies: [], requests: [] }), ok: false, error: failure.message, failed_at: now };
     saveDigest(db, value);
     return value;
   }
