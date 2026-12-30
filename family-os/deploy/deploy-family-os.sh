@@ -28,6 +28,8 @@ else
     /opt/homebrew/bin/node --check "$f"
   done
   mv "$stage_dir" "$release_dir"
+  # rsync -a copied the checkout folder's old mtime onto the release; stamp it now so pruning sees it as newest.
+  touch "$release_dir"
   trap - EXIT
 fi
 
@@ -42,7 +44,8 @@ ln -s "releases/$release_id" "$next_link"
 /usr/bin/python3 -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' "$next_link" "$deploy_root/current"
 
 # Keep the five newest releases.
-ls -1t "$releases_dir" | grep -v '^\.' | tail -n +6 | while read -r old; do rm -rf "$releases_dir/$old"; done
+# Never the release just switched to: rsync -a once gave every release the same mtime and this removed the new one.
+ls -1t "$releases_dir" | grep -v '^\.' | grep -vx "$release_id" | tail -n +5 | while read -r old; do rm -rf "$releases_dir/$old"; done
 
 if ! /bin/launchctl print "gui/$uid/$label" >/dev/null 2>&1; then
   print "Release $release_id installed. $label is not loaded yet (one-time setup in deploy/README.md)."
