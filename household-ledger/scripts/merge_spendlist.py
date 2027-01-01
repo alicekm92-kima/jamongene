@@ -301,10 +301,10 @@ def parse_hana():
 
 
 # ══════════════════════════════════════════════════════════════
-# ── KIMA: 현대카드 HTML 복호화 + 파싱 ────────────────────────
+# ── 현대카드 HTML 복호화 + 파싱 (kima·mung 공통) ─────────────
 # ══════════════════════════════════════════════════════════════
-def parse_hyundai():
-    hyundai_path = find_file(KIMA_PATH, 'hyundai*.html', '현대카드')
+def parse_hyundai(folder, password):
+    hyundai_path = find_file(folder, 'hyundai*.html', '현대카드')
     if not hyundai_path:
         return None
     with sync_playwright() as p:
@@ -313,7 +313,7 @@ def parse_hyundai():
         page = context.new_page()
         page.goto(f'file://{hyundai_path}')
         page.wait_for_timeout(2000)
-        page.evaluate(f'document.getElementById("password").value = "{PASSWORD_KIMA}"')
+        page.evaluate(f'document.getElementById("password").value = "{password}"')
         page.click('input[type="image"]')
         page.wait_for_timeout(3000)
         html_content = page.content()
@@ -329,6 +329,11 @@ def parse_hyundai():
         if heads[:4] == ['이용일', '이용카드', '이용가맹점', '이용금액'] and '결제원금' in heads:
             target_table = tr.find_parent('table')
             break
+        # 2026-12 김영서 현대카드('개인카드명세서 상세내역', hcs.com): 빈 칸이 사이사이 끼어 있고
+        # 할부·회차가 따로, 금액 열 이름이 '결제금액'
+        filled = [h for h in heads if h]
+        if filled[:4] == ['이용일', '이용카드', '이용가맹점', '이용금액'] and '결제금액' in filled:
+            return parse_hyundai_detail(tr.find_parent('table'), folder)
     if target_table is None:
         raise ValueError('현대카드 이용내역 표를 찾지 못함')
 
@@ -344,7 +349,7 @@ def parse_hyundai():
 
     save_simple_xlsx(
         hyundai_items, hyundai_headers,
-        os.path.join(KIMA_PATH, f'현대카드_이용내역_{month}.xlsx'),
+        os.path.join(folder, f'현대카드_이용내역_{month}.xlsx'),
         '1C1C1C', [10, 20, 30, 12, 10, 14, 14, 12, 12, 12], amount_cols=[4, 7, 8, 9, 10]
     )
 
@@ -360,6 +365,43 @@ def parse_hyundai():
         rows.append({'이용일자': normalize_date(cells[0]), '가맹점': cells[2],
                      '금액(원)': amount, '구분': pay_type,
                      '할부기간': installment, '사용카드': f'현대카드 {cells[1]}'})
+    return rows
+
+
+def parse_hyundai_detail(table, folder):
+    """현대카드 '상세내역' 형식: 빈 칸을 빼면
+    이용일 | 이용카드 | 가맹점 | 이용금액 | 할부 | 회차 | 적립률 | 예상적립 | 결제금액 | 결제후잔액 | 수수료"""
+    headers = ['이용일', '이용카드', '이용가맹점', '이용금액', '할부', '회차',
+               '적립/할인율(%)', '예상적립/할인', '결제금액', '결제후잔액', '수수료(이자)']
+    items = []
+    for tr in table.find_all('tr'):
+        cells = [c.get_text(strip=True).replace('\xa0', ' ') for c in tr.find_all(['td', 'th'], recursive=False)]
+        if not cells or not re.fullmatch(r'\d{2}\.\d{2}', cells[0]):
+            continue                      # 헤더·소계·합계 줄
+        vals = cells[0::2]                # 사이사이 빈 칸 제거
+        if len(vals) < 11:
+            continue
+        items.append(vals[:11])
+
+    save_simple_xlsx(
+        items, headers, os.path.join(folder, f'현대카드_이용내역_{month}.xlsx'),
+        '1C1C1C', [10, 20, 30, 12, 8, 8, 14, 14, 12, 12, 12], amount_cols=[4, 9, 10, 11]
+    )
+
+    rows = []
+    for v in items:
+        amount = to_int(v[8])             # 결제금액(이번 달 청구분)
+        if amount <= 0 and '연회비' in v[2]:
+            amount = to_int(v[10])        # 연회비는 수수료 칸에 금액
+        if amount <= 0:
+            continue
+        months, turn = to_int(v[4]), to_int(v[5])
+        pay_type = '할부' if months > 0 else '일시불'
+        installment = f'{turn}회차/{months}개월' if months > 0 else ''
+        card = re.sub(r'^(본인|가족)\s*', '', v[1])
+        rows.append({'이용일자': normalize_date(v[0].replace('.', '/')), '가맹점': v[2],
+                     '금액(원)': amount, '구분': pay_type, '할부기간': installment,
+                     '사용카드': card if card.startswith('현대카드') else f'현대카드 {card}'})
     return rows
 
 
@@ -629,20 +671,20 @@ def save_통합(rows, path, card_colors):
 
 
 # ══════════════════════════════════════════════════════════════
-# ── MUNG: 신한카드 HTML 파싱 (암호 입력란이 있을 때만 입력) ───
+# ── 신한카드 HTML 파싱 (kima·mung 공통, 암호 입력란이 있을 때만 입력) ─
 # ══════════════════════════════════════════════════════════════
-def parse_shinhan():
-    files = sorted(glob.glob(os.path.join(MUNG_PATH, 'shcard*.html')))
+def parse_shinhan(folder, password):
+    files = sorted(glob.glob(os.path.join(folder, 'shcard*.html')))
     if not files:
         print('⚠️  신한카드: shcard*.html 파일 없음 → 건너뜀')
         return None
     rows = []
     for shinhan_path in files:
-        rows += parse_shinhan_file(shinhan_path)
+        rows += parse_shinhan_file(shinhan_path, password)
     return rows
 
 
-def parse_shinhan_file(shinhan_path):
+def parse_shinhan_file(shinhan_path, password):
     """신한 명세서 첨부는 암호 없이 내역이 HTML에 그대로 들어 있다(euc-kr).
     브라우저를 거치지 않고 파일을 직접 읽는다. 암호 입력란이 있는 형식일 때만 브라우저로 연다."""
     raw = open(shinhan_path, 'rb').read()
@@ -653,7 +695,7 @@ def parse_shinhan_file(shinhan_path):
             page = browser.new_context(ignore_https_errors=True).new_page()
             page.goto(f'file://{shinhan_path}')
             page.wait_for_timeout(2000)
-            page.fill('input[type="password"]', PASSWORD_MUNG)
+            page.fill('input[type="password"]', password)
             page.click('input[type="submit"], button[type="submit"]')
             page.wait_for_timeout(2000)
             soup = BeautifulSoup(page.content(), 'html.parser')
@@ -768,23 +810,25 @@ def parse_woori():
 print('\n[KIMA] 카드 처리')
 kima_rows = []
 kima_rows += run_card('[KIMA] 하나카드', parse_hana)
-kima_rows += run_card('[KIMA] 현대카드', parse_hyundai)
+kima_rows += run_card('[KIMA] 현대카드', parse_hyundai, KIMA_PATH, PASSWORD_KIMA)
 kima_rows += run_card('[KIMA] 삼성카드', parse_samsung)
 kima_rows += run_card('[KIMA] 국민카드', parse_kb, KIMA_PATH, PASSWORD_KIMA, False, '[KIMA] 국민카드')
+kima_rows += run_card('[KIMA] 신한카드', parse_shinhan, KIMA_PATH, PASSWORD_KIMA)   # 2026-12 추가
 save_통합(kima_rows,
           os.path.join(KIMA_PATH, f'카드이용내역통합_{month}.xlsx'),
-          {'하나': 'D4EDDA', '현대': 'D1ECF1', '삼성': 'F8D7DA', '국민': 'FFF3CD'})
+          {'하나': 'D4EDDA', '현대': 'D1ECF1', '삼성': 'F8D7DA', '국민': 'FFF3CD', '신한': 'FFE8E8'})
 print(f'[KIMA] 통합 완료: {len(kima_rows)}건')
 
 print('\n[MUNG] 카드 처리')
 mung_rows = []
-mung_rows += run_card('[MUNG] 신한카드', parse_shinhan)
+mung_rows += run_card('[MUNG] 신한카드', parse_shinhan, MUNG_PATH, PASSWORD_MUNG)
 mung_rows += run_card('[MUNG] 국민카드', parse_kb, MUNG_PATH, PASSWORD_MUNG, True, '[MUNG] 국민카드')
 mung_rows += run_card('[MUNG] 우리카드', parse_woori)
 mung_rows += run_card('[MUNG] 롯데카드', parse_lotte, MUNG_PATH, PASSWORD_MUNG)
+mung_rows += run_card('[MUNG] 현대카드', parse_hyundai, MUNG_PATH, PASSWORD_MUNG)   # 2026-12 추가
 save_통합(mung_rows,
           os.path.join(MUNG_PATH, f'카드이용내역통합_{month}.xlsx'),
-          {'신한': 'FFE8E8', '국민': 'FFF3CD', '우리': 'E8F4FD', '롯데': 'F3E5F5'})
+          {'신한': 'FFE8E8', '국민': 'FFF3CD', '우리': 'E8F4FD', '롯데': 'F3E5F5', '현대': 'D1ECF1'})
 print(f'[MUNG] 통합 완료: {len(mung_rows)}건')
 
 if SKIPPED:
